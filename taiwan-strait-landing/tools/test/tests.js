@@ -30,9 +30,14 @@ add('載入、更新日誌、關卡判定、海上突擊規則','quick',async c=
   r.push([await p.evaluate(()=>{const ref=S.units.find(u=>u.type==='cv')||S.units[0],n=t=>{const u=Object.assign({},ref,{type:t,side:'atk',hp:TYPES[t].hp,boundTo:null,ship:null,fl:undefined,mhp:undefined});const g=unitSVG(u,false);return [(g.match(/data-h="1"/g)||[]).length,(g.match(/class="ugh/g)||[]).length];};
     return ['lst','ro','cvy','ff','csg'].every(t=>!TYPES[t]||n(t)[0]===3)&&n('dd')[0]===2&&['cv','hk','ssn','d55','f54','amph','arm'].every(t=>!TYPES[t]||n(t)[0]===0)&&['lst','ro','dd','cv','csg'].every(t=>n(t)[1]===0);}),'棋子圖示：船形數＝船數（艦群／運輸船三艘、護航艦一對兩艘、單艦一艘大船），不疊卡片']);
   // 關卡判定：在已開局的一般對局上直接呼叫各關的 check()（不必真的開關卡、不必玩回合）
-  const a=await p.evaluate(()=>{const cv=S.units.find(u=>u.type==='cv'&&u.side==='atk');const D=MISSION_DEFS.carrier,before=D.check();cv.hp=1;return [before,D.check()];});
-  r.push([a[0]===null&&a[1]&&a[1].stars===3,'航艦打擊：未重創時不過關；重創後第 1 回合 3 星']);
-  r.push([!!a[1]&&/號|艦/.test(a[1].d)&&!/步|假設情境/.test(a[1].d+a[1].extra)&&/我方付出/.test(a[1].extra)&&/共軍損失/.test(a[1].extra)&&!/整個任務期間/.test(a[1].extra),'擊沉航艦結算：稱呼寫「遼寧艦／山東艦／福建艦」、不用「步」、沒有假設情境與整場任務統計，只有我方付出與共軍損失']);
+  const a=await p.evaluate(()=>{const cvs=S.units.filter(u=>u.type==='cv'&&u.side==='atk'),D=MISSION_DEFS.carrier;D.ids=null;const before=D.check();
+    cvs[0].hp=1;const one=D.check(),fin1=D.res(true); // 只有一艘失能：不提前結束；時限到結算＝守住台灣 ★★
+    const tp=S.owner[TAIPEI];S.owner[TAIPEI]='atk';const lost=D.res(true);S.owner[TAIPEI]=tp; // 台北失守：最多 ★
+    cvs.forEach(u=>u.hp=1);const all=D.check(); // 全部失能：提前結束，守住台灣＝★★★
+    const rp=Object.assign({},S.owner);S.owner[SPOT.kaohsiung]='atk';const allLost=D.check();S.owner[SPOT.kaohsiung]=rp[SPOT.kaohsiung];
+    return {n:cvs.length,before,one,fin1s:fin1&&fin1.stars,lost:lost&&lost.stars,all,allLost:allLost&&allLost.stars,fx:S.mods&&S.fxScen};});
+  r.push([a.n>=2&&a.before===null&&a.one===null&&a.fin1s===2&&a.lost===1&&a.all&&a.all.stars===3&&a.allLost===1,'航艦打擊：只失能 1 艘不提前結束（時限到＝★★）；台北／港口失守最多 ★；全部航艦失能且守住＝★★★ '+JSON.stringify({n:a.n,fin1:a.fin1s,lost:a.lost,all:a.all&&a.all.stars,allLost:a.allLost})]);
+  r.push([!!a.all&&/號|艦/.test(a.all.d)&&!/步|假設情境/.test(a.all.d+a.all.extra)&&/我方付出/.test(a.all.extra)&&/共軍損失/.test(a.all.extra)&&!/整個任務期間/.test(a.all.extra),'擊沉航艦結算：稱呼寫「遼寧艦／山東艦／福建艦」、不用「步」、沒有假設情境與整場任務統計，只有我方付出與共軍損失']);
   const q=await p.evaluate(()=>{const D=MISSION_DEFS.port,ks=portPick().map(x=>x[0]);const none=D.check();
     for(const k of ks){S.owner[SPOT[k]]='atk';S.portDown[SPOT[k]]=0;}const t1=D.check();S.turn+=1;const t2=D.check();
     S.portDown[SPOT[ks[0]]]=1;const t3=D.check();S.turn-=1;return {ks:ks.join(),none,t1,t2s:t2&&t2.stars,t3};});
@@ -580,6 +585,14 @@ add('傾斜視角：縱向壓縮、捲動範圍同步、點選（單位與海面
   await p.evaluate(()=>{setQual('normal');setTilt(0);});
   r.push([await p.evaluate(()=>!document.getElementById('tiltBox').style.transform),'切回平面：變形清除']);
   r.push(...noErr(p,'傾斜視角'));await p.close();return r;});
+add('任務「航艦打擊」：美日不介入、時限結算、提前結束','medium',async c=>{const r=[];
+  const go=async(f)=>{const p=await L.open(c.b,c.url,'?mission=carrier',{fast:true,hide:true,seed:31});await p.click('#misGo');await p.waitForFunction(()=>S&&S.started,null,{timeout:60000});await p.waitForTimeout(500);
+    await p.evaluate(f);await p.waitForTimeout(2600);const t=await p.evaluate(()=>document.getElementById('mbox').textContent.replace(/\s+/g,' '));const st=await p.evaluate(()=>document.querySelectorAll('#mbox .mstar.on,#mbox .mstars .on').length);return {p,t,st};};
+  let x=await go(()=>{MISSION.D.check();});r.push([await x.p.evaluate(()=>S.fxScen==='none'),'設定：美日不介入（台灣孤軍）']);await x.p.close();
+  x=await go(()=>{MISSION.D.check();S.turn=5;MISSION.D.phase('atk');});r.push([/任務失敗/.test(x.t),'時限到、沒有航艦失能：任務失敗']);r.push(...noErr(x.p,'航艦失敗流程'));await x.p.close();
+  x=await go(()=>{const cv=S.units.find(u=>u.type==='cv'&&u.side==='atk');MISSION.D.check();cv.hp=1;MISSION.D.check();S.turn=5;MISSION.D.phase('atk');});
+  r.push([/任務成功/.test(x.t)&&/重創失能/.test(x.t)&&/守方手上/.test(x.t),'時限到、1 艘失能、守住台灣：任務成功（★★）']);await x.p.close();
+  x=await go(()=>{S.units.filter(u=>u.type==='cv'&&u.side==='atk').forEach(u=>{u.hp=1;});});r.push([/任務成功/.test(x.t)&&/重創失能/.test(x.t),'全部航艦失能：提前結束，任務成功']);r.push(...noErr(x.p,'航艦成功流程'));await x.p.close();return r;});
 add('關卡完整流程（正常動畫）','full',async c=>[].concat(
   ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{shrink:true},'任務成功','奪港過關（正常動畫）'),mission(c,'?mission=port&ex=keelung&debug=1',false,{shrink:true,hide:true},'任務失敗','奪港失敗（動畫程式照跑、不繪製地圖）')])));
 
