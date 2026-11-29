@@ -1,5 +1,7 @@
 'use strict';
 // 手把：Gamepad API（標準對應：0=A/✕ 1=B/○ 2=X/□ 3=Y/△ 4=LB 5=RB 8=Back 9=Start 12/13=十字鍵上/下；左搖桿 axes[1]）
+// 按鍵分工（左手＝換檔與車門，右手＝常用動作）：十字鍵／左搖桿 上下＝加減檔、十字鍵 ←／→（或 LB／RB）＝開左門／開右門；
+//   A＝回 N、B＝緊急煞車、X＝關門、Y＝退行、RT＝鳴笛、Start＝暫停。
 // 以輪詢方式讀取，每格由主迴圈呼叫 gpPoll。沒有手把時完全不做事。
 const GP={id:null,prev:{},hold:{},seen:false,lastNotch:null,rumbleT:0};
 const GP_DEAD=0.55,GP_RELEASE=0.3,GP_REP0=0.5,GP_REP=0.25;   // 死區、放開門檻、長按多久開始連續、連續間隔（秒）
@@ -53,10 +55,11 @@ function gpPoll(dt){
   if(a)setNotch(0);
   if(gpEdge('b',b(1),dt,false))setNotch(-8);
   if(gpEdge('x',b(2),dt,false))closeDoors();
-  if(gpEdge('y',b(3),dt,false))horn();
-  if(gpEdge('lb',b(4),dt,false))openDoors('L');
-  if(gpEdge('rb',b(5),dt,false))openDoors('R');
-  if(gpEdge('back',b(8),dt,false))toggleReverse();
+  if(gpEdge('y',b(3),dt,false))toggleReverse();            // Y＝退行（超過停車線時）
+  if(gpEdge('rt',b(7),dt,false))horn();                    // RT（右扳機）＝鳴笛
+  if(gpEdge('lb',b(4)||b(14),dt,false))openDoors('L');     // LB 或十字鍵 ←＝開左門
+  if(gpEdge('rb',b(5)||b(15),dt,false))openDoors('R');     // RB 或十字鍵 →＝開右門
+  if(gpEdge('back',b(8),dt,false))toggleReverse();         // Back 仍可退行（舊按法）
   if(gpEdge('start',b(9),dt,false))togglePause();
   // 手把震動：換檔輕、EB 重、ATP 動作脈衝
   if(GP.lastNotch!==G.notch){

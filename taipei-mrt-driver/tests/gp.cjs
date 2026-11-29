@@ -44,8 +44,10 @@ const ok=(n,c,x)=>console.log((c?'PASS ':'FAIL ')+n+(x?'  '+x:''));
   await press(0);
   // 車門、鳴笛、退行、暫停
   await p.evaluate(()=>{window.__c=[];const o=openDoors,c=closeDoors,h=horn,r=toggleReverse;window.openDoors=s=>{__c.push('open'+s);};window.closeDoors=()=>__c.push('close');window.horn=()=>__c.push('horn');window.toggleReverse=()=>__c.push('rev');});
-  await press(4);await press(5);await press(2);await press(3);await press(8);
-  ok('LB/RB/X/Y/Back 對應',JSON.stringify(await p.evaluate(()=>__c))==='["openL","openR","close","horn","rev"]',JSON.stringify(await p.evaluate(()=>__c)));
+  await press(4);await press(5);await press(2);await press(3);await press(7);await press(8);
+  ok('LB/RB/X/Y/RT/Back 對應（Y=退行、RT=鳴笛、Back 仍可退行）',JSON.stringify(await p.evaluate(()=>__c))==='["openL","openR","close","rev","horn","rev"]',JSON.stringify(await p.evaluate(()=>__c)));
+  await p.evaluate(()=>{__c.length=0;});await press(14);await press(15);
+  ok('十字鍵 ←／→ = 開左門／開右門',JSON.stringify(await p.evaluate(()=>__c))==='["openL","openR"]',JSON.stringify(await p.evaluate(()=>__c)));
   await press(9);
   ok('Start 暫停',await p.evaluate(()=>paused===true));
   await press(9);

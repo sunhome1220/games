@@ -26,11 +26,11 @@ table.gp{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}table.g
 #fq-o{display:grid;grid-template-columns:1fr 1fr;gap:6px}#fq-o button{text-align:left;padding:7px 8px;border-radius:9px;border:1px solid #3d4b63;background:#1d2636;color:#eef2f7;font-size:12.5px;line-height:1.25;min-height:44px}
 #fq-o button.ok{background:#1f5a34;border-color:#7be0a0}#fq-o button.bad{background:#6a2424;border-color:#ff8a8a}#fq-o button:disabled{opacity:1}
 #fq-r{margin-top:6px;font-size:12px;color:#c7d6ec;line-height:1.3}
-@media (orientation:landscape) and (max-height:520px){#fq{left:calc(var(--ll,6px) + 118px);right:auto;top:96px;width:min(56vw,430px);padding:5px 8px}#fq-q{font-size:13px;margin:0 0 3px;line-height:1.2}#fq-q small{font-size:10px;margin-top:0}#fq-o{gap:4px}#fq-o button{min-height:30px;padding:3px 6px;font-size:11.5px;line-height:1.15}.fq-h{margin-bottom:1px}#fq-r{margin-top:3px;font-size:11px;line-height:1.2}}
+@media (orientation:landscape) and (max-height:520px){#fq{left:calc(var(--ll,6px) + 78px);right:auto;top:96px;width:min(56vw,430px);padding:5px 8px}#fq-q{font-size:13px;margin:0 0 3px;line-height:1.2}#fq-q small{font-size:10px;margin-top:0}#fq-o{gap:4px}#fq-o button{min-height:30px;padding:3px 6px;font-size:11.5px;line-height:1.15}.fq-h{margin-bottom:1px}#fq-r{margin-top:3px;font-size:11px;line-height:1.2}}
 #ic{position:fixed;left:8px;top:calc(150px + env(safe-area-inset-top));z-index:5;width:186px;padding:7px 7px 5px;border-radius:12px;background:linear-gradient(#e9dfc6,#cdbf9c);box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.6);color:#3a3322;font-size:12px;font-weight:700;text-align:center}
 #ic[hidden]{display:none}#ic.ring{box-shadow:0 0 0 3px #4dabf7,0 3px 12px rgba(77,171,247,.8)}
 #ic-cv{position:static;display:block;width:172px;height:106px;border-radius:5px;background:#000;border:2px solid #1a1d22}#ic-lb{margin-top:4px;line-height:1.25}
-@media (orientation:landscape) and (max-height:520px){#ic{left:calc(var(--ll,6px) + 118px);top:148px;width:136px;padding:4px 4px 3px;border-radius:9px}#ic-cv{width:128px;height:79px}#ic-lb{font-size:10px;margin-top:2px;white-space:nowrap}}
+@media (orientation:landscape) and (max-height:520px){#ic{left:calc(var(--ll,6px) + 78px);top:148px;width:136px;padding:4px 4px 3px;border-radius:9px}#ic-cv{width:128px;height:79px}#ic-lb{font-size:10px;margin-top:2px;white-space:nowrap}}
 #top #b-act{background:#1d5fa8;border-color:#7fb8ff;font-weight:800}
 @media not ((orientation:landscape) and (max-height:520px)){#top #b-act{position:fixed;right:calc(var(--tr,8px));top:calc(150px + env(safe-area-inset-top));padding:10px 14px;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.6)}}
 #rmap{display:flex;position:fixed;left:6px;right:8px;top:calc(140px + env(safe-area-inset-top));height:136px;background:rgba(8,12,20,.95);border:1px solid #39465c;border-radius:10px;z-index:4;overflow:hidden}
@@ -84,18 +84,18 @@ table.gp{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}table.g
   #bar button.pb small{display:none}
 }
 
-/* 手機橫握：手把在右、車門按鈕在左直排，儀表縮成中間窄條，把畫面留給前方景色 */
+/* 手機橫握：主控器在左（左手拇指，對應手把的左搖桿／十字鍵上下）、車門按鈕在右直排，儀表縮成中間窄條，把畫面留給前方景色 */
 @media (orientation:landscape) and (max-height:520px){
-  #lever{bottom:calc(8px + env(safe-area-inset-bottom));top:50px;height:auto;width:68px}
+  #lever{left:var(--ll,6px);right:auto;bottom:calc(8px + env(safe-area-inset-bottom));top:50px;height:auto;width:68px}
   #lever .cap{display:none}
-  #bar{left:var(--ll,6px);right:auto;top:auto;bottom:6px;width:108px;height:auto;flex-direction:column;gap:5px;padding:5px;box-sizing:border-box;border:1px solid #454c58;border-radius:12px}
+  #bar{left:auto;right:var(--lr,10px);top:auto;bottom:6px;width:108px;height:auto;flex-direction:column;gap:5px;padding:5px;box-sizing:border-box;border:1px solid #454c58;border-radius:12px}
   #bar button.pb{flex:none;height:40px;font-size:13px;padding:0 6px;gap:6px}
   #bar button.pb .cap{width:22px;height:22px;border-width:2px}
   #bar button.eb .cap{width:24px;height:24px;border-width:3px}
   #bar button.pb small{font-size:8px}
   #bar #b-eb,#bar #b-rev{flex:none}
   #top{top:4px}
-  #rmap{left:176px;right:calc(var(--lr,10px) + 76px);top:50px;height:136px}
+  #rmap{left:176px;right:calc(var(--lr,10px) + 116px);top:50px;height:136px}
 }
 #rot{position:fixed;inset:0;z-index:40;background:rgba(8,11,17,.97);color:#eef2f7;border:0;border-radius:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:18px;font-weight:700;text-align:center;padding:24px;box-shadow:none}
 #rot .ph{font-size:64px;display:inline-block;animation:rotPh 2.4s ease-in-out infinite}#rot small{font-size:13px;font-weight:600;color:#9fb0c8;line-height:1.5}
@@ -180,8 +180,8 @@ th{color:#9fb0c8;font-weight:600}
 <div id="fq" hidden><div class="fq-h"><b>🗣 外籍旅客求助</b><span class="fq-bt"><button id="fq-ear" type="button">🔊 再聽一次</button><button id="fq-eye" type="button">👁 顯示文字</button></span></div><div id="fq-q"></div><div id="fq-o"><button type="button" data-i="0"></button><button type="button" data-i="1"></button><button type="button" data-i="2"></button><button type="button" data-i="3"></button></div><div id="fq-r"></div></div>
 <div id="ic" hidden><div class="ic-bz"><canvas id="ic-cv" width="168" height="104"></canvas></div><div id="ic-lb"></div></div>
 <div id="rmap" hidden><div id="rmap-plan" title="路線平面形狀（北在上）"></div><div id="rmap-main"><div id="rmap-hd"><span id="rmap-now"></span><span class="rmap-lg"><span style="margin-right:8px">© OpenStreetMap</span><i style="background:#f0a64a"></i>高架 <i style="background:#4a8fe0"></i>地下 <i style="background:#5bbf6a"></i>平面 <i style="background:#d32f2f"></i>彎道（限速為推估）</span></div><div id="rmap-in"></div></div></div>
-<div id="tut" hidden><div class="tut-c"><h2>第一次開車？30 秒學會</h2><ol><li><b>發車</b>：關好門，把右側手把往上推到 <b>P2</b>（鍵盤 ↑）。</li><li><b>看限速與距離</b>：左上圓牌是現在的限速；下方儀表顯示離停車線還有多遠。接近站時，把手把往下拉到 <b>B 位</b>煞車，畫面會 💡 建議檔位。</li><li><b>停準</b>：車頭停在<b>綠色停車線</b>，越準分數越高；快停時要<b>慢慢放鬆</b>煞車。</li><li><b>開門</b>：照畫面提示開左門或右門，乘客上下車後再<b>關門</b>，繼續下一站。</li></ol><p class="sub">超速太多會被自動煞車（ATP），不用緊張，回到 N 位就能繼續。需要時可在選單看完整「操作說明」。</p><button class="big" id="tut-ok">知道了，開始駕駛</button></div></div>
-<div id="gptut" hidden><div class="tut-c"><h2>🎮 手把操作</h2><table class="gp"><tr><td><b>十字鍵 ↑／↓</b>或<b>左搖桿</b>上／下</td><td>加／減一檔（長按連續）</td></tr><tr><td><b>A</b>（PS：✕）</td><td>主控器回 N 位</td></tr><tr><td><b>B</b>（PS：○）</td><td>緊急煞車 EB</td></tr><tr><td><b>LB</b>／<b>RB</b></td><td>開左門／開右門</td></tr><tr><td><b>X</b>（PS：□）</td><td>關門</td></tr><tr><td><b>Y</b>（PS：△）</td><td>鳴笛</td></tr><tr><td><b>Back／Select</b></td><td>退行（超過停車線時）</td></tr><tr><td><b>Start</b></td><td>暫停／繼續</td></tr><tr><td>選單、教學、結算頁</td><td><b>A</b> 確認／開始，<b>B</b> 回選單</td></tr></table><p class="sub">手把有震動馬達的話，換檔與緊急煞車會震動（設定裡關閉震動即停用）。按下手把任何按鍵即啟用；若按鍵與預期不同，可能是手把非標準對應。</p><button class="big" id="gptut-ok">知道了</button></div></div>
+<div id="tut" hidden><div class="tut-c"><h2>第一次開車？30 秒學會</h2><ol><li><b>發車</b>：關好門，把主控器（手機橫握在左側、平板在右側）往上推到 <b>P2</b>（鍵盤 ↑）。</li><li><b>看限速與距離</b>：左上圓牌是現在的限速；下方儀表顯示離停車線還有多遠。接近站時，把手把往下拉到 <b>B 位</b>煞車，畫面會 💡 建議檔位。</li><li><b>停準</b>：車頭停在<b>綠色停車線</b>，越準分數越高；快停時要<b>慢慢放鬆</b>煞車。</li><li><b>開門</b>：照畫面提示開左門或右門，乘客上下車後再<b>關門</b>，繼續下一站。</li></ol><p class="sub">超速太多會被自動煞車（ATP），不用緊張，回到 N 位就能繼續。需要時可在選單看完整「操作說明」。</p><button class="big" id="tut-ok">知道了，開始駕駛</button></div></div>
+<div id="gptut" hidden><div class="tut-c"><h2>🎮 手把操作</h2><table class="gp"><tr><td><b>十字鍵 ↑／↓</b>或<b>左搖桿</b>上／下</td><td>加／減一檔（長按連續）</td></tr><tr><td><b>A</b>（PS：✕）</td><td>主控器回 N 位</td></tr><tr><td><b>B</b>（PS：○）</td><td>緊急煞車 EB</td></tr><tr><td><b>十字鍵 ←／→</b>　或　<b>LB／RB</b></td><td>開左門／開右門</td></tr><tr><td><b>X</b>（PS：□）</td><td>關門</td></tr><tr><td><b>Y</b>（PS：△）</td><td>退行（超過停車線時）</td></tr><tr><td><b>RT</b>（PS：R2）</td><td>鳴笛</td></tr><tr><td><b>Start</b></td><td>暫停／繼續</td></tr><tr><td>選單、教學、結算頁</td><td><b>A</b> 確認／開始，<b>B</b> 回選單</td></tr></table><p class="sub">手把有震動馬達的話，換檔與緊急煞車會震動（設定裡關閉震動即停用）。按下手把任何按鍵即啟用；若按鍵與預期不同，可能是手把非標準對應。</p><button class="big" id="gptut-ok">知道了</button></div></div>
 <div id="top" class="hidden">
   <button id="b-pause">⏸ 暫停</button>
   <button id="b-act" style="display:none"></button>
@@ -271,8 +271,8 @@ th{color:#9fb0c8;font-weight:600}
   </details>
   <details class="evd adv" id="m-howto"><summary>📖 操作說明</summary>
   <ul class="how">
-    <li>🎮 <b>手把</b>（Xbox／PS／Switch Pro 等，藍牙或 USB；iPhone 需 MFi 手把）：接上後按任一鍵啟用。<br><table class="gp"><tr><td><b>十字鍵 ↑／↓</b>或<b>左搖桿</b>上／下</td><td>加／減一檔（長按連續）</td></tr><tr><td><b>A</b>（PS：✕）</td><td>主控器回 N 位</td></tr><tr><td><b>B</b>（PS：○）</td><td>緊急煞車 EB</td></tr><tr><td><b>LB</b>／<b>RB</b></td><td>開左門／開右門</td></tr><tr><td><b>X</b>（PS：□）</td><td>關門</td></tr><tr><td><b>Y</b>（PS：△）</td><td>鳴笛</td></tr><tr><td><b>Back／Select</b></td><td>退行（超過停車線時）</td></tr><tr><td><b>Start</b></td><td>暫停／繼續</td></tr><tr><td>選單、教學、結算頁</td><td><b>A</b> 確認／開始，<b>B</b> 回選單</td></tr></table></li>
-    <li>🎚 <b>主控器</b>：右側手把，上方 P1～P4 加速、中間 N 惰行、下方 B1～B7 煞車、最下 EB 緊急煞車。鍵盤：<b>↑↓</b> 加減一檔、<b>空白</b> 回 N、<b>X</b> 緊急煞車</li>
+    <li>🎮 <b>手把</b>（Xbox／PS／Switch Pro 等，藍牙或 USB；iPhone 需 MFi 手把）：接上後按任一鍵啟用。<br><table class="gp"><tr><td><b>十字鍵 ↑／↓</b>或<b>左搖桿</b>上／下</td><td>加／減一檔（長按連續）</td></tr><tr><td><b>A</b>（PS：✕）</td><td>主控器回 N 位</td></tr><tr><td><b>B</b>（PS：○）</td><td>緊急煞車 EB</td></tr><tr><td><b>十字鍵 ←／→</b>　或　<b>LB／RB</b></td><td>開左門／開右門</td></tr><tr><td><b>X</b>（PS：□）</td><td>關門</td></tr><tr><td><b>Y</b>（PS：△）</td><td>退行（超過停車線時）</td></tr><tr><td><b>RT</b>（PS：R2）</td><td>鳴笛</td></tr><tr><td><b>Start</b></td><td>暫停／繼續</td></tr><tr><td>選單、教學、結算頁</td><td><b>A</b> 確認／開始，<b>B</b> 回選單</td></tr></table></li>
+    <li>🎚 <b>主控器</b>：手機橫握在左側、平板在右側，上方 P1～P4 加速、中間 N 惰行、下方 B1～B7 煞車、最下 EB 緊急煞車。鍵盤：<b>↑↓</b> 加減一檔、<b>空白</b> 回 N、<b>X</b> 緊急煞車</li>
     <li>🚪 <b>停妥後</b>開門：看畫面上的月台在左或右（島式月台在左、側式月台在右，依靠右行駛推得）。<b>A／←</b> 開左門、<b>D／→</b> 開右門、<b>F／Enter</b> 關門。門沒關好不能加速</li>
     <li>🔊 <b>H</b> 或 📯 鳴笛；聽得到馬達、鐵軌接縫、煞車空氣聲與車門聲，隧道內有殘響</li>
     <li>◀ <b>超過停車線</b>可按 <b>R</b>／「退行」倒回對位（限速 5 km/h、每次扣 5 分、只限月台範圍內；超過太多就是冒進過站）。靠近停車線時畫面下方有<b>對位指示條</b>，會放大顯示差幾公分</li>
@@ -330,20 +330,20 @@ th{color:#9fb0c8;font-weight:600}
 </div>
 </section>
 
-<script src="js/models.js?v=2026-11-26.01"></script>
-<script src="js/broadcast.js?v=2026-11-26.01"></script>
-<script src="js/haptics.js?v=2026-11-26.01"></script>
-<script src="js/feedback.js?v=2026-11-26.01"></script>
-<script src="js/routemap.js?v=2026-11-26.01"></script>
-<script src="js/gamepad.js?v=2026-11-26.01"></script>
-<script src="js/stats.js?v=2026-11-26.01"></script>
-<script src="js/quiz.js?v=2026-11-26.01"></script>
-<script src="js/radio.js?v=2026-11-26.01"></script>
-<script src="js/share.js?v=2026-11-26.01"></script>
-<script src="js/events.js?v=2026-11-26.01"></script>
-<script src="js/lines.js?v=2026-11-26.01"></script>
-<script src="js/render3d.js?v=2026-11-26.01"></script>
-<script src="js/sim.js?v=2026-11-26.01"></script>
+<script src="js/models.js?v=2026-11-29.03"></script>
+<script src="js/broadcast.js?v=2026-11-29.03"></script>
+<script src="js/haptics.js?v=2026-11-29.03"></script>
+<script src="js/feedback.js?v=2026-11-29.03"></script>
+<script src="js/routemap.js?v=2026-11-29.03"></script>
+<script src="js/gamepad.js?v=2026-11-29.03"></script>
+<script src="js/stats.js?v=2026-11-29.03"></script>
+<script src="js/quiz.js?v=2026-11-29.03"></script>
+<script src="js/radio.js?v=2026-11-29.03"></script>
+<script src="js/share.js?v=2026-11-29.03"></script>
+<script src="js/events.js?v=2026-11-29.03"></script>
+<script src="js/lines.js?v=2026-11-29.03"></script>
+<script src="js/render3d.js?v=2026-11-29.03"></script>
+<script src="js/sim.js?v=2026-11-29.03"></script>
 <script>
 'use strict';
 // 每次更新遊戲都要改 VERSION（可執行 python3 taipei-mrt-driver/tools/bump_version.py 2026-xx-xx.nn）；頁面會定期抓自己比對，有新版就提示
@@ -351,7 +351,7 @@ const DRIVER_DEFAULT='ANDY',DRIVER_MAX=12;
 // 駕駛名稱：預設 ANDY，可在選單的設定裡修改；去掉前後空白、最多 12 字、空白時回到預設
 function drvName(){const s=String((typeof SET!=='undefined'&&SET.driver)||'').trim().slice(0,DRIVER_MAX);return s||DRIVER_DEFAULT;}
 const escHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2026-11-26.01';
+const VERSION='2026-11-29.03';
 
 /* ========================= 小工具 ========================= */
 const rgb=a=>`rgb(${a[0]|0},${a[1]|0},${a[2]|0})`;
@@ -374,11 +374,11 @@ function resize(){
   land=W>H&&H<=520;
   barH=land?0:BAR;
   const ins=safeInsets();
-  // 橫握：手把離右緣再多 36px（避開 iPhone 瀏海／動態島），車門按鈕離左緣加安全區
-  const lr=land?ins.r+36:ins.r+10,ll=land?ins.l+6:0;
+  // 橫握：主控器在左、車門按鈕在右。主控器離左緣再多 36px（避開 iPhone 瀏海／動態島），車門按鈕離右緣加安全區
+  const lr=land?ins.r+6:ins.r+10,ll=land?ins.l+36:0;
   const rs=document.documentElement.style;
-  rs.setProperty('--lr',lr+'px');rs.setProperty('--ll',ll+'px');rs.setProperty('--tr',(land?lr+68+8:ins.r+8)+'px');
-  if(land){dashH=clamp(H*0.34,108,150);dashX0=ll+108+8;dashX1=W-(lr+68+8);}
+  rs.setProperty('--lr',lr+'px');rs.setProperty('--ll',ll+'px');rs.setProperty('--tr',(land?lr+108+8:ins.r+8)+'px');
+  if(land){dashH=clamp(H*0.34,108,150);dashX0=ll+68+8;dashX1=W-(lr+108+8);}
   else{dashH=clamp(H*0.36,230,330);dashX0=0;dashX1=W;}
   lrPx=lr;
   dashTop=H-dashH;HY=dashTop*0.46;F=Math.max(W*0.72,dashTop*0.9);
@@ -1007,7 +1007,7 @@ function drawTcms(g,x,y,w,h){
 }
 
 function drawStrip(g){
-  const x0=18,x1=W-(land?lrPx+68+8+345:360),y=24,total=g.S[g.S.length-1]||1;
+  const x0=18,x1=W-(land?lrPx+108+8+345:360),y=24,total=g.S[g.S.length-1]||1;
   X.fillStyle='rgba(8,12,20,.74)';rr(6,6,x1-x0+24+54,36,10);X.fill();
   X.strokeStyle='rgba(255,255,255,.25)';X.lineWidth=3;X.beginPath();X.moveTo(x0,y);X.lineTo(x1,y);X.stroke();
   X.strokeStyle=g.L.color;X.lineWidth=4;X.beginPath();X.moveTo(x0,y);X.lineTo(x0+(x1-x0)*clamp(g.pos/total,0,1),y);X.stroke();
@@ -1050,7 +1050,7 @@ function drawStopGauge(g){
 function drawRadioCap(){
   const c=OC.cap;if(!c||!SET.radio)return;
   const el=performance.now()-c.t0;if(el>c.dur){OC.cap=null;return;}
-  const a=Math.min(1,(c.dur-el)/800,el/200),x=land?214:12,w=land?Math.min(540,W-214-(lrPx+96)):W-24,y=land?100:104;
+  const a=Math.min(1,(c.dur-el)/800,el/200),x=land?214:12,w=land?Math.min(540,W-214-(lrPx+136)):W-24,y=land?100:104;
   X.font='600 13px sans-serif';
   const lines=[];let cur='';for(const ch of c.text){if(X.measureText(cur+ch).width>w-84){lines.push(cur);cur=ch;}else cur+=ch;}if(cur)lines.push(cur);
   const lh=18,h=lines.length*lh+14;c.h=h;
@@ -1121,7 +1121,7 @@ function drawCaptions(){
   if(!BCAP||!SET.bcOn)return;
   const el=performance.now()-BCAP.t0;if(el>BCAP.dur){BCAP=null;return;}
   const a=Math.min(1,(BCAP.dur-el)/1000,el/200),ls=BCAP.lines,lh=21,w=Math.min(W*0.5,380),h=ls.length*lh+12;
-  const x=land?(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ll'))||6)+114:10,y=dashTop-h-(land?82:64);
+  const x=land?(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ll'))||6)+78:10,y=dashTop-h-(land?82:64);
   X.globalAlpha=a;X.fillStyle='rgba(8,12,20,.82)';rr(x,y,w,h,10);X.fill();
   ls.forEach((l,i)=>{
     const yy=y+6+i*lh+lh/2;
@@ -1153,7 +1153,7 @@ function drawHud(g){
   drawRadioCap();
   drawStopGauge(g);
   // 限速牌
-  const r=24,cx=r+14,cy=64+r;
+  const r=24,sx=land?dashX0:14,cx=r+sx,cy=64+r;   // 橫握時主控器在左邊，限速牌放在它右邊
   X.fillStyle='#fff';X.beginPath();X.arc(cx,cy,r,0,6.3);X.fill();
   X.strokeStyle=g.over||g.trip?'#ff2a2a':'#d32f2f';X.lineWidth=5;X.beginPath();X.arc(cx,cy,r-3,0,6.3);X.stroke();
   T(String(Math.round(g.lim)),cx,cy,r*0.85,'#111','center',800);
@@ -1161,7 +1161,7 @@ function drawHud(g){
   { // 限速預告（距離與數值）
     const t=RM.on?'':nextLimitText(g);
     if(t){X.font='700 12px sans-serif';const w=X.measureText(t).width+18,y0=64+12+32;
-      X.fillStyle='rgba(8,12,20,.78)';rr(14,y0,w,22,11);X.fill();T(t,14+w/2,y0+11,12,'#ffb3a0','center',700);}
+      X.fillStyle='rgba(8,12,20,.78)';rr(sx,y0,w,22,11);X.fill();T(t,sx+w/2,y0+11,12,'#ffb3a0','center',700);}
   }
   // 到站前提示
   const nxt=g.k<g.S.length?g.stations[g.k]:null;
@@ -1177,8 +1177,8 @@ function drawHud(g){
   }
   { // 即時累計分數（限速牌右側，避免與橫握的左側按鈕重疊）
     const sc=g.results.reduce((a,r)=>a+r.score,0),w=92,y0=64+12;
-    X.fillStyle='rgba(8,12,20,.78)';rr(70,y0,w,26,13);X.fill();
-    T('分數 '+sc,70+w/2,y0+13,14,'#ffe9a0','center',800);
+    X.fillStyle='rgba(8,12,20,.78)';rr(sx+56,y0,w,26,13);X.fill();
+    T('分數 '+sc,sx+56+w/2,y0+13,14,'#ffe9a0','center',800);
   }
   if(land){const h=needAssist(g);if(h){X.font='700 13px sans-serif';const w=X.measureText('💡 '+h).width+20;X.fillStyle='rgba(8,12,20,.78)';rr(W/2-w/2,dashTop-34,w,26,13);X.fill();T('💡 '+h,W/2,dashTop-21,13,'#9bd1ff','center',700);}}
   // 訊息
