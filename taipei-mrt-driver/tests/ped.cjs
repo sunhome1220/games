@@ -23,10 +23,10 @@ const ok=(n,c,x)=>console.log((c?'PASS ':'FAIL ')+n+(x?'  '+x:''));
         for(const q of d.people){if(!q.v||q.k==='queue'||!isFinite(q.x))continue;
           for(const w of queued){const dd=Math.hypot(q.x-w.x,q.z-w.z);if(dd<minQ)minQ=dd;if(dd<0.3)viol.queue++;}}
       };
-      // 開門前 12 秒（走動的人與排隊的人），再開門後 25 秒（下車、上車、走開）
-      for(let i=0;i<48;i++){for(let j=0;j<15;j++)m.step(1/60);m.render();sample();}
+      // 開門前 2.5 秒、開門後 5 秒各取樣（行人現在站著不動，不必像以前走動時模擬 37 秒；整個測試由約 4.5 分鐘降到約 1 分鐘）
+      for(let i=0;i<10;i++){for(let j=0;j<15;j++)m.step(1/60);m.render();sample();}
       g.pos=g.S[k]-0.3;g.v=0;g.stopSt=k;g.doors.state='opening';g.doors.side=g.stations[k].side;g.doors.t=0;g.doors.openT=0;
-      for(let i=0;i<100;i++){for(let j=0;j<15;j++)m.step(1/60);m.render();sample();}
+      for(let i=0;i<20;i++){for(let j=0;j<15;j++)m.step(1/60);m.render();sample();}
       return {viol,minQ:+minQ.toFixed(2),plat:g.stations[k].plat};
     },[line,f,t,st]);
     ok(`${label}「${st}」：行人不穿過柱子、不穿過排隊的人（取樣 ${r.viol.samples} 次）`,r.viol.pillar===0&&r.viol.queue===0,`柱子違規 ${r.viol.pillar}、穿過排隊 ${r.viol.queue}、最近距離 ${r.minQ} m`);
@@ -38,7 +38,7 @@ const ok=(n,c,x)=>console.log((c?'PASS ':'FAIL ')+n+(x?'  '+x:''));
     const snap=()=>JSON.stringify(R3.debugPeople(k).people.map(q=>[q.k,q.v,Math.round(q.x*1000),Math.round(q.z*1000)]));
     const a=snap();
     g.pos=g.S[k]-0.3;g.stopSt=k;g.doors.state='opening';g.doors.side=g.stations[k].side;g.doors.t=0;g.doors.openT=0;
-    for(let i=0;i<100;i++){for(let j=0;j<15;j++)m.step(1/60);m.render();}
+    for(let i=0;i<20;i++){for(let j=0;j<15;j++)m.step(1/60);m.render();}
     const b2=snap();const d=R3.debugPeople(k);
     return {same:a===b2,n:d.people.length,alightVisible:d.people.filter(q=>q.k==='alight'&&q.v).length,walkVisible:d.people.filter(q=>q.k==='walk'&&q.v).length,walkAnim:R3.walkAnim()};
   });
