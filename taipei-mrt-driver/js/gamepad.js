@@ -5,6 +5,25 @@
 // 以輪詢方式讀取，每格由主迴圈呼叫 gpPoll。沒有手把時完全不做事。
 const GP={id:null,prev:{},hold:{},seen:false,lastNotch:null,rumbleT:0};
 const GP_DEAD=0.55,GP_RELEASE=0.3,GP_REP0=0.5,GP_REP=0.25;   // 死區、放開門檻、長按多久開始連續、連續間隔（秒）
+// 手把種類與按鍵標示：依 Gamepad.id 判斷是 PlayStation、Switch 還是 Xbox（其他一律當 Xbox 配置），
+// 在畫面按鈕角落顯示「這個動作對應手把哪一顆鍵」。標準對應下：0＝下、1＝右、2＝左、3＝上 這四顆面板鍵。
+function gpKind(id){
+  id=String(id||'');
+  if(/054c|dualsense|dualshock|playstation|sony|^wireless controller|\bps[345]\b/i.test(id))return 'ps';   // Safari 會把 PS 手把回報成「Wireless Controller」
+  if(/057e|nintendo|switch|pro controller|joy-?con/i.test(id))return 'sw';
+  return 'xbox';
+}
+const GP_ICONS={
+  ps:  {x:['□','pink'],b:['○','red'],y:['△','green'],lb:['L1',''],rb:['R1',''],rt:['R2','']},
+  xbox:{x:['X','blue'],b:['B','red'],y:['Y','yellow'],lb:['LB',''],rb:['RB',''],rt:['RT','']},
+  sw:  {x:['Y',''],b:['A',''],y:['X',''],lb:['L',''],rb:['R',''],rt:['ZR','']}   // Switch 的鍵名與 Xbox 相反：標準對應的「左」是 Y、「右」是 A、「上」是 X
+};
+function gpShowIcons(id){
+  const de=document.documentElement;
+  if(!id){delete de.dataset.gp;return;}
+  const kind=gpKind(id),ic=GP_ICONS[kind];de.dataset.gp=kind;
+  document.querySelectorAll('.gpb').forEach(el=>{const v=ic[el.dataset.k];if(v){el.textContent=v[0];if(v[1])el.dataset.c=v[1];else delete el.dataset.c;}});
+}
 function gpPad(){
   const ps=(typeof navigator.getGamepads==='function'?navigator.getGamepads():[])||[];
   for(const p of ps)if(p&&p.connected)return p;
@@ -30,12 +49,13 @@ function gpEdge(key,down,dt,repeat){
 function gpToast(t){if(typeof toast==='function'&&typeof G!=='undefined'&&G)toast(t,'#9be39b',3);}
 function gpPoll(dt){
   const p=gpPad();
-  if(!p){if(GP.id){GP.id=null;gpToast('手把已斷線');}return;}
+  if(!p){if(GP.id){GP.id=null;gpShowIcons(null);gpToast('手把已斷線');}return;}
   const b=i=>!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>0.6));
   const ay=p.axes[1]||0;
   if(GP.id!==p.id){
     const first=GP.id===null;GP.id=p.id;GP.prev={};GP.hold={};
     gpToast('🎮 已連接手把');
+    gpShowIcons(p.id);
     if(first&&typeof gpTutorial==='function')gpTutorial();
   }
   const anyDown=p.buttons.some(x=>x&&x.pressed);
