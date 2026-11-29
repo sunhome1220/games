@@ -84,6 +84,13 @@ table.gp{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}table.g
   #bar button.pb small{display:none}
 }
 
+/* 手把按鍵標示：接上手把後，各按鈕角落顯示對應的手把按鍵（依手把種類顯示 PS 的 ✕○□△ 或 Xbox 的 ABXY）；沒接手把時不顯示 */
+.gpb{display:none;position:absolute;right:4px;top:3px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#0d1118;border:1px solid #6b7686;color:#e8eef7;font:800 11px/15px sans-serif;text-align:center;pointer-events:none}
+html[data-gp] .gpb{display:block}
+html[data-gp] #bar button.pb .lb{padding-right:20px}
+@media (orientation:landscape) and (max-height:520px){html[data-gp] #bar button.pb .lb{font-size:11.5px;padding-right:18px}html[data-gp] #bar .gpb{top:50%;right:3px;transform:translateY(-50%);min-width:16px;height:16px;line-height:14px;font-size:10px}html[data-gp] #bar button.pb{gap:4px;padding:0 4px}html[data-gp] #bar button.eb .lb{font-size:10.5px;letter-spacing:-.3px;white-space:nowrap}html[data-gp] #bar button.eb .cap{width:20px;height:20px}html[data-gp] #bar button.pb small{font-size:7.5px}}
+#top button{position:relative}
+.gpb[data-c="blue"]{color:#6aa8ff;border-color:#6aa8ff}.gpb[data-c="red"]{color:#ff6b6b;border-color:#ff6b6b}.gpb[data-c="pink"]{color:#ff9bd0;border-color:#ff9bd0}.gpb[data-c="green"]{color:#7bd88f;border-color:#7bd88f}.gpb[data-c="yellow"]{color:#ffd24a;border-color:#ffd24a}
 /* 手機橫握：主控器在左（左手拇指，對應手把的左搖桿／十字鍵上下）、車門按鈕在右直排，儀表縮成中間窄條，把畫面留給前方景色 */
 @media (orientation:landscape) and (max-height:520px){
   #lever{left:var(--ll,6px);right:auto;bottom:calc(8px + env(safe-area-inset-bottom));top:50px;height:auto;width:68px}
@@ -187,7 +194,7 @@ th{color:#9fb0c8;font-weight:600}
   <button id="b-act" style="display:none"></button>
   <button id="b-call" style="display:none">📞 行控</button>
   <button id="b-map">🗺</button>
-  <button id="b-horn">📯</button>
+  <button id="b-horn">📯<b class="gpb" data-k="rt"></b></button>
   <button id="b-fs">⛶</button>
   <button id="b-snd">🔊</button>
   <button id="b-quit">← 離開</button>
@@ -196,11 +203,11 @@ th{color:#9fb0c8;font-weight:600}
 <div id="lever" class="hidden"><div class="cap">主控器</div><div id="knob"></div></div>
 
 <div id="bar" class="hidden">
-  <button id="b-ol" class="pb door"><i class="cap"></i><span class="lb">開左門<small>◀ LEFT</small></span></button>
-  <button id="b-close" class="pb close"><i class="cap"></i><span class="lb">關門<small>CLOSE</small></span></button>
-  <button id="b-or" class="pb door"><i class="cap"></i><span class="lb">開右門<small>RIGHT ▶</small></span></button>
-  <button id="b-rev" class="pb rev"><i class="cap"></i><span class="lb"><b id="b-rev-t">退行</b><small>REVERSE</small></span></button>
-  <button id="b-eb" class="pb eb"><i class="cap"></i><span class="lb">緊急煞車<small>EMERGENCY</small></span></button>
+  <button id="b-ol" class="pb door"><i class="cap"></i><span class="lb">開左門<small>◀ LEFT</small></span><b class="gpb" data-k="lb"></b></button>
+  <button id="b-close" class="pb close"><i class="cap"></i><span class="lb">關門<small>CLOSE</small></span><b class="gpb" data-k="x"></b></button>
+  <button id="b-or" class="pb door"><i class="cap"></i><span class="lb">開右門<small>RIGHT ▶</small></span><b class="gpb" data-k="rb"></b></button>
+  <button id="b-rev" class="pb rev"><i class="cap"></i><span class="lb"><b id="b-rev-t">退行</b><small>REVERSE</small></span><b class="gpb" data-k="y"></b></button>
+  <button id="b-eb" class="pb eb"><i class="cap"></i><span class="lb">緊急煞車<small>EMERGENCY</small></span><b class="gpb" data-k="b"></b></button>
 </div>
 
 <section id="menu" class="screen">
@@ -330,20 +337,20 @@ th{color:#9fb0c8;font-weight:600}
 </div>
 </section>
 
-<script src="js/models.js?v=2026-11-29.03"></script>
-<script src="js/broadcast.js?v=2026-11-29.03"></script>
-<script src="js/haptics.js?v=2026-11-29.03"></script>
-<script src="js/feedback.js?v=2026-11-29.03"></script>
-<script src="js/routemap.js?v=2026-11-29.03"></script>
-<script src="js/gamepad.js?v=2026-11-29.03"></script>
-<script src="js/stats.js?v=2026-11-29.03"></script>
-<script src="js/quiz.js?v=2026-11-29.03"></script>
-<script src="js/radio.js?v=2026-11-29.03"></script>
-<script src="js/share.js?v=2026-11-29.03"></script>
-<script src="js/events.js?v=2026-11-29.03"></script>
-<script src="js/lines.js?v=2026-11-29.03"></script>
-<script src="js/render3d.js?v=2026-11-29.03"></script>
-<script src="js/sim.js?v=2026-11-29.03"></script>
+<script src="js/models.js?v=2026-11-29.06"></script>
+<script src="js/broadcast.js?v=2026-11-29.06"></script>
+<script src="js/haptics.js?v=2026-11-29.06"></script>
+<script src="js/feedback.js?v=2026-11-29.06"></script>
+<script src="js/routemap.js?v=2026-11-29.06"></script>
+<script src="js/gamepad.js?v=2026-11-29.06"></script>
+<script src="js/stats.js?v=2026-11-29.06"></script>
+<script src="js/quiz.js?v=2026-11-29.06"></script>
+<script src="js/radio.js?v=2026-11-29.06"></script>
+<script src="js/share.js?v=2026-11-29.06"></script>
+<script src="js/events.js?v=2026-11-29.06"></script>
+<script src="js/lines.js?v=2026-11-29.06"></script>
+<script src="js/render3d.js?v=2026-11-29.06"></script>
+<script src="js/sim.js?v=2026-11-29.06"></script>
 <script>
 'use strict';
 // 每次更新遊戲都要改 VERSION（可執行 python3 taipei-mrt-driver/tools/bump_version.py 2026-xx-xx.nn）；頁面會定期抓自己比對，有新版就提示
@@ -351,7 +358,7 @@ const DRIVER_DEFAULT='ANDY',DRIVER_MAX=12;
 // 駕駛名稱：預設 ANDY，可在選單的設定裡修改；去掉前後空白、最多 12 字、空白時回到預設
 function drvName(){const s=String((typeof SET!=='undefined'&&SET.driver)||'').trim().slice(0,DRIVER_MAX);return s||DRIVER_DEFAULT;}
 const escHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2026-11-29.03';
+const VERSION='2026-11-29.06';
 
 /* ========================= 小工具 ========================= */
 const rgb=a=>`rgb(${a[0]|0},${a[1]|0},${a[2]|0})`;

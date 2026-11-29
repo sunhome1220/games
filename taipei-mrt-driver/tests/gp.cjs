@@ -52,6 +52,23 @@ const ok=(n,c,x)=>console.log((c?'PASS ':'FAIL ')+n+(x?'  '+x:''));
   ok('Start 暫停',await p.evaluate(()=>paused===true));
   await press(9);
   ok('Start 繼續',await p.evaluate(()=>paused===false));
+  // 按鍵標示：依手把種類在畫面按鈕角落顯示對應按鍵
+  const badge=k=>p.evaluate(k=>{const e=document.querySelector('#bar .gpb[data-k="'+k+'"],#top .gpb[data-k="'+k+'"]');return e?{t:e.textContent,show:getComputedStyle(e).display!=='none'}:null;},k);
+  const kindIs=k=>p.waitForFunction(k=>document.documentElement.dataset.gp===k,k,{timeout:6000}).catch(()=>{});
+  await kindIs('xbox');
+  let bx=await badge('x'),bb=await badge('b');
+  ok('不明手把（Test Pad）→ 以 Xbox 配置標示：關門 X、緊急煞車 B',bx&&bx.show&&bx.t==='X'&&bb.t==='B',JSON.stringify([bx,bb]));
+  await p.evaluate(()=>{__pad.id='DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)';});await p.waitForFunction(()=>true);await kindIs('ps');
+  bx=await badge('x');bb=await badge('b');const by=await badge('y'),brt=await badge('rt'),blb=await badge('lb');
+  ok('PS 手把：關門 □、緊急煞車 ○、退行 △、鳴笛 R2、開左門 L1',bx.t==='□'&&bb.t==='○'&&by.t==='△'&&brt.t==='R2'&&blb.t==='L1',JSON.stringify([bx,bb,by,brt,blb]));
+  await p.evaluate(()=>{__pad.id='Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)';});await p.waitForFunction(()=>true);await kindIs('sw');
+  bx=await badge('x');bb=await badge('b');
+  ok('Switch Pro：標準對應的「左」鍵叫 Y（關門）、「右」鍵叫 A（緊急煞車）',bx.t==='Y'&&bb.t==='A',JSON.stringify([bx,bb]));
+  await p.evaluate(()=>{__pad.id='Wireless Controller Extended Gamepad';});await p.waitForFunction(()=>true);await kindIs('ps');
+  ok('Safari 回報的「Wireless Controller」視為 PS 手把',(await badge('x')).t==='□');
+  await p.evaluate(()=>{__pad.connected=false;});await p.waitForFunction(()=>!document.documentElement.dataset.gp,null,{timeout:6000}).catch(()=>{});
+  ok('斷線後標示隱藏',!(await badge('x')).show);
+  await p.evaluate(()=>{__pad.connected=true;__pad.id='Test Pad';});await p.waitForTimeout(400);
   // 斷線
   await p.evaluate(()=>{__pad.connected=false;});await p.waitForTimeout(300);
   await press(12);
