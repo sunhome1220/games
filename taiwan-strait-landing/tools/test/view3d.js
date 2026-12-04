@@ -1,6 +1,7 @@
 // 3D 地圖模式（PR 1-1：骨架與地形）單獨測試：node tools/test/view3d.js
 // 不放進 quick／medium／full（軟體繪圖慢）。雲端沒有 GPU，用 swiftshader，fps 只有 20～30 屬正常。
 // 檢查：v3HexAt 自我檢查、切換 2D↔3D 十次無錯誤、記憶體不持續增加、極簡畫質停用、截圖（桌機＋iPhone 13）。
+// PR 1-4：靜止時不重畫、開局鏡頭對準己方（電腦行動不動鏡頭）、2D↔3D 看同一格、3D 卡頓提示切回 2D、不支援 WebGL／繪圖中斷時切回 2D。
 const L=require('./lib.js'),{chromium,devices}=require('playwright'),path=require('path');
 const OUT=process.env.SHOTS||'/tmp';
 (async()=>{const {s,url}=await L.serve(),b=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
@@ -44,10 +45,34 @@ const OUT=process.env.SHOTS||'/tmp';
     ok(await p.evaluate(id=>S.sel&&S.sel.id===id,q.id),'點立牌：選取該單位');
     await p.evaluate(()=>{S.sel=null;render();});}
   await p.screenshot({path:path.join(OUT,'v3d_units.png')});
+  { // PR 1-4：沒有東西在動就不重畫
+    await p.waitForTimeout(1500);const f0=await p.evaluate(()=>window.__v3.frames);await p.waitForTimeout(800);
+    const a=await p.evaluate(()=>({f:window.__v3.frames,loop:window.__v3.loop}));ok(a.f===f0&&!a.loop,'靜止時停止重畫（0.8 秒內重畫 '+(a.f-f0)+' 次，繪製迴圈 '+(a.loop?'仍在跑':'已停')+'）');
+    const r=await p.evaluate(()=>{const c=document.getElementById('map3d').getBoundingClientRect();return [c.left+c.width/2,c.top+c.height/2];});
+    await p.mouse.move(r[0],r[1]);await p.mouse.wheel(0,-200);await p.waitForTimeout(300);
+    const f2=await p.evaluate(()=>window.__v3.frames);ok(f2>a.f,'滾輪縮放後恢復重畫（'+(f2-a.f)+' 次）');
+    await p.waitForTimeout(1500);const f3=await p.evaluate(()=>window.__v3.frames);await p.evaluate(()=>render());await p.waitForTimeout(300);
+    ok(await p.evaluate(f3=>window.__v3.frames>f3,f3),'render()（v3Sync）後重畫');}
+  { // PR 1-4：2D ↔ 3D 切換時看同一個地方
+    await p.evaluate(()=>{if(typeof setTilt==='function')setTilt(0);});
+    const c2=()=>p.evaluate(()=>{const w=document.querySelector('.mapwrap').getBoundingClientRect(),x=w.left+w.width/2,y=w.top+w.height/2,e=document.elementFromPoint(x,y);if(!e)return null;
+      const el=e.closest('[data-k]');if(el)return el.getAttribute('data-k');const sp=e.closest('[data-sea]');if(sp)return seaHexAt(sp,x,y);const u=e.closest('g.u[data-id]');if(u){const v=S.units.find(z=>z.id===+u.dataset.id);return v?K(v.c,v.r):null;}return null;});
+    const k1=await p.evaluate(()=>{const h=TER[SPOT.tcport];window.__v3.focus(K(h.c,h.r));return K(h.c,h.r);});
+    await p.evaluate(()=>setView3d(false));await p.waitForTimeout(400);const g1=await c2();
+    const d1=await p.evaluate(([a,b])=>a&&b&&TER[a]&&TER[b]?hd(TER[a],TER[b]):99,[k1,g1]);ok(d1<=2,'3D→2D：2D 畫面中心 '+g1+' 在 3D 對準的 '+k1+' 附近（'+d1+' 格）');
+    const k2=await p.evaluate(()=>{const w=document.querySelector('.mapwrap');w.scrollLeft+=w.clientWidth*.8;w.scrollTop+=w.clientHeight*.5;return 1;});await p.waitForTimeout(300);const g2=await c2();
+    await p.evaluate(()=>setView3d(true));await p.waitForTimeout(400);
+    const k3=await p.evaluate(()=>window.__v3.hexAt(V3.view.tx,V3.view.tz));const d2=await p.evaluate(([a,b])=>a&&b&&TER[a]&&TER[b]?hd(TER[a],TER[b]):99,[g2,k3]);
+    ok(d2<=2,'2D→3D：3D 對準 '+k3+' 在 2D 畫面中心 '+g2+' 附近（'+d2+' 格）');}
   const m0=await p.evaluate(()=>window.__v3.mem());
   for(let i=0;i<10;i++){await p.evaluate(()=>setView3d(false));await p.waitForTimeout(150);await p.evaluate(()=>setView3d(true));await p.waitForTimeout(250);}
   const m1=await p.evaluate(()=>window.__v3.mem());
   ok(JSON.stringify(m0)===JSON.stringify(m1),'切換十次記憶體不增加：'+JSON.stringify(m0)+' → '+JSON.stringify(m1));
+  { // PR 1-4：繪圖中斷（WebGL context lost）→ 切回 2D 並提示；恢復後可再進 3D
+    await p.evaluate(()=>{window.__lc=V3.r.getContext().getExtension('WEBGL_lose_context');window.__lc.loseContext();});await p.waitForTimeout(600);
+    const a=await p.evaluate(()=>({on:window.__v3.on,t:document.getElementById('toast').textContent}));ok(!a.on&&/繪圖中斷/.test(a.t),'繪圖中斷：自動切回 2D 並提示（'+a.t+'）');
+    await p.evaluate(()=>window.__lc.restoreContext());await p.waitForTimeout(800);await p.evaluate(()=>setView3d(true));await p.waitForTimeout(800);
+    ok(await p.evaluate(()=>window.__v3.on),'繪圖恢復後可再切回 3D');}
   await p.evaluate(()=>setView3d(false));await p.waitForTimeout(300);
   ok(await p.evaluate(()=>!document.getElementById('tiltBox').style.height||true)&&await p.evaluate(()=>document.getElementById('map3d').hidden&&getComputedStyle(document.getElementById('tiltBox')).display!=='none'),'切回 2D：畫布隱藏、#tiltBox 恢復');
   await p.evaluate(()=>{setQual('ultra');});await p.waitForTimeout(300);
@@ -61,6 +86,17 @@ const OUT=process.env.SHOTS||'/tmp';
   await m.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});
   await L.startGame(m).catch(()=>{});await m.waitForFunction(()=>window.__v3&&window.__v3.on,null,{timeout:60000}).catch(()=>{});await m.waitForTimeout(2000);
   ok(await m.evaluate(()=>window.__v3.on),'手機：上次選 3D，重新開啟自動進 3D');
+  { // PR 1-4：第 1 回合玩家階段開始，鏡頭對準己方（每階段一次）；電腦行動時鏡頭不動
+    for(let i=0;i<200&&!(await m.evaluate(()=>humanTurn()&&document.querySelector('#modal').hidden));i++){await L.modalClick(m);await m.waitForTimeout(100);}
+    await m.waitForTimeout(800);
+    const a=await m.evaluate(()=>{const d=FOCUS_DONE.get(S)||{},v=V3.view,pts=S.units.filter(u=>u.side===S.phase&&u.hp>0);let seen=0;
+      for(const u of pts){const w=v3W(u.c,u.r),q=new V3.T.Vector3(w[0],v3Height(w[0],w[1]),w[1]).project(V3.cam);if(Math.abs(q.x)<=1&&Math.abs(q.y)<=1&&q.z<1)seen++;}
+      return {done:!!d[S.phase],turn:S.turn,seen,n:pts.length,v:[v.tx,v.tz]};});
+    ok(a.done&&a.turn===1&&a.seen>0,'手機 3D：第 1 回合玩家階段開始時鏡頭對準己方（畫面內己方 '+a.seen+'/'+a.n+'）');
+    let moved=false;for(let i=0;i<400&&await m.evaluate(()=>S.turn<2||!humanTurn());i++){await L.modalClick(m);
+      moved=moved||await m.evaluate(v=>Math.hypot(V3.view.tx-v[0],V3.view.tz-v[1])>1e-6,a.v);
+      await m.evaluate(()=>{if(humanTurn()&&S.turn===1){const b=document.querySelector('#mbAssist,#btnAssist');if(b)b.click();}});await m.waitForTimeout(100);}
+    ok(!moved,'電腦行動到第 2 回合，鏡頭都沒有被移動');}
   await m.screenshot({path:path.join(OUT,'v3d_mobile.png')});ok(errs.length===0,'手機無頁面錯誤'+(errs.length?'：'+errs[0]:''));
   { // 瀏覽器快取著舊版 three.min.js（缺 RingGeometry）：要自動切回 2D、不出現頁面錯誤，不能停在空白畫布
     const q=await b.newPage({viewport:{width:1280,height:800}}),qe=[];q.on('pageerror',e=>qe.push(e.message));let vurl='';
@@ -71,4 +107,22 @@ const OUT=process.env.SHOTS||'/tmp';
     const st=await q.evaluate(()=>({on:window.__v3.on,cv:document.getElementById('map3d').hidden,toast:(document.getElementById('toast')||{}).textContent||''}));
     ok(!st.on&&st.cv&&/切回 2D/.test(st.toast),'舊版打包檔：自動切回 2D 並提示（'+st.toast+'）');
     await q.evaluate(()=>render());ok(qe.length===0,'舊版打包檔：無頁面錯誤'+(qe.length?'：'+qe[0]:''));await q.close();}
+  { // PR 1-4：不支援 WebGL：直接提示並維持 2D，不下載 Three.js
+    const q=await b.newPage({viewport:{width:1280,height:800}}),qe=[];q.on('pageerror',e=>qe.push(e.message));let got=false;
+    await q.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a);};});
+    await q.route('**/vendor/three.min.js*',r=>{got=true;r.continue();});
+    await q.goto(url+'?debug=1&nojank=1&fast=1');await q.waitForTimeout(1200);await L.startGame(q).catch(()=>{});
+    await q.evaluate(()=>setView3d(true));await q.waitForTimeout(1200);
+    const st=await q.evaluate(()=>({on:window.__v3.on,t:document.getElementById('toast').textContent,v:localStorage.getItem('tsl-view')}));
+    ok(!st.on&&/不支援 WebGL/.test(st.t)&&!got&&st.v==='2d','不支援 WebGL：維持 2D、提示、沒有下載 Three.js（'+st.t+'）');
+    ok(qe.length===0,'不支援 WebGL：無頁面錯誤'+(qe.length?'：'+qe[0]:''));await q.close();}
+  { // PR 1-4：3D 下持續卡頓 → 提示切回 2D（不影響 2D 的動畫提示）
+    const q=await L.open(b,url,'?debug=1',{fast:false,wait:1500});
+    await q.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});await L.startGame(q).catch(()=>{});
+    await q.evaluate(()=>setView3d(true));await q.waitForFunction(()=>window.__v3.on,null,{timeout:60000});
+    const a=await q.evaluate(()=>{__jank.JANK.t0=0;localStorage.removeItem('tsl-v3jank');const buf=Array(40).fill(90);__jank.eval(buf);__jank.eval(buf);const c=document.getElementById('jankCard');
+      return {card:!!c&&!!c.querySelector('#jankV2d'),off:!!(c&&c.querySelector('#jankOff')),asked2d:!!S.jankAsked};});
+    ok(a.card&&!a.off&&!a.asked2d,'3D 卡頓：出現「切回 2D」提示（不是 2D 的關閉動畫提示）');
+    await q.click('#jankV2d');await q.waitForTimeout(400);ok(await q.evaluate(()=>!window.__v3.on&&!document.getElementById('jankCard')),'按「切回 2D」：回到 2D');
+    await q.close();}
   await b.close();s.close();console.log(fails?'失敗 '+fails+' 項':'全部通過');process.exit(fails?1:0);})();

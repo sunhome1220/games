@@ -104,6 +104,7 @@ function focusOwnOnce(){
   let done=FOCUS_DONE.get(S);
   if(!done){done={};FOCUS_DONE.set(S,done);}
   if(done[S.phase])return;
+  if(typeof v3On==='function'&&v3On()){done[S.phase]=true;v3FocusOwn();return;} // 3D：鏡頭平滑移過去（條件同下方 2D）
   const w=document.querySelector('.mapwrap');
   if(!w||document.body.classList.contains('mapfs')||w.scrollWidth<=w.clientWidth+2&&w.scrollHeight<=w.clientHeight+2)return;
   done[S.phase]=true;
