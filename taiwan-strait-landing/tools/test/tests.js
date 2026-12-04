@@ -9,6 +9,9 @@ const T=[];const add=(name,tier,fn,solo)=>T.push({name,tier,fn,solo}); // solo�
 add('語法檢查','quick',async()=>{const fs2=[];(function w(d){for(const f of fs.readdirSync(d,{withFileTypes:true})){const q=path.join(d,f.name);if(f.isDirectory())w(q);else if(q.endsWith('.js'))fs2.push(q);}})(path.join(L.ROOT,'js'));
   const bad=fs2.filter(f=>cp.spawnSync('node',['--check',f]).status!==0);return [[!bad.length,'所有 js 語法正確（'+fs2.length+' 個）'+bad.join(',')]];});
 
+// 模擬手把按一下：按住至少 hold ms，而且要等頁面真的跑過兩個畫面（手把每個畫面輪詢一次）才放開；主執行緒被 render() 卡住時，固定時間的短按會整個落在同一格裡而被吃掉
+const padPress=async(p,i,hold,after)=>{await p.evaluate(i=>{__pad.buttons[i].pressed=true;__pad.buttons[i].value=1;},i);await p.waitForTimeout(hold);
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await p.evaluate(i=>{__pad.buttons[i].pressed=false;__pad.buttons[i].value=0;},i);await p.waitForTimeout(after);};
 const waitStarted=p=>p.waitForFunction(()=>S&&S.started,null,{timeout:60000});
 add('載入、更新日誌、關卡判定、海上突擊規則','quick',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true});const r=[];
   r.push([await p.evaluate(()=>typeof S==='object'&&typeof startGame==='function'&&Object.keys(MISSION_DEFS).join()==='carrier,port,cut'),'頁面載入、兩個關卡已註冊']);
@@ -330,7 +333,7 @@ add('首頁：設定頁（系統設定搬到首頁）','medium',async c=>{const 
   r.push(...noErr(p,'首頁設定'));await p.close();return r;});
 
 add('首頁：手把可選戰役模式／任務挑戰、○ 返回、△ 進戰役模式','medium',async c=>{const p=await L.open(c.b,c.url,'?home=1',{pad:true});const r=[];
-  const press=async(i)=>{await p.evaluate(i=>{__pad.buttons[i].pressed=true;__pad.buttons[i].value=1;},i);await p.waitForTimeout(110);await p.evaluate(i=>{__pad.buttons[i].pressed=false;__pad.buttons[i].value=0;},i);await p.waitForTimeout(220);};
+  const press=i=>padPress(p,i,110,220);
   const st=()=>p.evaluate(()=>({home:!document.getElementById('home').hidden,act:document.activeElement&&document.activeElement.id,missions:document.querySelectorAll('#homeIn a.hm-card').length,back:!!document.querySelector('#homeFab:not([hidden])')}));
   await p.waitForTimeout(500);let s0=await st();
   r.push([s0.home&&s0.act==='hmCampaign','手把：開首頁時游標在「戰役模式」 '+JSON.stringify(s0)]);
@@ -597,13 +600,13 @@ add('關卡完整流程（正常動畫）','full',async c=>[].concat(
   ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{shrink:true},'任務成功','奪港過關（正常動畫）'),mission(c,'?mission=port&ex=keelung&debug=1',false,{shrink:true,hide:true},'任務失敗','奪港失敗（動畫程式照跑、不繪製地圖）')])));
 
 add('手把登陸流程','full',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{pad:true,shrink:true});const r=[];
-  const press=async(i)=>{await p.evaluate(i=>{__pad.buttons[i].pressed=true;__pad.buttons[i].value=1;},i);await p.waitForTimeout(110);await p.evaluate(i=>{__pad.buttons[i].pressed=false;__pad.buttons[i].value=0;},i);await p.waitForTimeout(150);};
+  const press=i=>padPress(p,i,110,150);
   const st=()=>p.evaluate(()=>({human:humanTurn(),modal:!document.querySelector('#modal').hidden,turn:S.turn}));
   for(let i=0;i<5;i++)await press(5);await press(9);await p.waitForTimeout(2000);
   for(let i=0;i<150;i++){const s=await st();if(s.human&&!s.modal)break;if(s.modal)await press(3);await p.waitForTimeout(250);}
   await p.waitForFunction(()=>{const am=S.units.find(u=>u.side==='atk'&&u.type==='amph'&&alive(u)&&!u.ship);return !!am&&[...reach(am)].some(([k,v])=>v.kind==='sail');},null,{timeout:30000}); // 負載高時開局晚一點才輪到人類：等到真的有出海選項再動，不要直接取第一個而丟例外
   await p.evaluate(()=>{const am=S.units.find(u=>u.side==='atk'&&u.type==='amph'&&alive(u)&&!u.ship);const k=[...reach(am)].find(([k,v])=>v.kind==='sail')[0];humanMove(am,k,'sail');S.sel=null;render();});
-  await press(9);await press(9);
+  for(let i=0;i<6;i++){await press(9);if(await p.evaluate(()=>S.turn>=2||S.phase!=='atk'||!humanTurn()))break;} // 第 1~2 回合有單位沒動時，結束階段要按兩次確認：按到階段真的結束為止
   for(let i=0;i<200;i++){const s=await st();if(s.human&&!s.modal&&s.turn>=2)break;if(s.modal)await press(3);await p.waitForTimeout(250);}
   await p.evaluate(()=>{const am=S.units.find(u=>u.side==='atk'&&u.ship&&alive(u));const sh=shipOf(am),t=TER[SPOT.tcport],sea=Object.values(TER).filter(h=>h.t==='sea'&&rd(h,t)<=3&&!unitAt(h.k)).sort((a,b)=>rd(a,t)-rd(b,t))[0];sh.c=sea.c;sh.r=sea.r;am.c=sea.c;am.r=sea.r;render();});
   let n=0;for(;n<60;n++){await press(1);await press(15);if(await p.evaluate(()=>S.sel&&S.sel.ship))break;}
@@ -617,7 +620,7 @@ add('手把 ○ 取消出擊確認面板','full',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:4242});
   await p.evaluate(()=>{$('#optSide').value='def';$('#optSide').dispatchEvent(new Event('change'));});await L.startGame(p);
   for(let i=0;i<100;i++){const x=await L.modalClick(p);if(x===2&&await p.evaluate(()=>humanTurn()&&document.querySelector('#modal').hidden))break;await p.waitForTimeout(150);}
-  const press=async i=>{await p.evaluate(i=>{__pad.buttons[i].pressed=true;__pad.buttons[i].value=1;},i);await p.waitForTimeout(120);await p.evaluate(i=>{__pad.buttons[i].pressed=false;__pad.buttons[i].value=0;},i);await p.waitForTimeout(200);};
+  const press=i=>padPress(p,i,120,200);
   const ok=await p.evaluate(()=>{const h=afUsable().find(x=>afBudget(x.k)>0&&afBaseN(x.k)>0);if(!h)return false;S.afK=h.k;S.baseSel=h.k;S.sel=null;
     const m=['afL','afS','afC'].find(m=>afModeN(h.k)[m]>0);if(!m)return false;S.mode=m;S.afPend=null;render();
     const t=(m==='afS'?afShipT(h.k):m==='afL'?afLandT(h.k):afStgT(h.k))[0];if(!t)return false;S.afPend={k:h.k,x:m==='afC'?{stg:t.id}:{u:t.id}};render();return true;});
