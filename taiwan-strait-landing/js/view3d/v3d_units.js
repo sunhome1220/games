@@ -37,7 +37,7 @@ function v3UTex(f){ // 依 SVG 字串快取貼圖；圖片解碼是非同步的�
   el.innerHTML='<defs>'+(document.getElementById('mdefs')||{innerHTML:''}).innerHTML+'</defs>'+f.s;
   const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=v3UCss()+'\n.ush,.wk{display:none}';el.insertBefore(st,el.firstChild);
   const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el)],{type:'image/svg+xml;charset=utf-8'})),im=new Image();
-  im.onload=()=>{c.getContext('2d').drawImage(im,0,0,c.width,c.height);tx.needsUpdate=true;tx.userData.ok=true;URL.revokeObjectURL(url);};
+  im.onload=()=>{c.getContext('2d').drawImage(im,0,0,c.width,c.height);tx.needsUpdate=true;tx.userData.ok=true;URL.revokeObjectURL(url);v3Wake();};
   im.onerror=()=>{URL.revokeObjectURL(url);console.warn('3D 棋子圖案產生失敗');};
   im.src=url;return tx;
 }
@@ -60,7 +60,7 @@ function v3USel(on,x,y,z){ // 選取光圈（貼地）
   V3U.ring.visible=on;if(on)V3U.ring.position.set(x,y,z);
 }
 const v3UKey=(u,i)=>u.ghost?'g'+u.id:u.id!=null?u.id:'n'+i; // 殘影（GHOSTS，被殲滅單位）用獨立的 key：可能和同 id 的單位同時出現，不能共用一個棋子
-function v3Sync(){try{v3SyncUnits();}catch(e){v3Fail(e);}} // render() 每次呼叫；出錯時切回 2D，不讓錯誤中斷 2D 的重畫
+function v3Sync(){try{v3SyncUnits();v3Wake();}catch(e){v3Fail(e);}} // render() 每次呼叫；出錯時切回 2D，不讓錯誤中斷 2D 的重畫
 function v3SyncUnits(){ // 只更新動態層（棋子、選取光圈），不重建地形
   if(!V3.ready||!S||!S.units)return;
   const vis=visUnits(),seen=new Set(),ks=v3UScale(),cw=V3U_CROP[2]*V3U.px*ks,ch=V3U_CROP[3]*V3U.px*ks,cy=(V3U_CROP[3]+V3U_CROP[1]-19)/V3U_CROP[3];let selPos=null;
