@@ -27,6 +27,7 @@ function v3Home(){ // 回到台灣：台中港一帶（和 2D 的「回到台灣
 function v3Resize(){
   if(!V3.r)return;const w=V3.cv.clientWidth,h=V3.cv.clientHeight;if(w<2||h<2)return;
   V3.r.setSize(w,h,false);V3.cam.aspect=w/h;V3.cam.updateProjectionMatrix();
+  if(V3.on&&typeof v3Sync==='function')v3Sync(); // 立牌固定螢幕大小，要跟著畫布高度重算
 }
 function v3Pan(dx,dy){
   const v=V3.view,s=v.dist/Math.max(1,V3.cv.clientHeight)*.9,c=Math.cos(v.yaw),si=Math.sin(v.yaw),k=Math.max(.3,Math.sin(v.pitch));

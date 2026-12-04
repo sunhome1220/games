@@ -18,6 +18,8 @@ const OUT=process.env.SHOTS||'/tmp';
       return {n3:us.length,nv:vis.length,bad};});
     ok(r.n3===r.nv&&r.bad===0,tag+'：3D 棋子 '+r.n3+' 個＝visUnits '+r.nv+' 個，位置不符 '+r.bad+' 個');};
   await chkUnits('開局');
+  await p.waitForFunction(()=>window.__v3.units().every(u=>u.face),null,{timeout:20000}).catch(()=>{});
+  {const f=await p.evaluate(()=>{const us=window.__v3.units();return {n:us.length,ok:us.filter(u=>u.face).length};});ok(f.n>0&&f.ok===f.n,'立牌圖案（2D 棋子樣式）全部產生：'+f.ok+'/'+f.n);}
   await p.screenshot({path:path.join(OUT,'v3d_desktop.png')});
   for(let i=0;i<400&&await p.evaluate(()=>S.turn<3);i++){await L.modalClick(p);await p.evaluate(()=>{if(humanTurn()){const b=document.querySelector('#btnAssist');if(b)b.click();}});await p.waitForTimeout(80);}
   await p.waitForTimeout(800);ok(await p.evaluate(()=>S.turn>=3),'推進到第 '+await p.evaluate(()=>S.turn)+' 回合');await chkUnits('第 3 回合');
