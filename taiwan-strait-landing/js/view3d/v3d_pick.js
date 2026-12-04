@@ -1,0 +1,35 @@
+'use strict';
+/* ---------- 3D 地圖：點擊與游標 ----------
+   點擊：先看有沒有點到棋子立牌（照螢幕上看到的圖案範圍，離鏡頭近的在上面），沒有再對地形／海面做光線投射，用 v3HexAt 換成格子；
+   組好 pick 後交給 input.js 的 mapClickAt（和 2D 同一套判斷）。游標：滑鼠移動每 80 ms 反查一次，交給 mapHoverAt。 */
+const V3P={ray:null,last:0,cardW:15,cardH:33};
+function v3ScreenOf(x,y,z){ // 世界座標 → 畫布上的像素（clientX/Y），在鏡頭後方回傳 null
+  const v=new V3.T.Vector3(x,y,z).project(V3.cam);if(v.z>1)return null;
+  const r=V3.cv.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height];
+}
+function v3UnitAtScreen(cx,cy){ // 點到哪個棋子立牌：立牌的卡片部分（2D 棋子的 30×33 範圍）在螢幕上的矩形
+  let best=null,bd=1e18;const px=V3U.px;
+  for(const [id,g] of V3U.map){const u=g.userData.u;if(!u)continue;
+    const s=v3ScreenOf(g.position.x,g.position.y+.8,g.position.z);if(!s)continue;
+    const lift=(S.sel===u?.08*V3U_CROP[3]*px:0),bot=s[1]-lift,top=bot-V3P.cardH*px;
+    if(Math.abs(cx-s[0])>V3P.cardW*px||cy>bot||cy<top)continue;
+    const d=V3.cam.position.distanceToSquared(g.position);if(d<bd){bd=d;best=u;}}
+  return best;
+}
+function v3GroundAt(cx,cy){ // 光線投射到地形、平面陸塊或海面 → 世界座標
+  const T=V3.T;if(!V3P.ray)V3P.ray=new T.Raycaster();
+  const r=V3.cv.getBoundingClientRect(),nd=new T.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);V3P.ray.setFromCamera(nd,V3.cam);
+  const hit=V3P.ray.intersectObjects([V3T.mesh,V3T.flat,V3T.sea].filter(Boolean),true)[0];return hit?hit.point:null;
+}
+function v3PickAt(cx,cy){ // 螢幕座標 → pick（格式同 input.js 的 mapPickSVG）
+  const pick={k:null,id:null,cn:null,fac:null,b:null,base:null,far:null},u=v3UnitAtScreen(cx,cy);
+  if(u){pick.id=u.id!=null?u.id:null;pick.k=K(u.c,u.r);return pick;}
+  const p=v3GroundAt(cx,cy);if(p)pick.k=v3HexAt(p.x,p.z);return pick;
+}
+function v3Click(cx,cy){if(!V3.on||typeof mapClickAt!=='function')return;mapClickAt(v3PickAt(cx,cy));}
+function v3Hover(cx,cy){ // 滑鼠游標（非觸控）：節流 80 ms
+  const now=performance.now();if(!V3.on||now-V3P.last<80||!S||!S.started)return;V3P.last=now;
+  const pk=v3PickAt(cx,cy);
+  if(S.mode==='helo'&&typeof heloPreview==='function')heloPreview(pk.k);
+  if(typeof mapHoverAt==='function')mapHoverAt(pk.k,pk.id);
+}

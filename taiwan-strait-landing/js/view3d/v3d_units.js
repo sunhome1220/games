@@ -52,29 +52,31 @@ function v3UBase(side){ // 底座材質（陣營色的深色，和 2D 棋子側�
 function v3UBuild(u){
   const T=V3.T,g=new T.Group();if(!V3U.geo)V3U.geo=new T.CylinderGeometry(2.3,2.6,.8,6);
   const base=new T.Mesh(V3U.geo,v3UBase(u.side));base.position.y=.4;g.add(base);g.userData.base=base;
-  const sp=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp.position.y=.8;g.add(sp);g.userData.sp=sp;
+  const sp=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp.position.y=.8;sp.renderOrder=2;g.add(sp);g.userData.sp=sp;
   g.userData.id=u.id;return g;
 }
 function v3USel(on,x,y,z){ // 選取光圈（貼地）
   const T=V3.T;if(!V3U.ring){V3U.ring=new T.Mesh(new T.RingGeometry(3.4,4.4,32),new T.MeshBasicMaterial({color:0xffd166,side:T.DoubleSide,transparent:true,opacity:.95}));V3U.ring.rotation.x=-Math.PI/2;V3.scene.add(V3U.ring);}
   V3U.ring.visible=on;if(on)V3U.ring.position.set(x,y,z);
 }
+const v3UKey=(u,i)=>u.ghost?'g'+u.id:u.id!=null?u.id:'n'+i; // 殘影（GHOSTS，被殲滅單位）用獨立的 key：可能和同 id 的單位同時出現，不能共用一個棋子
 function v3Sync(){try{v3SyncUnits();}catch(e){v3Fail(e);}} // render() 每次呼叫；出錯時切回 2D，不讓錯誤中斷 2D 的重畫
 function v3SyncUnits(){ // 只更新動態層（棋子、選取光圈），不重建地形
   if(!V3.ready||!S||!S.units)return;
   const vis=visUnits(),seen=new Set(),ks=v3UScale(),cw=V3U_CROP[2]*V3U.px*ks,ch=V3U_CROP[3]*V3U.px*ks,cy=(V3U_CROP[3]+V3U_CROP[1]-19)/V3U_CROP[3];let selPos=null;
   vis.forEach((u,i)=>{
-    const id=u.id!=null?u.id:'g'+i;seen.add(id);
+    const id=v3UKey(u,i);seen.add(id);
     const sel=S.sel===u||!!(u.boundTo&&S.sel&&S.sel.id===u.boundTo),sp=stackPos(u),w=v3W(u.c,u.r),x=w[0]+sp[0]*V3K,z=w[1]+sp[1]*V3K;
     let g=V3U.map.get(id);if(!g){g=v3UBuild(u);V3.scene.add(g);V3U.map.set(id,g);}
     if(g.userData.side!==u.side){g.userData.base.material=v3UBase(u.side);g.userData.side=u.side;}
     const f=v3UFaceSvg(u),s=g.userData.sp;if(f&&g.userData.face!==f.s){s.material.map=v3UTex(f);s.material.needsUpdate=true;g.userData.face=f.s;}
     s.scale.set(cw,ch,1);s.center.set(.5,cy+(sel?.08:0)); // 底緣對齊底座；選取中稍微抬高
-    const y=atSea(u)?0:v3Height(x,z);g.position.set(x,y,z);g.userData.k=K(u.c,u.r);
+    const y=atSea(u)?0:v3Height(x,z);g.position.set(x,y,z);g.userData.k=K(u.c,u.r);g.userData.u=u;
     if(sel&&!selPos)selPos=[x,y+.15,z];
   });
   for(const [id,g] of V3U.map)if(!seen.has(id)){V3.scene.remove(g);g.userData.sp.material.dispose();V3U.map.delete(id);}
   v3USel(!!selPos,selPos?selPos[0]:0,selPos?selPos[1]:0,selPos?selPos[2]:0);
+  if(typeof v3MarksSync==='function')v3MarksSync();
   if(V3U.tex.size>V3U_TEXMAX){ // 貼圖快取上限：戰力、已行動等變化會產生新圖案；超過上限就釋放目前沒有棋子在用的
     const used=new Set([...V3U.map.values()].map(g=>g.userData.sp.material.map));
     for(const [k,t] of V3U.tex)if(!used.has(t)){t.dispose();V3U.tex.delete(k);}}

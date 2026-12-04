@@ -13,7 +13,7 @@ function v3Clamp(){
 }
 function v3PlaceCam(){
   v3Clamp();const v=V3.view,cp=Math.cos(v.pitch),sp=Math.sin(v.pitch);
-  V3.cam.position.set(v.tx+v.dist*cp*Math.sin(v.yaw),v.dist*sp,v.tz+v.dist*cp*Math.cos(v.yaw));V3.cam.lookAt(v.tx,0,v.tz);
+  V3.cam.position.set(v.tx+v.dist*cp*Math.sin(v.yaw),v.dist*sp,v.tz+v.dist*cp*Math.cos(v.yaw));V3.cam.lookAt(v.tx,0,v.tz);V3.cam.updateMatrixWorld(); // 立即更新矩陣：鏡頭剛移動、還沒重畫時，螢幕座標換算（點擊、projectHex）才不會用到舊位置
   if(V3T.grid)V3T.grid.visible=v.dist<V3.gridDist;
 }
 function v3Focus(k,dist){ // 鏡頭移到某格（k 可以是 key 或 [c,r]）
@@ -37,12 +37,16 @@ function v3BindInput(cv){
   const ptr=V3.ptr,two=()=>{const [a,b]=[...ptr.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y),ang:Math.atan2(b.y-a.y,b.x-a.x),my:(a.y+b.y)/2,mx:(a.x+b.x)/2};};
   const stop=e=>e.stopPropagation(); // 不讓 2D 的 .mapwrap 拖曳、雙指縮放、Ctrl＋滾輪處理器收到
   ['touchstart','touchmove','touchend','touchcancel','pointerup','pointercancel','pointerleave','click'].forEach(t=>cv.addEventListener(t,stop,{passive:true}));
-  cv.addEventListener('pointerdown',e=>{e.stopPropagation();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,sh:e.shiftKey});V3.g0=ptr.size===2?Object.assign(two(),{v:{...V3.view}}):null;});
-  cv.addEventListener('pointermove',e=>{e.stopPropagation();const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;const v=V3.view;
+  cv.addEventListener('pointerdown',e=>{e.stopPropagation();cv.setPointerCapture(e.pointerId);if(!ptr.size)V3.tap={x:e.clientX,y:e.clientY,ok:e.pointerType!=='mouse'||e.button===0};else V3.tap=null;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,sh:e.shiftKey});V3.g0=ptr.size===2?Object.assign(two(),{v:{...V3.view}}):null;});
+  cv.addEventListener('pointermove',e=>{e.stopPropagation();const p=ptr.get(e.pointerId);if(!p){if(e.pointerType==='mouse'&&typeof v3Hover==='function')v3Hover(e.clientX,e.clientY);return;}
+    if(V3.tap&&Math.hypot(e.clientX-V3.tap.x,e.clientY-V3.tap.y)>6)V3.tap=null; // 拖曳超過 6 px 就不算點擊（和 2D 的 .mapwrap 相同）
+   const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;const v=V3.view;
     if(ptr.size===1){if(p.b===2||p.sh){v.yaw-=dx*.006;v.pitch+=dy*.005;}else v3Pan(dx,dy);}
     else if(ptr.size===2&&V3.g0){const t=two(),g=V3.g0;v.dist=g.v.dist*g.d/Math.max(10,t.d);v.yaw=g.v.yaw+(t.ang-g.ang);v.pitch=g.v.pitch+(t.my-g.my)*.004;v3Pan(t.mx-(g.pmx??t.mx),0);g.pmx=t.mx;}
     v3PlaceCam();});
-  const up=e=>{ptr.delete(e.pointerId);V3.g0=ptr.size===2?Object.assign(two(),{v:{...V3.view}}):null;};
+  const up=e=>{const tp=e.type==='pointerup'&&ptr.size===1&&V3.tap&&V3.tap.ok?V3.tap:null;ptr.delete(e.pointerId);V3.tap=ptr.size?null:V3.tap;
+    if(tp){V3.tap=null;if(typeof v3Click==='function')v3Click(e.clientX,e.clientY);}
+   V3.g0=ptr.size===2?Object.assign(two(),{v:{...V3.view}}):null;};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault());
   cv.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();V3.view.dist*=Math.exp(e.deltaY*.0012);v3PlaceCam();},{passive:false});
 }
@@ -101,6 +105,8 @@ function v3Refresh(){ // 畫質改變時呼叫：極簡畫質不支援 3D
   addEventListener('load',()=>{let s=null;try{s=localStorage.getItem('tsl-view');}catch(e){}if(s==='3d'&&!ULTRA)setView3d(true);});}
 if(/[?&]debug=1/.test(location.search))window.__v3={
   get on(){return V3.on;},hexAt:v3HexAt,height:v3Height,focus:v3Focus,view:V3.view,
+  pickAt:(x,y)=>v3PickAt(x,y),
+  projectUnit(id){const g=V3U.map.get(id);if(!g)return null;const s=v3ScreenOf(g.position.x,g.position.y+.8,g.position.z);return s?[s[0],s[1]-V3P.cardH*V3U.px/2]:null;},
   units:()=>typeof v3UnitList==='function'?v3UnitList():[],visCount:()=>visUnits().length,
   mem:()=>V3.r?{...V3.r.info.memory}:null,
   projectHex(k){const h=TER[k];if(!h||!V3.cam)return null;const p=v3W(h.c,h.r),v=new V3.T.Vector3(p[0],v3Height(p[0],p[1]),p[1]).project(V3.cam),r=V3.cv.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height];},

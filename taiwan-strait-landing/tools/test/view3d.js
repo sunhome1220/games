@@ -13,10 +13,15 @@ const OUT=process.env.SHOTS||'/tmp';
   await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3&&window.__v3.on,null,{timeout:60000});await p.waitForTimeout(1500);
   const sc=await p.evaluate(()=>window.__v3.selfCheck(300));ok(sc.bad===0,'v3HexAt 自我檢查：'+sc.n+' 格往返，錯 '+sc.bad);
   const pr=await p.evaluate(()=>{const k=SPOT.tcport,xy=window.__v3.projectHex(k);return {k,xy};});ok(!!pr.xy,'projectHex 回傳螢幕座標 '+JSON.stringify(pr.xy));
-  const chkUnits=async(tag)=>{const r=await p.evaluate(()=>{const us=window.__v3.units(),vis=visUnits(),byId=new Map(us.map(u=>[u.id,u]));let bad=0;
-      vis.forEach((u,i)=>{const g=byId.get(u.id!=null?u.id:'g'+i);if(!g){bad++;return;}const sp=stackPos(u),w=v3W(u.c,u.r);if(Math.abs(g.x-(w[0]+sp[0]*V3K))>1e-3||Math.abs(g.z-(w[1]+sp[1]*V3K))>1e-3)bad++;});
-      return {n3:us.length,nv:vis.length,bad};});
-    ok(r.n3===r.nv&&r.bad===0,tag+'：3D 棋子 '+r.n3+' 個＝visUnits '+r.nv+' 個，位置不符 '+r.bad+' 個');};
+  const chkUnits=async(tag)=>{const r=await p.evaluate(()=>{render(); // 先重畫：可見狀態（例如潛艦被發現）可能在上次重畫後才變，2D 與 3D 都要等下一次 render 才更新
+      const us=window.__v3.units(),vis=visUnits(),byId=new Map(us.map(u=>[u.id,u]));let bad=0;
+      vis.forEach((u,i)=>{const g=byId.get(v3UKey(u,i));if(!g){bad++;return;}const sp=stackPos(u),w=v3W(u.c,u.r);if(Math.abs(g.x-(w[0]+sp[0]*V3K))>1e-3||Math.abs(g.z-(w[1]+sp[1]*V3K))>1e-3)bad++;});
+      const ids=vis.map(u=>u.id),dup=ids.filter((x,i)=>ids.indexOf(x)!==i);
+      const miss=vis.filter((u,i)=>!byId.get(v3UKey(u,i))).map(u=>({id:u.id,type:u.type,side:u.side,ghost:!!u.ghost,in2d:!!document.querySelector('#map g.u[data-id="'+u.id+'"]'),dropHide:!!u.dropHide}));
+      return {n3:us.length,nv:vis.length,bad,dup:dup.join(','),gh:vis.filter(u=>u.ghost).length,miss:JSON.stringify(miss),n2d:document.querySelectorAll('#map g.u[data-id]').length};});
+    {const m=await p.evaluate(()=>{const d=new Set([...document.querySelectorAll('#map g.u[data-id]')].map(e=>e.dataset.id));return window.__v3.units().filter(u=>!d.has(String(u.id).replace(/^g/,''))).length;});ok(m===0,tag+'：每個 3D 棋子在 2D 畫面上都有對應（不符 '+m+' 個）');}
+    if(r.n3!==r.nv)console.log('  診斷：缺少 '+r.miss+'；2D 畫面棋子 '+r.n2d+' 個');
+    ok(r.n3===r.nv&&r.bad===0,tag+'：3D 棋子 '+r.n3+' 個＝visUnits '+r.nv+' 個，位置不符 '+r.bad+' 個'+(r.dup?'（重複 id：'+r.dup+'，殘影 '+r.gh+' 個）':''));};
   await chkUnits('開局');
   await p.waitForFunction(()=>window.__v3.units().every(u=>u.face),null,{timeout:20000}).catch(()=>{});
   {const f=await p.evaluate(()=>{const us=window.__v3.units();return {n:us.length,ok:us.filter(u=>u.face).length};});ok(f.n>0&&f.ok===f.n,'立牌圖案（2D 棋子樣式）全部產生：'+f.ok+'/'+f.n);}
@@ -25,6 +30,19 @@ const OUT=process.env.SHOTS||'/tmp';
   await p.waitForTimeout(800);ok(await p.evaluate(()=>S.turn>=3),'推進到第 '+await p.evaluate(()=>S.turn)+' 回合');await chkUnits('第 3 回合');
   await p.evaluate(()=>{const u=S.units.find(x=>x.side===S.phase&&!subHidden(x));if(u){S.sel=u;render();}});await p.waitForTimeout(300);
   ok(await p.evaluate(()=>V3U.ring&&V3U.ring.visible),'選取單位：3D 出現光圈');
+  { // PR 1-3：標示、游標、拖曳不算點擊
+    for(let i=0;i<100&&(await L.modalClick(p))!==2;i++)await p.waitForTimeout(80); // 先處理掉彈窗（會蓋住地圖）
+    const r=await p.evaluate(()=>{const u=S.units.find(x=>humanTurn()&&x.side===S.phase&&!x.acted&&!subHidden(x)&&reach(x).size>0);if(!u)return null;S.sel=u;render();return {n:reach(u).size,hm:V3M.hex?V3M.hex.count:-1,tr:targetRings().length,rg:V3M.rings.filter(m=>m.visible).length};});
+    ok(r&&r.hm===r.n&&r.rg===r.tr,'可移動範圍 '+(r&&r.hm)+' 格＝reach '+(r&&r.n)+'；目標圈 '+(r&&r.rg)+'＝targetRings '+(r&&r.tr));
+    const q=await p.evaluate(()=>{S.sel=null;render();const u=visUnits().find(x=>x.side===S.phase&&!subHidden(x)&&stackVis(K(x.c,x.r)).length===1);window.__v3.focus(K(u.c,u.r),150);V3.view.pitch=1.35;v3PlaceCam();v3Sync();const pt=window.__v3.projectUnit(u.id);return {id:u.id,pt,top:document.elementFromPoint(pt[0],pt[1])===document.getElementById('map3d')};});
+    ok(q.top,'立牌位置在 3D 畫布上（沒有被其他畫面蓋住）');
+    await p.mouse.move(q.pt[0]+40,q.pt[1]+40);await p.waitForTimeout(150);await p.mouse.move(q.pt[0],q.pt[1]);await p.waitForTimeout(200);
+    ok(await p.evaluate(id=>S.hoverId===id,q.id),'游標移到立牌：資訊卡顯示該單位（hoverId '+q.id+'）');
+    const v0=await p.evaluate(()=>V3.view.tx);await p.mouse.move(q.pt[0],q.pt[1]);await p.mouse.down();await p.mouse.move(q.pt[0]+40,q.pt[1]+10,{steps:5});await p.mouse.up();await p.waitForTimeout(150);
+    ok(await p.evaluate(v0=>!S.sel&&V3.view.tx!==v0,v0),'拖曳超過 6 px：平移鏡頭、不選取單位');
+    const pt2=await p.evaluate(id=>window.__v3.projectUnit(id),q.id);await p.mouse.click(pt2[0],pt2[1]);await p.waitForTimeout(200); // 拖曳後鏡頭移動了，重新取位置
+    ok(await p.evaluate(id=>S.sel&&S.sel.id===id,q.id),'點立牌：選取該單位');
+    await p.evaluate(()=>{S.sel=null;render();});}
   await p.screenshot({path:path.join(OUT,'v3d_units.png')});
   const m0=await p.evaluate(()=>window.__v3.mem());
   for(let i=0;i<10;i++){await p.evaluate(()=>setView3d(false));await p.waitForTimeout(150);await p.evaluate(()=>setView3d(true));await p.waitForTimeout(250);}
