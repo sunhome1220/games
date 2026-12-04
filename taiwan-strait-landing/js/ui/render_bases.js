@@ -75,6 +75,7 @@ function mapOverlaySVG(){let o='';
   }
   return o;}
 // 射程圈、棋子、潛艦上次發現點
+const visUnits=()=>S.units.filter(u=>!subHidden(u)&&!(u.ship&&atSea(u))&&!u.dropHide).concat([...GHOSTS.values()]); // 地圖上看得到的棋子（2D 與 3D 共用：隱蔽的潛艦、船上的旅、空投中的單位不畫）
 function mapUnitsSVG(){let o='',smk='';RNG_LEG=[];
   {const iu=S.sel&&alive(S.sel)?S.sel:(S.hoverId?S.units.find(x=>x.id===S.hoverId):null); // 射程圈：一鍵全開時畫雙方所有航艦艦隊；點選（或游標停在）艦艇時畫該艦
    if(S.started&&RNG_ALL)S.units.filter(x=>(x.type==='cv'||x.type==='csg'||x.type==='ddh'||x.type==='sam')&&alive(x)&&x!==iu).forEach(x=>{o+=rangeRingsSVG(x,true);});
@@ -83,7 +84,7 @@ function mapUnitsSVG(){let o='',smk='';RNG_LEG=[];
    if(S.started){const bk=(S.mode==='afS'||S.mode==='afL'||S.mode==='afC')&&S.afK?S.afK:!iu&&S.baseSel&&S.baseSel===S.hover?S.baseSel:null;if(bk)o+=baseRingsSVG(bk);}
    if(S.started)o+=heliRangeSVG();
    rngLegSync();}
-  S.units.filter(u=>!subHidden(u)&&!(u.ship&&atSea(u))&&!u.dropHide).concat([...GHOSTS.values()]).sort((a,b)=>cen(a.c,a.r)[1]-cen(b.c,b.r)[1]).forEach(u=>{const p=unitSVG(u,true).split('\u0001');o+=p[0];if(p[1])smk+=p[1];});
+  visUnits().sort((a,b)=>cen(a.c,a.r)[1]-cen(b.c,b.r)[1]).forEach(u=>{const p=unitSVG(u,true).split('\u0001');o+=p[0];if(p[1])smk+=p[1];});
   o+=smk;
   // 潛艦「上次發現點」：目前沒被發現的潛艦，只在地圖上留下最後被發現的位置（淡虛線圈與回合數）
   // 潛艦「上次發現點」：淡淡的潛艦剪影＋小標籤「T 回合」，越久越淡；完整說明放在 title（滑鼠停留）
