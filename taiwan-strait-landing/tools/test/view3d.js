@@ -62,6 +62,26 @@ const OUT=process.env.SHOTS||'/tmp';
     await p.evaluate(()=>{const tc=TER[SPOT.tcport],sea=Object.values(TER).find(h=>h.t==='sea'&&hd(h,tc)>=6&&hd(h,tc)<=9);window.__v3.focus(K(tc.c,tc.r),230);V3.view.pitch=.62;v3PlaceCam();
       playFx([{t:'msl',from:[sea.c,sea.r],to:[tc.c,tc.r],hit:true},{t:'salvo',from:[sea.c,sea.r],to:[tc.c+2,tc.r],n:6,I:2,surv:3,hits:2,side:'def',air:null}]);});
     await p.waitForTimeout(700);await p.screenshot({path:path.join(OUT,'v3d_fx.png')});await p.waitForTimeout(4000);await p.evaluate(()=>{FXOFF=true;});}
+  { // 階段 3（PR 3-2）：飛機、直升機、空降在 3D 畫出圖示（時間同 2D），播完全部清掉
+    await p.evaluate(()=>{FXOFF=false;});
+    const res={};
+    for(const nm of ['bomb','cva','dog','drop','helo']){
+      res[nm]=await p.evaluate(nm=>new Promise(r=>{const tc=TER[SPOT.tcport],sea=Object.values(TER).filter(h=>h.t==='sea'&&hd(h,tc)>=7&&hd(h,tc)<=10)[0];
+        const O={bomb:{t:'air',k:'bomb',from:[sea.c,sea.r],at:[tc.c,tc.r],hit:true},cva:{t:'cva',from:[sea.c,sea.r],to:[tc.c,tc.r],n:3,side:'atk',hit:true,R:11},
+          dog:{t:'dog',na:3,nd:3,al:1,dl:1,ctl:'atk',pst:0,dst:0},drop:{t:'drop',from:[sea.c,sea.r],at:[tc.c,tc.r],id:-1},helo:{t:'helo',from:[sea.c,sea.r],at:[tc.c,tc.r],side:'atk'}};
+        const og=window.v3FxGlyph;let made=0,jets=0;window.v3FxGlyph=function(){const g=og.apply(this,arguments);made++;jets+=g.jets.length;return g;};
+        const ogc=window.v3FxChutes;let chutes=0;window.v3FxChutes=function(b,n){chutes+=n;return ogc.apply(this,arguments);};
+        let err=null;try{playFx([O[nm]]);}catch(e){err=String(e);}
+        setTimeout(()=>{window.v3FxGlyph=og;window.v3FxChutes=ogc;r({made,jets,chutes,err});},nm==='helo'||nm==='dog'?9000:4500);}),nm);}
+    ok(res.bomb.made===1&&res.bomb.jets===3&&!res.bomb.err,'轟炸機：3D 畫出三機編隊（'+res.bomb.jets+' 架）');
+    ok(res.cva.made===1&&res.cva.jets===3&&!res.cva.err,'艦載機打擊：3D 畫出三機編隊（'+res.cva.jets+' 架）');
+    ok(res.dog.made>=4&&!res.dog.err,'空優爭奪：3D 畫出雙方機群（'+res.dog.made+' 組）');
+    ok(res.drop.made===1&&res.drop.chutes===5&&!res.drop.err,'空降：3D 畫出運輸機與 5 朵傘花');
+    ok(res.helo.made===1&&res.helo.jets===1&&!res.helo.err,'直升機：3D 畫出直升機');
+    await p.waitForTimeout(3000);
+    const left=await p.evaluate(()=>({n:V3F.n,grp:V3F.grp?V3F.grp.children.length:-1}));
+    ok(left.n===0&&left.grp===0,'飛機特效播完全部清掉（剩 '+left.n+' 個物件、群組 '+left.grp+'）');
+    await p.evaluate(()=>{FXOFF=true;});}
   { // PR 1-4：沒有東西在動就不重畫
     await p.waitForTimeout(1500);const f0=await p.evaluate(()=>window.__v3.frames);await p.waitForTimeout(800);
     const a=await p.evaluate(()=>({f:window.__v3.frames,loop:window.__v3.loop}));ok(a.f===f0&&!a.loop,'靜止時停止重畫（0.8 秒內重畫 '+(a.f-f0)+' 次，繪製迴圈 '+(a.loop?'仍在跑':'已停')+'）');
