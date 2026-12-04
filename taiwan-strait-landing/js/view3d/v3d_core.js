@@ -79,7 +79,7 @@ async function setView3d(on){
     if(seq!==V3.seq)return; // 載入期間又切了一次，以最後一次為準
     if(!ok){if(typeof toast==='function')toast('這台裝置無法使用 3D 地圖，已維持 2D');try{localStorage.setItem('tsl-view','2d');}catch(e){}v3Btn();return;}
     V3.sx=[w.scrollLeft,w.scrollTop];V3.on=true;document.body.classList.add('v3d');w.classList.add('v3');cv.hidden=false;
-    v3Resize();v3PlaceCam();V3.r.setAnimationLoop(v3Loop);
+    v3Resize();v3PlaceCam();if(typeof v3Sync==='function')v3Sync();V3.r.setAnimationLoop(v3Loop);
   }else{
     V3.on=false;if(V3.r)V3.r.setAnimationLoop(null);cv.hidden=true;w.classList.remove('v3');document.body.classList.remove('v3d');
     if(typeof tiltApply==='function')tiltApply();if(V3.sx){w.scrollLeft=V3.sx[0];w.scrollTop=V3.sx[1];}
@@ -96,6 +96,7 @@ function v3Refresh(){ // 畫質改變時呼叫：極簡畫質不支援 3D
   addEventListener('load',()=>{let s=null;try{s=localStorage.getItem('tsl-view');}catch(e){}if(s==='3d'&&!ULTRA)setView3d(true);});}
 if(/[?&]debug=1/.test(location.search))window.__v3={
   get on(){return V3.on;},hexAt:v3HexAt,height:v3Height,focus:v3Focus,view:V3.view,
+  units:()=>typeof v3UnitList==='function'?v3UnitList():[],visCount:()=>visUnits().length,
   mem:()=>V3.r?{...V3.r.info.memory}:null,
   projectHex(k){const h=TER[k];if(!h||!V3.cam)return null;const p=v3W(h.c,h.r),v=new V3.T.Vector3(p[0],v3Height(p[0],p[1]),p[1]).project(V3.cam),r=V3.cv.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height];},
   selfCheck(n=200){let bad=0;const ks=Object.keys(TER);for(let i=0;i<n;i++){const h=TER[ks[(i*7919+13)%ks.length]],p=v3W(h.c,h.r);if(v3HexAt(p[0],p[1])!==h.k&&v3HexAt(p[0],p[1])!==K(h.c,h.r))bad++;}return {n,bad};}};

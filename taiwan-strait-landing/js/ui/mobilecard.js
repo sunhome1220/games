@@ -69,7 +69,7 @@ function ucPlace(){
 function render(){focusOwnOnce();coachUpdate();
   if(typeof MISSION!=='undefined'&&MISSION)MISSION.tick();
   /* 關卡挑戰：檢查過關條件 */if(S.rec)recordFrame();
-  else{renderAll();if(typeof jankPing==='function')jankPing();
+  else{renderAll();if(typeof v3On==='function'&&v3On())v3Sync();if(typeof jankPing==='function')jankPing();
   textZoomFix();
   cnPendSync();
   afPendSync();

@@ -13,7 +13,17 @@ const OUT=process.env.SHOTS||'/tmp';
   await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3&&window.__v3.on,null,{timeout:60000});await p.waitForTimeout(1500);
   const sc=await p.evaluate(()=>window.__v3.selfCheck(300));ok(sc.bad===0,'v3HexAt 自我檢查：'+sc.n+' 格往返，錯 '+sc.bad);
   const pr=await p.evaluate(()=>{const k=SPOT.tcport,xy=window.__v3.projectHex(k);return {k,xy};});ok(!!pr.xy,'projectHex 回傳螢幕座標 '+JSON.stringify(pr.xy));
+  const chkUnits=async(tag)=>{const r=await p.evaluate(()=>{const us=window.__v3.units(),vis=visUnits(),byId=new Map(us.map(u=>[u.id,u]));let bad=0;
+      vis.forEach((u,i)=>{const g=byId.get(u.id!=null?u.id:'g'+i);if(!g){bad++;return;}const sp=stackPos(u),w=v3W(u.c,u.r);if(Math.abs(g.x-(w[0]+sp[0]*V3K))>1e-3||Math.abs(g.z-(w[1]+sp[1]*V3K))>1e-3)bad++;});
+      return {n3:us.length,nv:vis.length,bad};});
+    ok(r.n3===r.nv&&r.bad===0,tag+'：3D 棋子 '+r.n3+' 個＝visUnits '+r.nv+' 個，位置不符 '+r.bad+' 個');};
+  await chkUnits('開局');
   await p.screenshot({path:path.join(OUT,'v3d_desktop.png')});
+  for(let i=0;i<400&&await p.evaluate(()=>S.turn<3);i++){await L.modalClick(p);await p.evaluate(()=>{if(humanTurn()){const b=document.querySelector('#btnAssist');if(b)b.click();}});await p.waitForTimeout(80);}
+  await p.waitForTimeout(800);ok(await p.evaluate(()=>S.turn>=3),'推進到第 '+await p.evaluate(()=>S.turn)+' 回合');await chkUnits('第 3 回合');
+  await p.evaluate(()=>{const u=S.units.find(x=>x.side===S.phase&&!subHidden(x));if(u){S.sel=u;render();}});await p.waitForTimeout(300);
+  ok(await p.evaluate(()=>V3U.ring&&V3U.ring.visible),'選取單位：3D 出現光圈');
+  await p.screenshot({path:path.join(OUT,'v3d_units.png')});
   const m0=await p.evaluate(()=>window.__v3.mem());
   for(let i=0;i<10;i++){await p.evaluate(()=>setView3d(false));await p.waitForTimeout(150);await p.evaluate(()=>setView3d(true));await p.waitForTimeout(250);}
   const m1=await p.evaluate(()=>window.__v3.mem());
