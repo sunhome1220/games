@@ -117,7 +117,7 @@ const OUT=process.env.SHOTS||'/tmp';
     ok(!st.on&&/不支援 WebGL/.test(st.t)&&!got&&st.v==='2d','不支援 WebGL：維持 2D、提示、沒有下載 Three.js（'+st.t+'）');
     ok(qe.length===0,'不支援 WebGL：無頁面錯誤'+(qe.length?'：'+qe[0]:''));await q.close();}
   { // PR 1-4：3D 下持續卡頓 → 提示切回 2D（不影響 2D 的動畫提示）
-    const q=await L.open(b,url,'?debug=1',{fast:false,wait:1500});
+    const q=await L.open(b,url,'?debug=1',{fast:false,wait:1500,jank:true});
     await q.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});await L.startGame(q).catch(()=>{});
     await q.evaluate(()=>setView3d(true));await q.waitForFunction(()=>window.__v3.on,null,{timeout:60000});
     const a=await q.evaluate(()=>{__jank.JANK.t0=0;localStorage.removeItem('tsl-v3jank');const buf=Array(40).fill(90);__jank.eval(buf);__jank.eval(buf);const c=document.getElementById('jankCard');
