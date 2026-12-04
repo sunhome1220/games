@@ -1,27 +1,30 @@
 'use strict';
 /* ---------- input ---------- */
-$('#map').addEventListener('click',async e=>{
-  const cnE=e.target.closest('[data-cn]');
-  if(cnE){const id=cnE.getAttribute('data-cn');
+// 地圖點擊分兩半：mapPickSVG（2D：從 SVG 元素找出點到什麼）→ mapClickAt（點到之後怎麼做，2D 與 3D 共用；3D 由 v3d_pick.js 組 pick）
+// pick={k,id,cn,fac,b,base,far}：格子 key、單位 id、大陸基地、設施、盟國基地、機場標籤、外圍地名；沒有的為 null
+function mapPickSVG(e){
+  const t=e.target,at=(sel,a)=>{const x=t.closest(sel);return x?x.getAttribute(a):null;};
+  const el=t.closest('[data-k]'),sp=!el&&t.closest('[data-sea]'),idEl=t.closest('[data-id]');
+  return {cn:at('[data-cn]','data-cn'),fac:at('[data-fac]','data-fac'),b:at('[data-b]','data-b'),base:at('[data-base]','data-base'),far:at('[data-far]','data-far'),
+    k:el?el.getAttribute('data-k'):sp?seaHexAt(sp,e.clientX,e.clientY):null,id:idEl?+idEl.dataset.id:null};
+}
+async function mapClickAt(pick){
+  if(pick.cn!=null){const id=pick.cn;
     if(tomClick(id))return;
     if(humanCN(id))return;
     const fn=CNB[id]&&CNB[id].n;if(fn&&FARINFO[fn]){FARSEL=fn;S.sel=null;S.hover=null;renderInfo();}return;}
-  const fcE=e.target.closest('[data-fac]');
-  if(fcE){const id=fcE.getAttribute('data-fac');
+  if(pick.fac!=null){const id=pick.fac;
     if(humanTurn()&&S.phase==='atk'&&S.mode==='strike'&&S.fire>0&&facUp(id)){strikeFac(id);if(S.fire<=0)S.mode=null;render();return;}
     toast(FAC[id].n+'：'+(facUp(id)?'運作中。':'已被摧毀。')+FAC[id].d,5200);return;}
-  const bE=e.target.closest('[data-b]');
-  if(bE){const b=bE.getAttribute('data-b');
+  if(pick.b!=null){const b=pick.b;
     if(humanTurn()&&S.phase==='atk'&&S.mode==='strike'&&S.fire>0&&baseTargets(b).length){const w=escalationText(b);if(w&&!(await confirmBox(w)))return;strikeBase(b);if(S.fire<=0)S.mode=null;render();return;}
     return;}
-  const btE=e.target.closest('[data-base]'); // 基地標籤：直接選機場（就算機場上有部隊）
-  if(btE){const k=btE.getAttribute('data-base');FARSEL=null;
+  if(pick.base!=null){const k=pick.base;FARSEL=null; // 基地標籤：直接選機場（就算機場上有部隊）
     if(humanTurn()&&S.phase==='atk'&&S.mode==='strike'&&S.fire>0&&strikeAirfield(k)){if(S.fire<=0)S.mode=null;render();return;}
     S.sel=null;S.hover=k;S.hoverId=null;S.baseSel=k;UC.closedKey=null;render();return;}
-  const fe=e.target.closest('[data-far]');
-  if(fe){FARSEL=fe.getAttribute('data-far');S.sel=null;S.hover=null;renderInfo();return;}
-  const el=e.target.closest('[data-k]'),sp=!el&&e.target.closest('[data-sea]'),k=el?el.getAttribute('data-k'):sp?seaHexAt(sp,e.clientX,e.clientY):null;if(!k)return;FARSEL=null;S.baseSel=null;
-  S.hover=k;const idEl=e.target.closest('[data-id]'),hitU=idEl?S.units.find(x=>x.id===+idEl.dataset.id):null;S.hoverId=hitU?hitU.id:null;
+  if(pick.far!=null){FARSEL=pick.far;S.sel=null;S.hover=null;renderInfo();return;}
+  const k=pick.k;if(!k)return;FARSEL=null;S.baseSel=null;
+  S.hover=k;const hitU=pick.id!=null?S.units.find(x=>x.id===pick.id):null;S.hoverId=hitU?hitU.id:null;
   if(!humanTurn()){S.sel=hitU||unitAtVis(k)||null;render();return;}
   let u=hitU||unitAtVis(k);
   if(u&&u.boundTo&&u.side===S.phase&&!(S.sel&&S.sel.side!==u.side)){const b=S.units.find(y=>y.id===u.boundTo);if(b&&alive(b))u=b;} // 點自己的運輸船＝選取船上的旅（旅不畫在海上）
@@ -61,9 +64,12 @@ $('#map').addEventListener('click',async e=>{
   }
   if(sel){const rc=reach(sel);if(rc.has(k)){humanMove(sel,k,rc.get(k).kind);if(!alive(sel)||(sel.acted&&!targets(sel).length))S.sel=null;render();return;}}
   S.sel=null;render();
-});
+}
+$('#map').addEventListener('click',e=>mapClickAt(mapPickSVG(e)));
 let LAST_TOUCH=0;document.addEventListener('touchstart',()=>{LAST_TOUCH=Date.now();},{passive:true,capture:true}); // 手機點一下會先產生模擬的滑鼠移入事件：跳過，避免資訊卡先蓋到手指下，讓這次點擊落在卡片上而不是地圖
 const mapHover=e=>{if(Date.now()-LAST_TOUCH<1000)return;const el=e.target.closest('[data-k]'),sp=!el&&e.target.closest('[data-sea]');if((!el&&!sp)||S.sel||S.baseSel)return;const k=el?el.getAttribute('data-k'):seaHexAt(sp,e.clientX,e.clientY);if(!k)return;const // 已點選基地（S.baseSel）：資訊卡固定住，游標移開不會換成別格
-    ue=e.target.closest('[data-id]'),hid=ue?+ue.dataset.id:null;if(k!==S.hover||hid!==S.hoverId){S.hover=k;S.hoverId=hid;if(FARSEL)FARSEL=null;renderInfo();}};
+    ue=e.target.closest('[data-id]'),hid=ue?+ue.dataset.id:null;mapHoverAt(k,hid);};
+function mapHoverAt(k,hid){ // 游標移到某格（2D 與 3D 共用）：更新資訊卡
+  if(!k||S.sel||S.baseSel)return;if(k!==S.hover||hid!==S.hoverId){S.hover=k;S.hoverId=hid;if(FARSEL)FARSEL=null;renderInfo();}}
 $('#map').addEventListener('mousemove',e=>{if(!S||S.mode!=='helo'||typeof heloPreview!=='function')return;const el=e.target.closest('[data-k]'),sp=!el&&e.target.closest('[data-sea]');heloPreview(el?el.getAttribute('data-k'):sp?seaHexAt(sp,e.clientX,e.clientY):null);}); // 反潛直升機：游標移到哪，就預覽哪裡的 40 km 搜索圓
 $('#map').addEventListener('mouseover',mapHover);$('#map').addEventListener('mousemove',e=>{if(e.target.closest&&e.target.closest('[data-sea]'))mapHover(e);}); // 海面是幾個大 path：游標在同一個 path 內移動不會再觸發 mouseover，改用 mousemove 反查格子
