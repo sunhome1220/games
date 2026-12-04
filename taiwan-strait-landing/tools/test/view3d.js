@@ -45,6 +45,23 @@ const OUT=process.env.SHOTS||'/tmp';
     ok(await p.evaluate(id=>S.sel&&S.sel.id===id,q.id),'點立牌：選取該單位');
     await p.evaluate(()=>{S.sel=null;render();});}
   await p.screenshot({path:path.join(OUT,'v3d_units.png')});
+  { // 階段 3（PR 3-1）：火力特效在 3D 畫出來、時間點和 2D 相同、播完清乾淨、減少動態效果時略過
+    await p.evaluate(()=>{FXOFF=false;}); // 這個頁面開了 fast=1（關閉動畫）：特效測試期間暫時打開
+    const r=await p.evaluate(()=>new Promise(res=>{const tc=TER[SPOT.tcport],sea=Object.values(TER).find(h=>h.t==='sea'&&hd(h,tc)>=6&&hd(h,tc)<=9),d=S.units.find(u=>u.side==='def'&&hexOf(u).isl==='TW'),a=S.units.find(u=>u.side==='atk'&&hexOf(u).isl==='CN');
+      const lst=[{t:'msl',from:[sea.c,sea.r],to:[tc.c,tc.r],hit:true},{t:'air',k:'bm',from:[a.c,a.r],at:[d.c,d.r],hit:true},{t:'salvo',from:[sea.c,sea.r],to:[d.c,d.r],n:6,I:2,surv:3,hits:2,side:'def',air:null},{t:'dmg',at:[d.c,d.r],n:1,side:'def',id:d.id},{t:'txt',at:[tc.c,tc.r],s:'測試',col:'atk'}];
+      const og=window.v3FxFlash,hits=[],t0=performance.now();window.v3FxFlash=function(p,r1,r2,col,ms){if(col==='#ffb347')hits.push([performance.now()-t0,p]);return og.apply(this,arguments);};
+      const g=document.getElementById('gF'),n0=g.childNodes.length,want=fxArrive(lst[0])*fxK(),bp=fxPos(lst[0].to);let peak=0;playFx(lst);
+      const iv=setInterval(()=>{peak=Math.max(peak,V3F.n);},50);
+      setTimeout(()=>{clearInterval(iv);window.v3FxFlash=og;const h=hits.find(x=>Math.hypot(x[1][0]-bp[0],x[1][1]-bp[1])<1);res({want,got:h?h[0]:null,peak,left:V3F.n,grp:V3F.grp?V3F.grp.children.length:-1,txt:V3F.txt.size,gf:g.childNodes.length-n0});},5500);}));
+    ok(r.peak>20,'3D 火力特效：播放中場景裡有特效物件（最多 '+r.peak+' 個）');
+    ok(r.got!=null&&Math.abs(r.got-r.want)<200,'反艦飛彈命中時間和 2D 相同（2D 預計 '+Math.round(r.want)+' ms，3D '+(r.got==null?'沒有命中':Math.round(r.got)+' ms')+'）');
+    ok(r.left===0&&r.grp===0&&r.txt===0,'播完清乾淨（剩 '+r.left+' 個物件、群組 '+r.grp+'、文字貼圖 '+r.txt+'）');
+    ok(r.gf<=0,'3D 時不在隱藏的 2D 特效層畫東西（多了 '+r.gf+' 個）');
+    const q=await p.evaluate(()=>new Promise(res=>{const tc=TER[SPOT.tcport];fxSet('off');playFx([{t:'txt',at:[tc.c,tc.r],s:'x',col:'atk'},{t:'land',at:[tc.c,tc.r]}]);setTimeout(()=>{const n=V3F.n;FXOFF=false;res(n);},300);}));
+    ok(q===0,'關閉動畫時 3D 也不播特效');
+    await p.evaluate(()=>{const tc=TER[SPOT.tcport],sea=Object.values(TER).find(h=>h.t==='sea'&&hd(h,tc)>=6&&hd(h,tc)<=9);window.__v3.focus(K(tc.c,tc.r),230);V3.view.pitch=.62;v3PlaceCam();
+      playFx([{t:'msl',from:[sea.c,sea.r],to:[tc.c,tc.r],hit:true},{t:'salvo',from:[sea.c,sea.r],to:[tc.c+2,tc.r],n:6,I:2,surv:3,hits:2,side:'def',air:null}]);});
+    await p.waitForTimeout(700);await p.screenshot({path:path.join(OUT,'v3d_fx.png')});await p.waitForTimeout(4000);await p.evaluate(()=>{FXOFF=true;});}
   { // PR 1-4：沒有東西在動就不重畫
     await p.waitForTimeout(1500);const f0=await p.evaluate(()=>window.__v3.frames);await p.waitForTimeout(800);
     const a=await p.evaluate(()=>({f:window.__v3.frames,loop:window.__v3.loop}));ok(a.f===f0&&!a.loop,'靜止時停止重畫（0.8 秒內重畫 '+(a.f-f0)+' 次，繪製迴圈 '+(a.loop?'仍在跑':'已停')+'）');
