@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>台海 3D 地圖原型</title>
+<style>
+:root{--ink:#1d2731;--panel:rgba(250,248,242,.92);--line:#c9c3b3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#eef2f5;--panel:rgba(28,34,40,.9);--line:#4a5560}}
+html,body{margin:0;height:100%;background:#9cc3dd;color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.bar{position:fixed;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+.bar>*{pointer-events:auto}
+.bar a,.bar button,.bar select{font:inherit;font-size:13px;padding:6px 10px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none}
+.bar b{font-size:14px;padding:6px 10px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+#hud{margin-left:auto;font-size:12px;padding:4px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.tip{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));font-size:12px;line-height:1.5;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);max-width:560px}
+#err{display:none;position:fixed;inset:30% 16px auto;padding:14px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="bar">
+  <a href="index.html">← 回遊戲</a><b>3D 地圖原型</b>
+  <select id="exag" aria-label="地形高度誇張"><option value="1">高度 ×1（真實）</option><option value="4" selected>高度 ×4</option><option value="8">高度 ×8</option></select>
+  <button id="reset">重設視角</button><button id="top">俯視</button><button id="low">低空</button>
+  <span id="hud">—</span>
+</div>
+<div class="tip" id="tip" title="點一下關閉">單指拖曳：平移・雙指捏合：縮放・雙指轉動：旋轉・雙指上下移動：傾斜（電腦：左鍵平移、右鍵拖曳旋轉與傾斜、滾輪縮放）。地形為 SRTM 高程與 Natural Earth 海岸線；艦艇、部隊與飛彈只是示意，不是戰局。<b style="float:right">✕</b></div>
+<div id="err">這台裝置的瀏覽器無法啟動 3D（WebGL）。</div>
+<script src="js/data/geo.js"></script>
+<script src="js/data/dem.js"></script>
+<script>document.getElementById('tip').onclick=e=>e.currentTarget.remove();</script>
+<script type="module">
+import('./js/proto3d/proto3d.js').catch(e=>{document.getElementById('err').style.display='block';document.getElementById('err').textContent+='（'+e.message+'）';console.error(e);});
+</script>
+</body>
+</html>
