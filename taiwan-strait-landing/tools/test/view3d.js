@@ -35,8 +35,8 @@ const OUT=process.env.SHOTS||'/tmp';
     for(let i=0;i<100&&(await L.modalClick(p))!==2;i++)await p.waitForTimeout(80); // 先處理掉彈窗（會蓋住地圖）
     const r=await p.evaluate(()=>{const u=S.units.find(x=>humanTurn()&&x.side===S.phase&&!x.acted&&!subHidden(x)&&reach(x).size>0);if(!u)return null;S.sel=u;render();return {n:reach(u).size,hm:V3M.hex?V3M.hex.count:-1,tr:targetRings().length,rg:V3M.rings.filter(m=>m.visible).length};});
     ok(r&&r.hm===r.n&&r.rg===r.tr,'可移動範圍 '+(r&&r.hm)+' 格＝reach '+(r&&r.n)+'；目標圈 '+(r&&r.rg)+'＝targetRings '+(r&&r.tr));
-    const q=await p.evaluate(()=>{S.sel=null;render();const u=visUnits().find(x=>x.side===S.phase&&!subHidden(x)&&stackVis(K(x.c,x.r)).length===1);window.__v3.focus(K(u.c,u.r),150);V3.view.pitch=1.35;v3PlaceCam();v3Sync();const pt=window.__v3.projectUnit(u.id);return {id:u.id,pt,top:document.elementFromPoint(pt[0],pt[1])===document.getElementById('map3d')};});
-    ok(q.top,'立牌位置在 3D 畫布上（沒有被其他畫面蓋住）');
+    const q=await p.evaluate(()=>{S.sel=null;render();const u=visUnits().find(x=>x.side===S.phase&&!subHidden(x)&&stackVis(K(x.c,x.r)).length===1);window.__v3.focus(K(u.c,u.r),150);V3.view.pitch=1.35;v3PlaceCam();v3Sync();const pt=window.__v3.projectUnit(u.id);const el=document.elementFromPoint(pt[0],pt[1]);return {id:u.id,pt,top:el===document.getElementById('map3d'),cover:el?(el.id||el.className||el.tagName):'無',h:window.__v3.height(...v3W(u.c,u.r))};});
+    ok(q.top,'立牌位置在 3D 畫布上（沒有被其他畫面蓋住）'+(q.top?'':' 位置 '+JSON.stringify(q.pt.map(Math.round))+'，蓋住的是 '+q.cover+'，高度 '+q.h));
     await p.mouse.move(q.pt[0]+40,q.pt[1]+40);await p.waitForTimeout(150);await p.mouse.move(q.pt[0],q.pt[1]);await p.waitForTimeout(200);
     ok(await p.evaluate(id=>S.hoverId===id,q.id),'游標移到立牌：資訊卡顯示該單位（hoverId '+q.id+'）');
     const v0=await p.evaluate(()=>V3.view.tx);await p.mouse.move(q.pt[0],q.pt[1]);await p.mouse.down();await p.mouse.move(q.pt[0]+40,q.pt[1]+10,{steps:5});await p.mouse.up();await p.waitForTimeout(150);
@@ -62,6 +62,13 @@ const OUT=process.env.SHOTS||'/tmp';
     await p.evaluate(()=>{const tc=TER[SPOT.tcport],sea=Object.values(TER).find(h=>h.t==='sea'&&hd(h,tc)>=6&&hd(h,tc)<=9);window.__v3.focus(K(tc.c,tc.r),230);V3.view.pitch=.62;v3PlaceCam();
       playFx([{t:'msl',from:[sea.c,sea.r],to:[tc.c,tc.r],hit:true},{t:'salvo',from:[sea.c,sea.r],to:[tc.c+2,tc.r],n:6,I:2,surv:3,hits:2,side:'def',air:null}]);});
     await p.waitForTimeout(700);await p.screenshot({path:path.join(OUT,'v3d_fx.png')});await p.waitForTimeout(4000);await p.evaluate(()=>{FXOFF=true;});}
+  { // 海有深淺、陸地高於海面（海岸有斷面）
+    const r=await p.evaluate(()=>{const w=h=>v3W(h.c,h.r),H=h=>window.__v3.height(...w(h)),sea=Object.values(TER).find(h=>h.t==='sea'),cn=S.units.find(u=>u.side==='atk'&&hexOf(u).isl==='CN'),
+      col=V3T.seabed.geometry.attributes.color.array,u=new Set();for(let i=0;i<col.length;i+=3)u.add(Math.round(col[i]*20)+','+Math.round(col[i+1]*20)+','+Math.round(col[i+2]*20));
+      const ys=V3T.seabed.geometry.attributes.position.array;let lo=0,hi=-99;for(let i=1;i<ys.length;i+=3){lo=Math.min(lo,ys[i]);hi=Math.max(hi,ys[i]);}
+      return {tp:H(TER[TAIPEI]),sea:H(sea),cn:H(hexOf(cn)),base:V3T.base,colors:u.size,lo,hi};});
+    ok(r.tp>=r.base&&r.cn>=r.base-.01&&r.sea===0,'陸地高於海面：台北 '+r.tp.toFixed(2)+'、大陸 '+r.cn.toFixed(2)+'，海 '+r.sea+' km');
+    ok(r.colors>=6&&r.lo<-4&&r.hi<0,'海床依深淺分色與下沉（'+r.colors+' 種顏色，最深 '+r.lo.toFixed(1)+' km）');}
   { // 階段 3（PR 3-2）：飛機、直升機、空降在 3D 畫出圖示（時間同 2D），播完全部清掉
     await p.evaluate(()=>{FXOFF=false;});
     const res={};
@@ -142,7 +149,7 @@ const OUT=process.env.SHOTS||'/tmp';
     await q.evaluate(()=>setView3d(true));await q.waitForTimeout(2500);
     ok(/three\.min\.js\?v=\d{4}-/.test(vurl),'載入 Three.js 帶版本參數：'+vurl.replace(/^.*vendor\//,''));
     const st=await q.evaluate(()=>({on:window.__v3.on,cv:document.getElementById('map3d').hidden,toast:(document.getElementById('toast')||{}).textContent||''}));
-    ok(!st.on&&st.cv&&/切回 2D/.test(st.toast),'舊版打包檔：自動切回 2D 並提示（'+st.toast+'）');
+    ok(!st.on&&st.cv&&/切回 2D|維持 2D/.test(st.toast),'舊版打包檔：自動切回 2D 並提示（'+st.toast+'）');
     await q.evaluate(()=>render());ok(qe.length===0,'舊版打包檔：無頁面錯誤'+(qe.length?'：'+qe[0]:''));await q.close();}
   { // PR 1-4：不支援 WebGL：直接提示並維持 2D，不下載 Three.js
     const q=await b.newPage({viewport:{width:1280,height:800}}),qe=[];q.on('pageerror',e=>qe.push(e.message));let got=false;
