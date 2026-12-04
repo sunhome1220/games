@@ -557,6 +557,9 @@ button.sm{padding:2px 8px;font-size:12px}
 .mapbar button{padding:3px 10px;min-width:2.2em}
 .mapbar .zv,.fshud .zv{min-width:4.2em;font-family:var(--f-mono)}
 .mapwrap{cursor:grab} .mapwrap.drag{cursor:grabbing}
+.mapwrap.v3{position:relative;overflow:hidden;cursor:default;touch-action:none} .mapwrap.v3 #tiltBox{display:none}
+#map3d{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:0} #map3d[hidden]{display:none}
+body.v3d .zb,body.v3d #zLabel,body.v3d #fsZ{display:none} #btnV3d.on{background:var(--accent,#1a73e8);color:#fff} #btnV3d:disabled{opacity:.45}
 .fshud,.fshint{display:none}
 body.mapfs{overflow:hidden}
 body.mapfs .app>header,body.mapfs .app>footer,body.mapfs .side,body.mapfs .legend,body.mapfs .theater,body.mapfs .mapbar{display:none}
@@ -787,9 +790,10 @@ button:not(.opt),.segb{white-space:nowrap}button small.pn,.segb small.pn{font-si
         <button class="ghost" id="btnLand" aria-pressed="false" aria-label="登陸提示" title="選了要登陸的旅後，在地圖上標出各處適合的登陸方式（搶灘、港口卸載、浮動碼頭、空降）與推薦位置" hidden>⚓<span class="bl"> 登陸提示</span></button>
         <button class="ghost" id="btnRng" aria-pressed="false" aria-label="射程" title="顯示雙方航艦艦隊的防空傘與艦載機對艦打擊距離">◎<span class="bl"> 射程</span></button>
         <button class="ghost" id="btnRngA" aria-pressed="false" aria-label="攻擊範圍" title="顯示所有岸置反艦飛彈、艦隊反艦飛彈、海馬士、雷霆的攻擊範圍（虛線圈）">⌖<span class="bl"> 攻擊</span></button>
+        <button class="ghost" id="btnV3d" aria-pressed="false" aria-label="3D 地圖" title="切換 2D／3D 地圖">🧊<span class="bl"> 3D</span></button>
         <span class="dd">Ctrl＋滾輪可縮放；縮小可看外圍示意區（美中日各方投射武力的基地與海域），放大後可拖曳</span>
       </div>
-      <div class="mapwrap"><div id="tiltBox"><svg id="map" role="img" aria-label="台灣海峽六角格地圖"><defs id="mdefs"></defs><g id="gX"></g><g id="gS"></g><g id="gE"></g><g id="gD"></g><g id="gL" style="pointer-events:none"></g><g id="gF" style="pointer-events:none"></g></svg></div><button class="loc" id="btnLoc" aria-label="回到台灣" title="回到台灣"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.5 11.2 20.5 3.5 12.8 20.5 11 13Z" fill="#1a73e8" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div>
+      <div class="mapwrap"><div id="tiltBox"><svg id="map" role="img" aria-label="台灣海峽六角格地圖"><defs id="mdefs"></defs><g id="gX"></g><g id="gS"></g><g id="gE"></g><g id="gD"></g><g id="gL" style="pointer-events:none"></g><g id="gF" style="pointer-events:none"></g></svg></div><canvas id="map3d" hidden aria-label="3D 地圖"></canvas><button class="loc" id="btnLoc" aria-label="回到台灣" title="回到台灣"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.5 11.2 20.5 3.5 12.8 20.5 11 13Z" fill="#1a73e8" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div>
       <div class="vcap" id="vcap" hidden>
         <div class="vctl">
           <button class="ghost" id="vPrevT" title="上一回合" aria-label="上一回合">⏮</button>
@@ -996,6 +1000,8 @@ button:not(.opt),.segb{white-space:nowrap}button small.pn,.segb small.pn{font-si
 <script src="js/ui/tilt.js?v=2026-11-24.05"></script>
 <script src="js/ui/landtips.js?v=2026-11-24.05"></script>
 <script src="js/ui/fxanim.js?v=2026-11-24.05"></script>
+<script src="js/view3d/v3d_terrain.js?v=2026-11-24.05"></script>
+<script src="js/view3d/v3d_core.js?v=2026-11-24.05"></script>
 <script src="js/ui/fx.js?v=2026-11-24.05"></script>
 <script src="js/ui/modebar.js?v=2026-11-24.05"></script>
 <script src="js/ui/jank.js?v=2026-11-24.05"></script>

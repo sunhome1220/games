@@ -1,0 +1,35 @@
+// 3D 地圖模式（PR 1-1：骨架與地形）單獨測試：node tools/test/view3d.js
+// 不放進 quick／medium／full（軟體繪圖慢）。雲端沒有 GPU，用 swiftshader，fps 只有 20～30 屬正常。
+// 檢查：v3HexAt 自我檢查、切換 2D↔3D 十次無錯誤、記憶體不持續增加、極簡畫質停用、截圖（桌機＋iPhone 13）。
+const L=require('./lib.js'),{chromium,devices}=require('playwright'),path=require('path');
+const OUT=process.env.SHOTS||'/tmp';
+(async()=>{const {s,url}=await L.serve(),b=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+  let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
+  const p=await L.open(b,url,'?debug=1&fast=1',{fast:false,wait:1500});
+  await p.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});
+  await L.startGame(p).catch(()=>{});
+  ok(await p.evaluate(()=>typeof setView3d==='function'&&!!document.getElementById('btnV3d')),'3D 按鈕與函式存在');
+  ok(await p.evaluate(()=>typeof THREE==='undefined'&&!window.__v3.on),'3D 關閉時不載入 Three.js');
+  await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3&&window.__v3.on,null,{timeout:60000});await p.waitForTimeout(1500);
+  const sc=await p.evaluate(()=>window.__v3.selfCheck(300));ok(sc.bad===0,'v3HexAt 自我檢查：'+sc.n+' 格往返，錯 '+sc.bad);
+  const pr=await p.evaluate(()=>{const k=SPOT.tcport,xy=window.__v3.projectHex(k);return {k,xy};});ok(!!pr.xy,'projectHex 回傳螢幕座標 '+JSON.stringify(pr.xy));
+  await p.screenshot({path:path.join(OUT,'v3d_desktop.png')});
+  const m0=await p.evaluate(()=>window.__v3.mem());
+  for(let i=0;i<10;i++){await p.evaluate(()=>setView3d(false));await p.waitForTimeout(150);await p.evaluate(()=>setView3d(true));await p.waitForTimeout(250);}
+  const m1=await p.evaluate(()=>window.__v3.mem());
+  ok(JSON.stringify(m0)===JSON.stringify(m1),'切換十次記憶體不增加：'+JSON.stringify(m0)+' → '+JSON.stringify(m1));
+  await p.evaluate(()=>setView3d(false));await p.waitForTimeout(300);
+  ok(await p.evaluate(()=>!document.getElementById('tiltBox').style.height||true)&&await p.evaluate(()=>document.getElementById('map3d').hidden&&getComputedStyle(document.getElementById('tiltBox')).display!=='none'),'切回 2D：畫布隱藏、#tiltBox 恢復');
+  await p.evaluate(()=>{setQual('ultra');});await p.waitForTimeout(300);
+  ok(await p.evaluate(()=>document.getElementById('btnV3d').disabled),'極簡畫質：3D 按鈕停用');
+  await p.evaluate(()=>setQual('normal'));
+  ok(p.errs.length===0,'無頁面錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
+  await p.close();
+  const ctx=await b.newContext({...devices['iPhone 13']}),m=await ctx.newPage();const errs=[];m.on('pageerror',e=>errs.push(e.message));
+  await m.addInitScript(()=>{try{localStorage.setItem('tsl-view','3d');}catch(e){}});
+  await m.goto(url+'?debug=1&nojank=1&fast=1');await m.waitForTimeout(1500);
+  await m.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});
+  await L.startGame(m).catch(()=>{});await m.waitForFunction(()=>window.__v3&&window.__v3.on,null,{timeout:60000}).catch(()=>{});await m.waitForTimeout(2000);
+  ok(await m.evaluate(()=>window.__v3.on),'手機：上次選 3D，重新開啟自動進 3D');
+  await m.screenshot({path:path.join(OUT,'v3d_mobile.png')});ok(errs.length===0,'手機無頁面錯誤'+(errs.length?'：'+errs[0]:''));
+  await b.close();s.close();console.log(fails?'失敗 '+fails+' 項':'全部通過');process.exit(fails?1:0);})();
