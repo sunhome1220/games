@@ -1,6 +1,7 @@
 'use strict';
 /* ---------- 動畫：特效佇列、飛彈與戰機飛行、攔截、爆炸、齊射、空降等（2026-11-14.94 由 fx.js 拆出）---------- */
 const FXQ=[];
+const FX3=()=>typeof v3FxOn==='function'&&v3FxOn(); // 3D 地圖模式：底層特效改由 js/view3d/v3d_fx.js 畫（上層組合不變，時間點相同）
 const fxPos=h=>TER[K(h[0],h[1])]?cen(h[0],h[1]):center(h[0],h[1]); // 格子座標 [c,r] → 畫面位置（地圖外的外圍格用 center）
 const SVGNS='http://www.w3.org/2000/svg';
 let PREVIEW=false;
@@ -55,13 +56,17 @@ function flyBack(p0,h0,home,pose,done,opt){
 if(/[?&]debug=1/.test(location.search))window.__turnPath=turnPath;
 function bez(a,c,b,t){const u=1-t;return [u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]];}
 const FXS=()=>Math.max(.55,SC)*(typeof ZOOM!=='undefined'&&ZOOM>5?5/ZOOM:1); // 特效尺寸：跟著格子大小縮小，放大到 500% 以上時不再變大
-function fxFlash(p,r1,r2,col,ms,par){r1*=FXS();r2*=FXS();const e=el('circle',{cx:p[0],cy:p[1],r:r1,fill:col,opacity:.9},par);tween(ms,k=>{e.setAttribute('r',r1+(r2-r1)*k);e.setAttribute('opacity',.9*(1-k));},()=>e.remove());}
-function fxRing(p,r1,r2,col,ms,w,par){r1*=FXS();r2*=FXS();w=(w||2)*FXS();const e=el('circle',{cx:p[0],cy:p[1],r:r1,fill:'none',stroke:col,'stroke-width':w||2},par);tween(ms,k=>{e.setAttribute('r',r1+(r2-r1)*k);e.setAttribute('opacity',1-k);},()=>e.remove());}
-function fxSparks(p,n,len,col,ms){len*=FXS();const ls=[];for(let i=0;i<n;i++)ls.push([el('line',{stroke:col,'stroke-width':2,'stroke-linecap':'round'}),Math.PI*2*i/n+NR()*.6]);
+function fxFlash(p,r1,r2,col,ms,par){if(!par&&FX3())return v3FxFlash(p,r1,r2,col,ms);
+  r1*=FXS();r2*=FXS();const e=el('circle',{cx:p[0],cy:p[1],r:r1,fill:col,opacity:.9},par);tween(ms,k=>{e.setAttribute('r',r1+(r2-r1)*k);e.setAttribute('opacity',.9*(1-k));},()=>e.remove());}
+function fxRing(p,r1,r2,col,ms,w,par){if(!par&&FX3())return v3FxRing(p,r1,r2,col,ms);
+  r1*=FXS();r2*=FXS();w=(w||2)*FXS();const e=el('circle',{cx:p[0],cy:p[1],r:r1,fill:'none',stroke:col,'stroke-width':w||2},par);tween(ms,k=>{e.setAttribute('r',r1+(r2-r1)*k);e.setAttribute('opacity',1-k);},()=>e.remove());}
+function fxSparks(p,n,len,col,ms){if(FX3())return v3FxSparks(p,n,len,col,ms);
+  len*=FXS();const ls=[];for(let i=0;i<n;i++)ls.push([el('line',{stroke:col,'stroke-width':2,'stroke-linecap':'round'}),Math.PI*2*i/n+NR()*.6]);
   tween(ms,k=>{ls.forEach(([l,a])=>{const r0=4+len*k*.55,r1=4+len*k;l.setAttribute('x1',p[0]+Math.cos(a)*r0);l.setAttribute('y1',p[1]+Math.sin(a)*r0*.8);l.setAttribute('x2',
       p[0]+Math.cos(a)*r1);l.setAttribute('y2',p[1]+Math.sin(a)*r1*.8);l.setAttribute('opacity',1-k);});},()=>ls.forEach(([l])=>l.remove()));
     }
-function fxText(p,s,cls,ms){const f=Math.max(.6,SC),t=el('text',{x:p[0],y:p[1]-18*f,class:'fxt '+cls,'text-anchor':'middle',style:'font-size:'+(13*f).toFixed(1)+'px;stroke-width:'+(3*f).toFixed(1)+'px'});t.textContent=s; // 字級隨格子大小縮放
+function fxText(p,s,cls,ms){if(FX3())return v3FxText(p,s,cls,ms);
+  const f=Math.max(.6,SC),t=el('text',{x:p[0],y:p[1]-18*f,class:'fxt '+cls,'text-anchor':'middle',style:'font-size:'+(13*f).toFixed(1)+'px;stroke-width:'+(3*f).toFixed(1)+'px'});t.textContent=s; // 字級隨格子大小縮放
   tween(ms||950,k=>{t.setAttribute('y',p[1]-18*f-18*f*k);t.setAttribute('opacity',k<.65?1:1-(k-.65)/.35);},()=>t.remove());}
 function fxImpact(p,hit,sea,big){
   if(hit){fxFlash(p,3,big?26:16,'#ffb347',380);fxFlash(p,2,big?14:9,'#fff3c4',260);fxRing(p,4,big?32:21,'#ff7a3d',440,2.5);fxSparks(p,big?10:6,big?28:17,'#ffd45a',440);}
@@ -69,7 +74,8 @@ function fxImpact(p,hit,sea,big){
   else fxFlash(p,3,13,'#cfc7ae',440);
 }
 let PUFFN=0; // 同時存在的煙團數量上限，避免齊射時節點太多
-function fxPuff(p,r1,r2,col,op,ms){r1*=FXS();r2*=FXS();
+function fxPuff(p,r1,r2,col,op,ms){if(FX3())return v3FxPuff(p,r1,r2,col,op,ms);
+  r1*=FXS();r2*=FXS();
   if(PUFFN>(LITE?40:150))return;PUFFN++;
   const e=el('circle',{cx:p[0],cy:p[1],r:r1,fill:col,stroke:'#8a8f96','stroke-width':.5,'stroke-opacity':.5,opacity:op});
   tween(ms,k=>{e.setAttribute('r',r1+(r2-r1)*Math.sqrt(k));e.setAttribute('cx',p[0]+k*3);e.setAttribute('cy',p[1]-k*5);e.setAttribute('opacity',op*(1-k)*(1-k));},()=>{e.remove();PUFFN--;});
@@ -85,7 +91,7 @@ const FXSHAPE={
   sam:{d:'M6,0L4,-.7L-4.6,-.7L-5.4,-2L-6,-2L-5.6,0L-6,2L-5.4,2L-4.6,.7L4,.7Z',fl:.75,glow:3.5,tail:5.6},
   bomb:{d:'M4,0Q3.2,-1.5 .6,-1.5L-2.6,-1.5L-3.8,-2.8L-4.6,-2.8L-4.2,0L-4.6,2.8L-3.8,2.8L-2.6,1.5L.6,1.5Q3.2,1.5 4,0Z',fl:0,glow:2,glowO:.1,seg:3},
   drone:{d:'M3,0L-3.2,-4.2L-2.2,0L-3.2,4.2Z',fl:0,glow:2.5,glowO:.15,seg:4}};
-function fxShot(a,b,o){
+function fxShot(a,b,o){if(FX3())return v3FxShot(a,b,o);
   const c=[(a[0]+b[0])/2,(a[1]+b[1])/2-(o.arc||0)];
   const dx=b[0]-a[0],dy=b[1]-a[1],dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl; // 擺動沿著飛行方向的垂直線，不再只改 y（否則近乎垂直飛行時會變成忽快忽慢的抖動）
   const wb=(p,k)=>{if(o.wob){const w=Math.sin(k*Math.PI*(o.wf||5))*o.wob*Math.sin(k*Math.PI);p[0]+=nx*w;p[1]+=ny*w;}return p;};
@@ -127,7 +133,7 @@ function fxDur(k,dPx){const km=dPx/(HPX/KM_HEX);return Math.max(180,Math.min(350
 // 攻擊直升機：在目標前約 8 km 發射地獄火（射程約 8 km）；距離太近時取一半
 const heliStand=dd=>Math.min(dd*.5,HPX*8/KM_HEX),HELI_HOVER=380;
 // 俯視的直升機：機身、尾桁、尾旋翼，主旋翼兩片槳葉持續旋轉（SMIL，iOS 也支援）
-function heliGlyph(col){col=col||'#3f7fd0';const g=el('g',{opacity:0});
+function heliGlyph(col){col=col||'#3f7fd0';if(FX3())return v3FxGlyph('heli','heli',col);const g=el('g',{opacity:0});
   g.innerHTML='<ellipse cx="5" cy="6" rx="12" ry="4" fill="#000" opacity=".22"/>'+ // 地面陰影：表示在空中
     '<path d="M-4 0H-15" stroke="#f4f4f0" stroke-width="3.6" stroke-linecap="round"/><path d="M-4 0H-15" stroke="'+col+'" stroke-width="1.9" stroke-linecap="round"/>'+
     '<path d="M-15 -3V3" stroke="#f4f4f0" stroke-width="2.4" stroke-linecap="round"/><path d="M-15 -3V3" stroke="'+col+'" stroke-width="1.1" stroke-linecap="round"/>'+
@@ -214,7 +220,8 @@ function fxIntercept(s,b,k,mode,hit,tsea,side){
 }
 
 function fxSmoke(a,b,arc,n,ms){for(let i=1;i<=n;i++)setTimeout(()=>{const p=bez(a,[(a[0]+b[0])/2,(a[1]+b[1])/2-arc],b,i/(n+1));fxFlash(p,2,7,'#e8e8e8',520);},ms*i/(n+1)*fxK());}
-function fxShake(id,hit){const e=document.querySelector('#gD .u[data-id="'+id+'"]');if(!e)return;
+function fxShake(id,hit){if(FX3())return v3FxShake(id,hit);
+  const e=document.querySelector('#gD .u[data-id="'+id+'"]');if(!e)return;
   e.animate([{transform:'translate(0,0)'},{transform:'translate(-3px,1px)'},{transform:'translate(3px,-1px)'},{transform:'translate(-2px,0)'},{transform:'translate(0,0)'}],{duration:280*fxK()});
   if(hit)e.animate([{opacity:1},{opacity:.35},{opacity:1}],{duration:260*fxK(),iterations:2});}
 let TFXG=null;
@@ -237,6 +244,7 @@ const AIRG={
   st:'M14,0 L5,-2.4 L-0.5,-9 L-5,-9 L-3.8,-2.8 L-9,-4 L-11,-1.6 L-9,0 L-11,1.6 L-9,4 L-3.8,2.8 L-5,9 L-0.5,9 L5,2.4Z',
   bm:'M15,0 L5,-2.2 L2.5,-15 L-1,-15 L-1.5,-2.4 L-8,-3 L-9.5,-6 L-12,-6 L-10.5,0 L-12,6 L-9.5,6 L-8,3 L-1.5,2.4 L-1,15 L2.5,15 L5,2.2Z'};
 function airGlyph(kind,col,opt,parent){ // 回傳一個 <g>：三機楔形編隊（長機在前、僚機左右後方），單機縮小；opt:{stealth:半透明虛線, glow:尾焰, one:只畫單機}
+  if(FX3()&&!parent)return v3FxGlyph('air',kind,col,opt); // 3D：回傳假元素（見 v3d_fx.js），2D 程式照舊設定位置與透明度
   const g=el('g',{opacity:opt&&opt.stealth?.28:1},parent);
   const f=FXS(),SC=.5*f,off=(opt&&opt.one?[[0,0]]:[[7,0],[-5,-9],[-5,9]]).map(([x,y])=>[x*f,y*f]);g._pl=[];
   off.forEach(([dx,dy])=>{
@@ -448,7 +456,7 @@ function fxDrop(o){ // 空降：運輸機群從大陸飛到落點；被擊落的
   const pl=airGlyph('bm','#dfe4e8',{glow:true});pl.setAttribute('data-sc','1');const kx=o.fail?.6:1;
   tween(T*kx,t=>{const x=a[0]+(b[0]-a[0])*t*kx,y=a[1]+(b[1]-a[1])*t*kx-10;pl.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(ang*180/Math.PI).toFixed(0)+') scale(.9)');},()=>{
     if(o.fail){const p=[a[0]+(b[0]-a[0])*.6,a[1]+(b[1]-a[1])*.6-10];pl.remove();fxFlash(p,4,30,'#ff9a3c',520);fxSparks(p,10,30,'#ffd45a',520);fxText(p,'運輸機群被擊落','dead',1200);return;}
-    for(let i=0;i<5;i++){const q=[b[0]+(i-2)*7*FXS(),b[1]-26*FXS()],c=el('path',{d:'',fill:'#fff',stroke:'#7a8a96','stroke-width':.8,opacity:.95},document.getElementById('gF'));
+    if(FX3())v3FxChutes(b,5);else for(let i=0;i<5;i++){const q=[b[0]+(i-2)*7*FXS(),b[1]-26*FXS()],c=el('path',{d:'',fill:'#fff',stroke:'#7a8a96','stroke-width':.8,opacity:.95},document.getElementById('gF'));
       tween(900,k=>{const y=q[1]+26*FXS()*k,r=4*FXS();c.setAttribute('d','M'+(q[0]-r).toFixed(1)+' '+y.toFixed(1)+'a'+r.toFixed(1)+' '+r.toFixed(1)+' 0 0 1 '+(2*r).toFixed(1)+' 0z');c.setAttribute('opacity',(k<.8?.95:.95*(1-(k-.8)/.2)).toFixed(2));},()=>c.remove());}
     fxText(b,'空降','def',1000);{const u=S.units.find(x=>x.id===o.id);if(u&&u.dropHide){u.dropHide=0;render();}} // 傘花落下時，空降旅才出現在地圖上
     tween(600,t=>{pl.setAttribute('transform','translate('+(b[0]+Math.cos(ang)*40*t).toFixed(1)+' '+(b[1]-10+Math.sin(ang)*40*t).toFixed(1)+') rotate('+(ang*180/Math.PI).toFixed(0)+') scale(.9)');pl.setAttribute('opacity',(1-t).toFixed(2));},()=>pl.remove());});

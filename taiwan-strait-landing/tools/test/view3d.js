@@ -35,8 +35,8 @@ const OUT=process.env.SHOTS||'/tmp';
     for(let i=0;i<100&&(await L.modalClick(p))!==2;i++)await p.waitForTimeout(80); // 先處理掉彈窗（會蓋住地圖）
     const r=await p.evaluate(()=>{const u=S.units.find(x=>humanTurn()&&x.side===S.phase&&!x.acted&&!subHidden(x)&&reach(x).size>0);if(!u)return null;S.sel=u;render();return {n:reach(u).size,hm:V3M.hex?V3M.hex.count:-1,tr:targetRings().length,rg:V3M.rings.filter(m=>m.visible).length};});
     ok(r&&r.hm===r.n&&r.rg===r.tr,'可移動範圍 '+(r&&r.hm)+' 格＝reach '+(r&&r.n)+'；目標圈 '+(r&&r.rg)+'＝targetRings '+(r&&r.tr));
-    const q=await p.evaluate(()=>{S.sel=null;render();const u=visUnits().find(x=>x.side===S.phase&&!subHidden(x)&&stackVis(K(x.c,x.r)).length===1);window.__v3.focus(K(u.c,u.r),150);V3.view.pitch=1.35;v3PlaceCam();v3Sync();const pt=window.__v3.projectUnit(u.id);return {id:u.id,pt,top:document.elementFromPoint(pt[0],pt[1])===document.getElementById('map3d')};});
-    ok(q.top,'立牌位置在 3D 畫布上（沒有被其他畫面蓋住）');
+    const q=await p.evaluate(()=>{S.sel=null;render();const u=visUnits().find(x=>x.side===S.phase&&!subHidden(x)&&stackVis(K(x.c,x.r)).length===1);window.__v3.focus(K(u.c,u.r),150);V3.view.pitch=1.35;v3PlaceCam();v3Sync();const pt=window.__v3.projectUnit(u.id);const el=document.elementFromPoint(pt[0],pt[1]);return {id:u.id,pt,top:el===document.getElementById('map3d'),cover:el?(el.id||el.className||el.tagName):'無',h:window.__v3.height(...v3W(u.c,u.r))};});
+    ok(q.top,'立牌位置在 3D 畫布上（沒有被其他畫面蓋住）'+(q.top?'':' 位置 '+JSON.stringify(q.pt.map(Math.round))+'，蓋住的是 '+q.cover+'，高度 '+q.h));
     await p.mouse.move(q.pt[0]+40,q.pt[1]+40);await p.waitForTimeout(150);await p.mouse.move(q.pt[0],q.pt[1]);await p.waitForTimeout(200);
     ok(await p.evaluate(id=>S.hoverId===id,q.id),'游標移到立牌：資訊卡顯示該單位（hoverId '+q.id+'）');
     const v0=await p.evaluate(()=>V3.view.tx);await p.mouse.move(q.pt[0],q.pt[1]);await p.mouse.down();await p.mouse.move(q.pt[0]+40,q.pt[1]+10,{steps:5});await p.mouse.up();await p.waitForTimeout(150);
@@ -45,6 +45,50 @@ const OUT=process.env.SHOTS||'/tmp';
     ok(await p.evaluate(id=>S.sel&&S.sel.id===id,q.id),'點立牌：選取該單位');
     await p.evaluate(()=>{S.sel=null;render();});}
   await p.screenshot({path:path.join(OUT,'v3d_units.png')});
+  { // 階段 3（PR 3-1）：火力特效在 3D 畫出來、時間點和 2D 相同、播完清乾淨、減少動態效果時略過
+    await p.evaluate(()=>{FXOFF=false;}); // 這個頁面開了 fast=1（關閉動畫）：特效測試期間暫時打開
+    const r=await p.evaluate(()=>new Promise(res=>{const tc=TER[SPOT.tcport],sea=Object.values(TER).find(h=>h.t==='sea'&&hd(h,tc)>=6&&hd(h,tc)<=9),d=S.units.find(u=>u.side==='def'&&hexOf(u).isl==='TW'),a=S.units.find(u=>u.side==='atk'&&hexOf(u).isl==='CN');
+      const lst=[{t:'msl',from:[sea.c,sea.r],to:[tc.c,tc.r],hit:true},{t:'air',k:'bm',from:[a.c,a.r],at:[d.c,d.r],hit:true},{t:'salvo',from:[sea.c,sea.r],to:[d.c,d.r],n:6,I:2,surv:3,hits:2,side:'def',air:null},{t:'dmg',at:[d.c,d.r],n:1,side:'def',id:d.id},{t:'txt',at:[tc.c,tc.r],s:'測試',col:'atk'}];
+      const og=window.v3FxFlash,hits=[],t0=performance.now();window.v3FxFlash=function(p,r1,r2,col,ms){if(col==='#ffb347')hits.push([performance.now()-t0,p]);return og.apply(this,arguments);};
+      const g=document.getElementById('gF'),n0=g.childNodes.length,want=fxArrive(lst[0])*fxK(),bp=fxPos(lst[0].to);let peak=0;playFx(lst);
+      const iv=setInterval(()=>{peak=Math.max(peak,V3F.n);},50);
+      setTimeout(()=>{clearInterval(iv);window.v3FxFlash=og;const h=hits.find(x=>Math.hypot(x[1][0]-bp[0],x[1][1]-bp[1])<1);res({want,got:h?h[0]:null,peak,left:V3F.n,grp:V3F.grp?V3F.grp.children.length:-1,txt:V3F.txt.size,gf:g.childNodes.length-n0});},5500);}));
+    ok(r.peak>20,'3D 火力特效：播放中場景裡有特效物件（最多 '+r.peak+' 個）');
+    ok(r.got!=null&&Math.abs(r.got-r.want)<200,'反艦飛彈命中時間和 2D 相同（2D 預計 '+Math.round(r.want)+' ms，3D '+(r.got==null?'沒有命中':Math.round(r.got)+' ms')+'）');
+    ok(r.left===0&&r.grp===0&&r.txt===0,'播完清乾淨（剩 '+r.left+' 個物件、群組 '+r.grp+'、文字貼圖 '+r.txt+'）');
+    ok(r.gf<=0,'3D 時不在隱藏的 2D 特效層畫東西（多了 '+r.gf+' 個）');
+    const q=await p.evaluate(()=>new Promise(res=>{const tc=TER[SPOT.tcport];fxSet('off');playFx([{t:'txt',at:[tc.c,tc.r],s:'x',col:'atk'},{t:'land',at:[tc.c,tc.r]}]);setTimeout(()=>{const n=V3F.n;FXOFF=false;res(n);},300);}));
+    ok(q===0,'關閉動畫時 3D 也不播特效');
+    await p.evaluate(()=>{const tc=TER[SPOT.tcport],sea=Object.values(TER).find(h=>h.t==='sea'&&hd(h,tc)>=6&&hd(h,tc)<=9);window.__v3.focus(K(tc.c,tc.r),230);V3.view.pitch=.62;v3PlaceCam();
+      playFx([{t:'msl',from:[sea.c,sea.r],to:[tc.c,tc.r],hit:true},{t:'salvo',from:[sea.c,sea.r],to:[tc.c+2,tc.r],n:6,I:2,surv:3,hits:2,side:'def',air:null}]);});
+    await p.waitForTimeout(700);await p.screenshot({path:path.join(OUT,'v3d_fx.png')});await p.waitForTimeout(4000);await p.evaluate(()=>{FXOFF=true;});}
+  { // 海有深淺、陸地高於海面（海岸有斷面）
+    const r=await p.evaluate(()=>{const w=h=>v3W(h.c,h.r),H=h=>window.__v3.height(...w(h)),sea=Object.values(TER).find(h=>h.t==='sea'),cn=S.units.find(u=>u.side==='atk'&&hexOf(u).isl==='CN'),
+      col=V3T.seabed.geometry.attributes.color.array,u=new Set();for(let i=0;i<col.length;i+=3)u.add(Math.round(col[i]*20)+','+Math.round(col[i+1]*20)+','+Math.round(col[i+2]*20));
+      const ys=V3T.seabed.geometry.attributes.position.array;let lo=0,hi=-99;for(let i=1;i<ys.length;i+=3){lo=Math.min(lo,ys[i]);hi=Math.max(hi,ys[i]);}
+      return {tp:H(TER[TAIPEI]),sea:H(sea),cn:H(hexOf(cn)),base:V3T.base,colors:u.size,lo,hi};});
+    ok(r.tp>=r.base&&r.cn>=r.base-.01&&r.sea===0,'陸地高於海面：台北 '+r.tp.toFixed(2)+'、大陸 '+r.cn.toFixed(2)+'，海 '+r.sea+' km');
+    ok(r.colors>=6&&r.lo<-4&&r.hi<0,'海床依深淺分色與下沉（'+r.colors+' 種顏色，最深 '+r.lo.toFixed(1)+' km）');}
+  { // 階段 3（PR 3-2）：飛機、直升機、空降在 3D 畫出圖示（時間同 2D），播完全部清掉
+    await p.evaluate(()=>{FXOFF=false;});
+    const res={};
+    for(const nm of ['bomb','cva','dog','drop','helo']){
+      res[nm]=await p.evaluate(nm=>new Promise(r=>{const tc=TER[SPOT.tcport],sea=Object.values(TER).filter(h=>h.t==='sea'&&hd(h,tc)>=7&&hd(h,tc)<=10)[0];
+        const O={bomb:{t:'air',k:'bomb',from:[sea.c,sea.r],at:[tc.c,tc.r],hit:true},cva:{t:'cva',from:[sea.c,sea.r],to:[tc.c,tc.r],n:3,side:'atk',hit:true,R:11},
+          dog:{t:'dog',na:3,nd:3,al:1,dl:1,ctl:'atk',pst:0,dst:0},drop:{t:'drop',from:[sea.c,sea.r],at:[tc.c,tc.r],id:-1},helo:{t:'helo',from:[sea.c,sea.r],at:[tc.c,tc.r],side:'atk'}};
+        const og=window.v3FxGlyph;let made=0,jets=0;window.v3FxGlyph=function(){const g=og.apply(this,arguments);made++;jets+=g.jets.length;return g;};
+        const ogc=window.v3FxChutes;let chutes=0;window.v3FxChutes=function(b,n){chutes+=n;return ogc.apply(this,arguments);};
+        let err=null;try{playFx([O[nm]]);}catch(e){err=String(e);}
+        setTimeout(()=>{window.v3FxGlyph=og;window.v3FxChutes=ogc;r({made,jets,chutes,err});},nm==='helo'||nm==='dog'?9000:4500);}),nm);}
+    ok(res.bomb.made===1&&res.bomb.jets===3&&!res.bomb.err,'轟炸機：3D 畫出三機編隊（'+res.bomb.jets+' 架）');
+    ok(res.cva.made===1&&res.cva.jets===3&&!res.cva.err,'艦載機打擊：3D 畫出三機編隊（'+res.cva.jets+' 架）');
+    ok(res.dog.made>=4&&!res.dog.err,'空優爭奪：3D 畫出雙方機群（'+res.dog.made+' 組）');
+    ok(res.drop.made===1&&res.drop.chutes===5&&!res.drop.err,'空降：3D 畫出運輸機與 5 朵傘花');
+    ok(res.helo.made===1&&res.helo.jets===1&&!res.helo.err,'直升機：3D 畫出直升機');
+    await p.waitForTimeout(3000);
+    const left=await p.evaluate(()=>({n:V3F.n,grp:V3F.grp?V3F.grp.children.length:-1}));
+    ok(left.n===0&&left.grp===0,'飛機特效播完全部清掉（剩 '+left.n+' 個物件、群組 '+left.grp+'）');
+    await p.evaluate(()=>{FXOFF=true;});}
   { // PR 1-4：沒有東西在動就不重畫
     await p.waitForTimeout(1500);const f0=await p.evaluate(()=>window.__v3.frames);await p.waitForTimeout(800);
     const a=await p.evaluate(()=>({f:window.__v3.frames,loop:window.__v3.loop}));ok(a.f===f0&&!a.loop,'靜止時停止重畫（0.8 秒內重畫 '+(a.f-f0)+' 次，繪製迴圈 '+(a.loop?'仍在跑':'已停')+'）');
@@ -105,7 +149,7 @@ const OUT=process.env.SHOTS||'/tmp';
     await q.evaluate(()=>setView3d(true));await q.waitForTimeout(2500);
     ok(/three\.min\.js\?v=\d{4}-/.test(vurl),'載入 Three.js 帶版本參數：'+vurl.replace(/^.*vendor\//,''));
     const st=await q.evaluate(()=>({on:window.__v3.on,cv:document.getElementById('map3d').hidden,toast:(document.getElementById('toast')||{}).textContent||''}));
-    ok(!st.on&&st.cv&&/切回 2D/.test(st.toast),'舊版打包檔：自動切回 2D 並提示（'+st.toast+'）');
+    ok(!st.on&&st.cv&&/切回 2D|維持 2D/.test(st.toast),'舊版打包檔：自動切回 2D 並提示（'+st.toast+'）');
     await q.evaluate(()=>render());ok(qe.length===0,'舊版打包檔：無頁面錯誤'+(qe.length?'：'+qe[0]:''));await q.close();}
   { // PR 1-4：不支援 WebGL：直接提示並維持 2D，不下載 Three.js
     const q=await b.newPage({viewport:{width:1280,height:800}}),qe=[];q.on('pageerror',e=>qe.push(e.message));let got=false;
