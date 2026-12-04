@@ -133,7 +133,7 @@ function fxDur(k,dPx){const km=dPx/(HPX/KM_HEX);return Math.max(180,Math.min(350
 // 攻擊直升機：在目標前約 8 km 發射地獄火（射程約 8 km）；距離太近時取一半
 const heliStand=dd=>Math.min(dd*.5,HPX*8/KM_HEX),HELI_HOVER=380;
 // 俯視的直升機：機身、尾桁、尾旋翼，主旋翼兩片槳葉持續旋轉（SMIL，iOS 也支援）
-function heliGlyph(col){col=col||'#3f7fd0';const g=el('g',{opacity:0});
+function heliGlyph(col){col=col||'#3f7fd0';if(FX3())return v3FxGlyph('heli','heli',col);const g=el('g',{opacity:0});
   g.innerHTML='<ellipse cx="5" cy="6" rx="12" ry="4" fill="#000" opacity=".22"/>'+ // 地面陰影：表示在空中
     '<path d="M-4 0H-15" stroke="#f4f4f0" stroke-width="3.6" stroke-linecap="round"/><path d="M-4 0H-15" stroke="'+col+'" stroke-width="1.9" stroke-linecap="round"/>'+
     '<path d="M-15 -3V3" stroke="#f4f4f0" stroke-width="2.4" stroke-linecap="round"/><path d="M-15 -3V3" stroke="'+col+'" stroke-width="1.1" stroke-linecap="round"/>'+
@@ -244,6 +244,7 @@ const AIRG={
   st:'M14,0 L5,-2.4 L-0.5,-9 L-5,-9 L-3.8,-2.8 L-9,-4 L-11,-1.6 L-9,0 L-11,1.6 L-9,4 L-3.8,2.8 L-5,9 L-0.5,9 L5,2.4Z',
   bm:'M15,0 L5,-2.2 L2.5,-15 L-1,-15 L-1.5,-2.4 L-8,-3 L-9.5,-6 L-12,-6 L-10.5,0 L-12,6 L-9.5,6 L-8,3 L-1.5,2.4 L-1,15 L2.5,15 L5,2.2Z'};
 function airGlyph(kind,col,opt,parent){ // 回傳一個 <g>：三機楔形編隊（長機在前、僚機左右後方），單機縮小；opt:{stealth:半透明虛線, glow:尾焰, one:只畫單機}
+  if(FX3()&&!parent)return v3FxGlyph('air',kind,col,opt); // 3D：回傳假元素（見 v3d_fx.js），2D 程式照舊設定位置與透明度
   const g=el('g',{opacity:opt&&opt.stealth?.28:1},parent);
   const f=FXS(),SC=.5*f,off=(opt&&opt.one?[[0,0]]:[[7,0],[-5,-9],[-5,9]]).map(([x,y])=>[x*f,y*f]);g._pl=[];
   off.forEach(([dx,dy])=>{
@@ -455,7 +456,7 @@ function fxDrop(o){ // 空降：運輸機群從大陸飛到落點；被擊落的
   const pl=airGlyph('bm','#dfe4e8',{glow:true});pl.setAttribute('data-sc','1');const kx=o.fail?.6:1;
   tween(T*kx,t=>{const x=a[0]+(b[0]-a[0])*t*kx,y=a[1]+(b[1]-a[1])*t*kx-10;pl.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(ang*180/Math.PI).toFixed(0)+') scale(.9)');},()=>{
     if(o.fail){const p=[a[0]+(b[0]-a[0])*.6,a[1]+(b[1]-a[1])*.6-10];pl.remove();fxFlash(p,4,30,'#ff9a3c',520);fxSparks(p,10,30,'#ffd45a',520);fxText(p,'運輸機群被擊落','dead',1200);return;}
-    for(let i=0;i<5;i++){const q=[b[0]+(i-2)*7*FXS(),b[1]-26*FXS()],c=el('path',{d:'',fill:'#fff',stroke:'#7a8a96','stroke-width':.8,opacity:.95},document.getElementById('gF'));
+    if(FX3())v3FxChutes(b,5);else for(let i=0;i<5;i++){const q=[b[0]+(i-2)*7*FXS(),b[1]-26*FXS()],c=el('path',{d:'',fill:'#fff',stroke:'#7a8a96','stroke-width':.8,opacity:.95},document.getElementById('gF'));
       tween(900,k=>{const y=q[1]+26*FXS()*k,r=4*FXS();c.setAttribute('d','M'+(q[0]-r).toFixed(1)+' '+y.toFixed(1)+'a'+r.toFixed(1)+' '+r.toFixed(1)+' 0 0 1 '+(2*r).toFixed(1)+' 0z');c.setAttribute('opacity',(k<.8?.95:.95*(1-(k-.8)/.2)).toFixed(2));},()=>c.remove());}
     fxText(b,'空降','def',1000);{const u=S.units.find(x=>x.id===o.id);if(u&&u.dropHide){u.dropHide=0;render();}} // 傘花落下時，空降旅才出現在地圖上
     tween(600,t=>{pl.setAttribute('transform','translate('+(b[0]+Math.cos(ang)*40*t).toFixed(1)+' '+(b[1]-10+Math.sin(ang)*40*t).toFixed(1)+') rotate('+(ang*180/Math.PI).toFixed(0)+') scale(.9)');pl.setAttribute('opacity',(1-t).toFixed(2));},()=>pl.remove());});

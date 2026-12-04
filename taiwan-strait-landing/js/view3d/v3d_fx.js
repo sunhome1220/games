@@ -78,3 +78,73 @@ function v3FxShake(id,hit){ // 被打中的棋子：左右抖動，命中時閃�
   v3FxTween(280,k=>{const w=v3FxWpp(g.position)*3;g.position.x=x0+Math.sin(k*Math.PI*4)*w*(1-k);},()=>{g.position.x=x0;v3Wake();});
   if(hit&&sp)v3FxTween(520,k=>{sp.material.opacity=.35+.65*Math.abs(Math.cos(k*Math.PI*2));},()=>{sp.material.opacity=1;v3Wake();});
 }
+
+/* ---------- 飛機與直升機（PR 3-2）----------
+   fxanim.js 的 airGlyph／heliGlyph 在 3D 時回傳這裡的「假元素」：2D 程式照舊對它 setAttribute('transform','translate(x y) rotate(度) scale(s)')、
+   setAttribute('opacity',…)、remove()，這裡把這些設定轉成 3D：飛機是固定螢幕大小的圖示（從上往下看的機影，朝飛行方向轉），
+   飛在地面上方，地面有影子；三機編隊各一個圖示。所以編隊、返航轉彎、墜落、艦載機、空降、直升機的時間點與 2D 完全相同，不用複製動畫程式。 */
+const V3A={ALT:12,HALT:3.5,JET:32,BM:44,HEL:44,FORM:[[7,0],[-5,-9],[-5,9]]};
+function v3FxPlaneTex(kind,col,stealth){
+  const key='pl|'+kind+'|'+col+(stealth?'s':'');let t=V3F.tex[key];if(t)return t;
+  const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
+  x.translate(48,48);const k=kind==='bm'?2.9:3.3;x.scale(k,k);
+  const p=new Path2D(AIRG[kind]||AIRG.f4);x.fillStyle=col;x.strokeStyle='#fff';x.lineWidth=1.5;x.lineJoin='round';
+  if(stealth)x.setLineDash([2,1.5]);x.fill(p);x.stroke(p);x.setLineDash([]);
+  x.fillStyle='#cfeaff';x.fill(new Path2D(kind==='bm'?'M6,-1.2 L10,0 L6,1.2Z':'M5,-1.1 L9,0 L5,1.1Z'));
+  t=new V3.T.CanvasTexture(c);t.colorSpace=V3.T.SRGBColorSpace;V3F.tex[key]=t;return t;
+}
+function v3FxHeliTex(col,rotor){
+  const key='he|'+col+(rotor?'r':'');let t=V3F.tex[key];if(t)return t;
+  const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.translate(48,48);x.scale(2.4,2.4);x.lineCap='round';
+  if(rotor){x.fillStyle='rgba(255,255,255,.14)';x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=.6;x.beginPath();x.arc(2,0,10.5,0,Math.PI*2);x.fill();x.stroke();
+    x.strokeStyle='#f4f4f0';x.lineWidth=1.4;x.beginPath();x.moveTo(-8.5,0);x.lineTo(12.5,0);x.moveTo(2,-10.5);x.lineTo(2,10.5);x.stroke();}
+  else{x.strokeStyle='#f4f4f0';x.lineWidth=3.6;x.beginPath();x.moveTo(-4,0);x.lineTo(-15,0);x.stroke();x.strokeStyle=col;x.lineWidth=1.9;x.beginPath();x.moveTo(-4,0);x.lineTo(-15,0);x.stroke();
+    x.strokeStyle='#f4f4f0';x.lineWidth=2.4;x.beginPath();x.moveTo(-15,-3);x.lineTo(-15,3);x.stroke();x.strokeStyle=col;x.lineWidth=1.1;x.beginPath();x.moveTo(-15,-3);x.lineTo(-15,3);x.stroke();
+    x.fillStyle=col;x.strokeStyle='#f4f4f0';x.lineWidth=1.1;x.beginPath();x.ellipse(2,0,7,3.2,0,0,Math.PI*2);x.fill();x.stroke();
+    x.fillStyle='#cfe6f7';x.beginPath();x.ellipse(5.5,0,2.2,1.6,0,0,Math.PI*2);x.fill();}
+  t=new V3.T.CanvasTexture(c);t.colorSpace=V3.T.SRGBColorSpace;V3F.tex[key]=t;return t;
+}
+const v3FxNum=(s,re)=>{const m=re.exec(s);return m?m.slice(1).map(Number):null;};
+function v3FxParse(s){ // 'translate(x y) rotate(度) scale(sx[ sy])'
+  const t=v3FxNum(s,/translate\(\s*([-\d.e]+)[ ,]+([-\d.e]+)\s*\)/),r=v3FxNum(s,/rotate\(\s*([-\d.e]+)\s*\)/),k=v3FxNum(s,/scale\(\s*([-\d.e]+)/);
+  return {x:t?t[0]:0,y:t?t[1]:0,r:r?r[0]:0,s:k?k[0]:1};
+}
+function v3FxGlyph(type,kind,col,opt){
+  const heli=type==='heli',stealth=!!(opt&&opt.stealth),big=kind==='bm',f=heli?1:FXS();
+  const G={x:0,z:0,ang:0,sc:1,op:heli?0:(stealth?.28:1),dead:false,jets:[],rotor:null,_pl:[]};
+  const offs=heli||(opt&&opt.one)?[[0,0]]:V3A.FORM.map(([x,y])=>[x*f,y*f]);
+  for(const [dx,dy] of offs){
+    const sp=v3FxSprite(heli?v3FxHeliTex(col||'#3f7fd0'):v3FxPlaneTex(kind,col,stealth),'#fff',1),sh=v3FxSprite(v3FxTex('glow'),'#000',.25);
+    sp.renderOrder=4;sh.renderOrder=2;const J={dx,dy,r:0,s:1,op:1,alive:true,sp,sh};G.jets.push(J);
+    G._pl.unshift({dx,dy,el:{setAttribute(n,v){if(!J.alive)return;if(n==='transform'){const q=v3FxParse(v);J.dx=q.x;J.dy=q.y;J.r=q.r;J.s=q.s/(.5*FXS());}else if(n==='opacity')J.op=+v;v3FxGlyphUpdate(G);},remove(){v3FxJetKill(J);}}});
+  }
+  if(heli){G.rotor=v3FxSprite(v3FxHeliTex('#fff',true),'#fff',1);G.rotor.renderOrder=5;}
+  G.base=heli?V3A.HEL:big?V3A.BM:V3A.JET;G.heli=heli;
+  G.setAttribute=function(n,v){if(G.dead)return;if(n==='transform'){const q=v3FxParse(v);G.x=q.x;G.z=q.y;G.ang=q.r*Math.PI/180;G.sc=heli?1:q.s;}else if(n==='opacity')G.op=+v;else return;v3FxGlyphUpdate(G);};
+  G.querySelectorAll=()=>[];
+  G.remove=function(){if(G.dead)return;G.dead=true;G.jets.forEach(v3FxJetKill);if(G.rotor){v3FxKill(G.rotor);G.rotor=null;}};
+  return G;
+}
+function v3FxJetKill(J){if(!J.alive)return;J.alive=false;v3FxKill(J.sp);v3FxKill(J.sh);}
+function v3FxGlyphUpdate(G){
+  if(G.dead||!v3FxOn())return;
+  const ca=Math.cos(G.ang),sa=Math.sin(G.ang),u=v3UScale();
+  for(const J of G.jets){
+    if(!J.alive)continue;const s=G.heli?1:G.sc,wx=G.x+(J.dx*ca-J.dy*sa)*s,wz=G.z+(J.dx*sa+J.dy*ca)*s,alt=G.heli?V3A.HALT:V3A.ALT;
+    const P=v3FxW([wx,wz],alt),g=v3FxW([wx,wz],0),h=G.ang+J.r*Math.PI/180,Q=P.clone();Q.x+=Math.cos(h)*2;Q.z+=Math.sin(h)*2;
+    const s1=v3ScreenOf(P.x,P.y,P.z),s2=v3ScreenOf(Q.x,Q.y,Q.z),op=Math.max(0,Math.min(1,G.op*J.op));
+    J.sp.position.copy(P);J.sh.position.copy(g);
+    if(s1&&s2)J.sp.material.rotation=Math.atan2(-(s2[1]-s1[1]),s2[0]-s1[0]);
+    const z=G.base*(G.heli?1:Math.max(.3,G.sc)*Math.max(.2,J.s))*u;J.sp.scale.set(z,z,1);J.sh.scale.set(z*.7,z*.7,1);
+    J.sp.material.opacity=op;J.sh.material.opacity=.28*op;
+    if(G.rotor){G.rotor.position.copy(P);G.rotor.material.rotation=performance.now()*.05;G.rotor.scale.set(z,z,1);G.rotor.material.opacity=op*.9;}
+  }
+  v3Wake();
+}
+function v3FxChutes(b,n){ // 空降傘花：從空中緩緩降到地面（時間同 2D 的 900 ms）
+  const tex=(()=>{let t=V3F.tex.chute;if(t)return t;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+    x.fillStyle='#fff';x.strokeStyle='#7a8a96';x.lineWidth=2;x.beginPath();x.arc(32,26,22,Math.PI,0);x.closePath();x.fill();x.stroke();
+    x.beginPath();x.moveTo(10,26);x.lineTo(32,54);x.lineTo(54,26);x.stroke();t=new V3.T.CanvasTexture(c);t.colorSpace=V3.T.SRGBColorSpace;V3F.tex.chute=t;return t;})();
+  for(let i=0;i<n;i++){const s=v3FxSprite(tex,'#fff',.95),p=[b[0]+(i-(n-1)/2)*7*FXS(),b[1]];
+    v3FxTween(900,k=>{s.position.copy(v3FxW(p,V3A.ALT*(1-k)));const z=22*v3UScale();s.scale.set(z,z,1);s.material.opacity=.95*(k<.8?1:1-(k-.8)/.2);},()=>v3FxKill(s));}
+}
