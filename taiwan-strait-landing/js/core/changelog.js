@@ -17,7 +17,6 @@ const CHANGELOG=[
   {v:'2026-11-18.63',items:['「回首頁」統一用同一顆房子圖示、固定在標題列首頁鈕的位置：首頁的子頁（任務挑戰、設定）、設定視窗、任務簡報與結算都用它，原本的「← 回首頁」「🏠 回首頁」「回主遊戲」文字按鈕移除；手把在首頁子頁按 ○ 也是回首頁']},
   {v:'2026-11-18.62',items:['手把在選單（首頁、設定精靈、彈窗）裡切換選項時，只用黃框標示目前選到的按鈕，不再疊一顆圓形游標']},
   {v:'2026-11-18.61',items:['新增管理者開關：status.json 設 open:false 就對外關閉（訪客只看到「目前暫停開放」與你寫的訊息），網址加 ?admin=密碼 的管理者仍可照常使用（這台裝置記住，?admin=logout 登出）；抓不到 status.json 照常開放。操作說明見 docs/admin.md、改設定用 tools/admin.py 或手機可用的 admin.html（在瀏覽器內算出管理者密碼雜湊）。軟性關閉：擋得住一般訪客，擋不住自己下載程式碼的人']},
-  {v:'2026-11-18.60',items:['標題列新增「🏠 首頁」鈕：戰役模式中也能回首頁（還沒開局＝直接回首頁，設定精靈內容保留；對局中＝確認後重新載入）；設定精靈底下的「任務挑戰：航艦打擊／72 小時港區奪控」小連結移除（首頁已有任務挑戰）']},
 ];
 let wnSeen='';try{wnSeen=localStorage.getItem('tsl-seen-ver')||'';
   if(!wnSeen&&!localStorage.getItem('tsl-setup')&&!localStorage.getItem('tsl-lang')){wnSeen=VERSION;localStorage.setItem('tsl-seen-ver',VERSION);} // 全新使用者不需要看更新內容，直接記為已看過
