@@ -42,4 +42,13 @@ const OUT=process.env.SHOTS||'/tmp';
   await L.startGame(m).catch(()=>{});await m.waitForFunction(()=>window.__v3&&window.__v3.on,null,{timeout:60000}).catch(()=>{});await m.waitForTimeout(2000);
   ok(await m.evaluate(()=>window.__v3.on),'手機：上次選 3D，重新開啟自動進 3D');
   await m.screenshot({path:path.join(OUT,'v3d_mobile.png')});ok(errs.length===0,'手機無頁面錯誤'+(errs.length?'：'+errs[0]:''));
+  { // 瀏覽器快取著舊版 three.min.js（缺 RingGeometry）：要自動切回 2D、不出現頁面錯誤，不能停在空白畫布
+    const q=await b.newPage({viewport:{width:1280,height:800}}),qe=[];q.on('pageerror',e=>qe.push(e.message));let vurl='';
+    await q.route('**/vendor/three.min.js*',r=>{vurl=r.request().url();r.fulfill({body:require('child_process').execSync('git show 0375420:taiwan-strait-landing/vendor/three.min.js',{cwd:L.ROOT,maxBuffer:1<<24}),contentType:'text/javascript'});});
+    await q.goto(url+'?debug=1&nojank=1&fast=1');await q.waitForTimeout(1200);await L.startGame(q).catch(()=>{});
+    await q.evaluate(()=>setView3d(true));await q.waitForTimeout(2500);
+    ok(/three\.min\.js\?v=\d{4}-/.test(vurl),'載入 Three.js 帶版本參數：'+vurl.replace(/^.*vendor\//,''));
+    const st=await q.evaluate(()=>({on:window.__v3.on,cv:document.getElementById('map3d').hidden,toast:(document.getElementById('toast')||{}).textContent||''}));
+    ok(!st.on&&st.cv&&/切回 2D/.test(st.toast),'舊版打包檔：自動切回 2D 並提示（'+st.toast+'）');
+    await q.evaluate(()=>render());ok(qe.length===0,'舊版打包檔：無頁面錯誤'+(qe.length?'：'+qe[0]:''));await q.close();}
   await b.close();s.close();console.log(fails?'失敗 '+fails+' 項':'全部通過');process.exit(fails?1:0);})();

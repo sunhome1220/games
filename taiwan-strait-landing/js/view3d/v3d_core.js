@@ -49,7 +49,7 @@ async function v3Init(){ // 第一次切到 3D：載入 Three.js、建場景與�
   if(V3.ready)return true;if(V3.loading)return V3.loading;
   V3.loading=(async()=>{
     try{
-      const T=await import('../../vendor/three.min.js');V3.T=T;
+      const T=await import('../../vendor/three.min.js?v='+(typeof VERSION!=='undefined'?VERSION:'0'));V3.T=T; // 帶版本參數：換版後不會沿用瀏覽器快取的舊打包檔（舊檔缺新類別會讓 3D 空白）
       const cv=document.getElementById('map3d');V3.cv=cv;
       V3.r=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
       V3.r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));V3.r.outputColorSpace=T.SRGBColorSpace;
@@ -79,13 +79,17 @@ async function setView3d(on){
     if(seq!==V3.seq)return; // 載入期間又切了一次，以最後一次為準
     if(!ok){if(typeof toast==='function')toast('這台裝置無法使用 3D 地圖，已維持 2D');try{localStorage.setItem('tsl-view','2d');}catch(e){}v3Btn();return;}
     V3.sx=[w.scrollLeft,w.scrollTop];V3.on=true;document.body.classList.add('v3d');w.classList.add('v3');cv.hidden=false;
-    v3Resize();v3PlaceCam();if(typeof v3Sync==='function')v3Sync();V3.r.setAnimationLoop(v3Loop);
+    v3Resize();v3PlaceCam();V3.r.setAnimationLoop(v3Loop);if(typeof v3Sync==='function')v3Sync(); // 先啟動繪製，棋子同步出錯時地形仍看得到
   }else{
     V3.on=false;if(V3.r)V3.r.setAnimationLoop(null);cv.hidden=true;w.classList.remove('v3');document.body.classList.remove('v3d');
     if(typeof tiltApply==='function')tiltApply();if(V3.sx){w.scrollLeft=V3.sx[0];w.scrollTop=V3.sx[1];}
   }
   try{localStorage.setItem('tsl-view',on?'3d':'2d');}catch(e){}
   v3Btn();
+}
+function v3Fail(e){ // 3D 執行中出錯：切回 2D 並提示（只提示一次，不拖累 2D 的 render）
+  console.warn('3D 地圖錯誤',e);if(!V3.on)return;setView3d(false);
+  if(!V3.failed&&typeof toast==='function')toast('3D 地圖發生錯誤，已切回 2D（可重新整理頁面後再試）',5000);V3.failed=true;
 }
 function v3Refresh(){ // 畫質改變時呼叫：極簡畫質不支援 3D
   if(ULTRA&&V3.on)setView3d(false);else v3Btn();

@@ -45,7 +45,8 @@ function v3USel(on,x,y,z){ // 選取光圈
   const T=V3.T;if(!V3U.ring){V3U.ring=new T.Mesh(new T.RingGeometry(4.6,5.6,32),new T.MeshBasicMaterial({color:0xffd166,side:T.DoubleSide,transparent:true,opacity:.95,depthTest:false}));V3U.ring.rotation.x=-Math.PI/2;V3U.ring.renderOrder=9;V3.scene.add(V3U.ring);}
   V3U.ring.visible=on;if(on)V3U.ring.position.set(x,y,z);
 }
-function v3Sync(){ // 只更新動態層（棋子、選取光圈），不重建地形
+function v3Sync(){try{v3SyncUnits();}catch(e){v3Fail(e);}} // render() 每次呼叫；出錯時切回 2D，不讓錯誤中斷 2D 的重畫
+function v3SyncUnits(){ // 只更新動態層（棋子、選取光圈），不重建地形
   if(!V3.ready||!S||!S.units)return;
   const vis=visUnits(),seen=new Set();let selPos=null;
   vis.forEach((u,i)=>{
