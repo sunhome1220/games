@@ -272,6 +272,7 @@ function setZoom(z,recenter,anc){liveCancel(); // anc＝{fx,fy,px,py}：縮放�
     const ww=w.clientWidth||w.parentElement.clientWidth,h1=ww*VBH/VBW,cap=innerHeight*.86;
     w.style.height=Math.min(h1*ZOOM*ZB,cap).toFixed(0)+'px'; // ZMIN×ZB＝1.6 倍以上，一律走放大分支
   }
+  if(typeof tiltApply==='function')tiltApply(); // 傾斜視角：外層高度要先跟著新寬度更新（不等 ResizeObserver），否則下面算出的捲動位置會偏、地圖跳到別處
   const tc=ZOOM>1.2&&typeof SPOT!=='undefined'&&TER[SPOT.tcport]?center(TER[SPOT.tcport].c,TER[SPOT.tcport].r):null; // 放大時「回到台灣」以台灣中西部（台中港一帶）為中心
   const ox=tc?(MX0+tc[0]+HPX*4)/EVBW:(MX0+VBW/2)/EVBW,oy=tc?(MY0+tc[1])/EVBH:(MY0+VBH/2)/EVBH;
   if(anc){w.scrollLeft=anc.fx*w.scrollWidth-anc.px;w.scrollTop=anc.fy*w.scrollHeight-anc.py;}

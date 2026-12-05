@@ -147,6 +147,15 @@ add('手勢縮放：進行中只用 transform（不改寬度、不重排），�
   r.push([o.end.z===5.5&&o.end.tf===''&&o.end.ov===''&&!o.end.live&&o.end.wch&&o.end.lab==='550%','停手後提交：ZOOM＝'+o.end.z+'、transform 與 overflow 還原']);
   r.push(...noErr(p,'手勢縮放'));await p.close();return r;});
 
+add('手勢縮放（傾斜視角）：縮放後錨點不跑掉（不會跳到南方）','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true});const r=[];await L.startGame(p);
+  const o=await p.evaluate(async()=>{setTilt(40);const w=document.querySelector('.mapwrap'),wait=ms=>new Promise(r=>setTimeout(r,ms));let mx=0;
+    for(const [z0,z1] of [[5,2.9],[3,2.1],[2,5.8]]){setZoom(z0,true);await wait(80);w.scrollLeft=(w.scrollWidth-w.clientWidth)*.4;w.scrollTop=(w.scrollHeight-w.clientHeight)*.5;
+      const rc=w.getBoundingClientRect(),cx=rc.left+w.clientLeft+w.clientWidth*.5,cy=rc.top+w.clientTop+w.clientHeight*.5,a0=liveAnchor(cx,cy);
+      zoomLive(z1,liveAnchor(cx,cy));await wait(450);const a1=liveAnchor(cx,cy);mx=Math.max(mx,Math.abs(a1.fx-a0.fx),Math.abs(a1.fy-a0.fy));}
+    setTilt(0);return mx;});
+  r.push([o<.003,'傾斜 40° 下縮放提交後，錨點內容位置最大偏移 '+o.toFixed(4)+'（<0.003）']);
+  r.push(...noErr(p,'傾斜手勢縮放'));await p.close();return r;});
+
 add('「攻擊」鈕：循環顯示反艦／對地火力的攻擊範圍，同類合併外框','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true});const r=[];await L.startGame(p);
   const st=()=>p.evaluate(()=>({n:document.querySelectorAll('#map .rr').length,masks:document.querySelectorAll('#map mask').length,leg:[...document.querySelectorAll('#rngLeg span')].map(x=>x.textContent).join('|'),on:document.getElementById('btnRngA').getAttribute('aria-pressed'),lab:document.querySelector('#btnRngA .bl').textContent,ls:localStorage.getItem('tsl-rnga')}));
   const n0=await st();await p.click('#btnRngA');await p.waitForTimeout(300);const a=await st();
