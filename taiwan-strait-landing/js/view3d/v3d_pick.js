@@ -8,7 +8,7 @@ function v3ScreenOf(x,y,z){ // 世界座標 → 畫布上的像素（clientX/Y�
   const r=V3.cv.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height];
 }
 function v3UnitAtScreen(cx,cy){ // 點到哪個棋子立牌：立牌的卡片部分（2D 棋子的 30×33 範圍）在螢幕上的矩形
-  let best=null,bd=1e18;const px=V3U.px;
+  let best=null,bd=1e18;const px=V3U.m;
   for(const [id,g] of V3U.map){const u=g.userData.u;if(!u||u.ghostFleet)continue; // 未進場的艦隊預告不能點
     const s=v3ScreenOf(g.position.x,g.position.y+.8,g.position.z);if(!s)continue;
     const lift=(S.sel===u?.08*V3U_CROP[3]*px:0),bot=s[1]-lift,top=bot-V3P.cardH*px;

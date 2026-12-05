@@ -3,7 +3,7 @@
    單位清單用 visUnits()（和 2D 同一套可見性）。每個單位＝貼地的六角小底座＋一張正對鏡頭、固定螢幕大小的立牌；
    立牌的圖案直接用 2D 的 unitSVG() 產生（樣式照影片匯出 mapImage 的做法：頁面 CSS＋展開的 CSS 變數包進獨立 SVG，再轉成貼圖），
    所以 3D 棋子和 2D 完全一樣（底色、色帶、兵種符號、簡稱、戰力圓點、已行動變暗、冒煙）。位置＝v3W(c,r)＋stackPos 的疊放偏移（px→km）。 */
-const V3U={map:new Map(),tex:new Map(),mats:new Map(),geo:null,ring:null,css:null,ref:{},px:1.45};
+const V3U={map:new Map(),tex:new Map(),mats:new Map(),geo:null,ring:null,css:null,ref:{},px:1.45,m:1.45,zlo:false}; // px＝貼圖密度（每個 SVG 單位幾個螢幕像素）；m＝目前棋子實際大小（跟著鏡頭距離縮小，和 2D 一樣）；zlo＝縮小到只留兵種符號
 const V3U_CROP=[-18,-31,36,51],V3U_TEXMAX=240; // 立牌圖案的範圍（相對棋子中心，unitSVG 在縮放 1 時的座標）：含上方的載運標籤與冒煙
 function v3UCss(){ // 頁面樣式表（只讀一次）
   if(V3U.css!=null)return V3U.css;let css='';
@@ -26,20 +26,29 @@ function v3UFaceSvg(u){ // 2D 棋子的 SVG 片段（在參考格、縮放 1 畫
   try{u.c=ref.c;u.r=ref.r;US=1;const p=unitSVG(u,true).split('\u0001');s=p[0]+(p[1]||'');}finally{u.c=oc;u.r=or;US=ous;}
   const [x,y]=cen(ref.c,ref.r);return {s,x,y};
 }
-function v3UTex(f){ // 依 SVG 字串快取貼圖；圖片解碼是非同步的，先回傳空白貼圖，畫好再更新
-  const T=V3.T,vars=v3UVars(),key=f.s+'|'+vars;let tx=V3U.tex.get(key);if(tx)return tx;
+function v3UTex(f,z){ // 依 SVG 字串快取貼圖；圖片解碼是非同步的，先回傳空白貼圖，畫好再更新
+  const T=V3.T,vars=v3UVars(),key=f.s+'|'+vars+(z?'|z':'');let tx=V3U.tex.get(key);if(tx)return tx;
   const k=2,c=document.createElement('canvas');c.width=Math.round(V3U_CROP[2]*V3U.px*k);c.height=Math.round(V3U_CROP[3]*V3U.px*k);
   tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.userData.ok=false;V3U.tex.set(key,tx);
   const vb=[f.x+V3U_CROP[0],f.y+V3U_CROP[1],V3U_CROP[2],V3U_CROP[3]].map(v=>v.toFixed(2)).join(' ');
   // 用 DOM 組裝再序列化（和 mapImage 相同）：屬性值（例如字型名稱的雙引號）會自動跳脫，直接拼字串會壞掉
   const el=document.createElementNS('http://www.w3.org/2000/svg','svg'),th=document.documentElement.getAttribute('data-theme');
-  el.setAttribute('xmlns','http://www.w3.org/2000/svg');el.setAttribute('id','map');el.setAttribute('viewBox',vb);el.setAttribute('width',c.width);el.setAttribute('height',c.height);el.setAttribute('style',vars);if(th)el.setAttribute('data-theme',th);
+  el.setAttribute('xmlns','http://www.w3.org/2000/svg');el.setAttribute('id','map');if(z)el.setAttribute('class','zlo');el.setAttribute('viewBox',vb);el.setAttribute('width',c.width);el.setAttribute('height',c.height);el.setAttribute('style',vars);if(th)el.setAttribute('data-theme',th);
   el.innerHTML='<defs>'+(document.getElementById('mdefs')||{innerHTML:''}).innerHTML+'</defs>'+f.s;
   const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=v3UCss()+'\n.ush,.wk{display:none}';el.insertBefore(st,el.firstChild);
   const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el)],{type:'image/svg+xml;charset=utf-8'})),im=new Image();
   im.onload=()=>{c.getContext('2d').drawImage(im,0,0,c.width,c.height);tx.needsUpdate=true;tx.userData.ok=true;URL.revokeObjectURL(url);v3Wake();};
   im.onerror=()=>{URL.revokeObjectURL(url);console.warn('3D 棋子圖案產生失敗');};
   im.src=url;return tx;
+}
+function v3UCalc(){ // 2D 的棋子縮放公式（usForZoom）搬到 3D：由鏡頭距離算出每個 SVG 單位約幾個螢幕像素，遠看時棋子縮成一格大、只留兵種符號
+  if(!V3.cam||!V3.cv||!V3.view)return false;
+  const h=Math.max(1,V3.cv.clientHeight),ppu=h/(2*V3.view.dist*Math.tan(V3.cam.fov*Math.PI/360))*KM_HEX/HPX,us=Math.min(US_BIG,Math.max(PIECE_FIT,26/(30*ppu))),m=Math.min(V3U.px,ppu*us),zlo=30*m<34;
+  const ch=Math.abs(m-V3U.m)>=.004||zlo!==V3U.zlo,flip=zlo!==V3U.zlo;V3U.m=m;V3U.zlo=zlo;return ch?(flip?2:1):0;
+}
+function v3UFrame(){ // 每個畫出的畫面：鏡頭拉遠拉近時更新立牌大小；跨過「只留符號」門檻時換圖案
+  const r=v3UCalc();if(!r)return;if(r===2){v3SyncUnits();return;}
+  const ks=v3UScale(),cw=V3U_CROP[2]*V3U.m*ks,ch=V3U_CROP[3]*V3U.m*ks;for(const g of V3U.map.values())g.userData.sp.scale.set(cw,ch,1);
 }
 function v3UScale(){ // 立牌固定螢幕大小：sizeAttenuation:false 時，scale＝像素×2tan(視角/2)÷畫布高
   if(!V3.cam||!V3.cv)return 0;const h=Math.max(1,V3.cv.clientHeight);return 2*Math.tan(V3.cam.fov*Math.PI/360)/h;
@@ -63,13 +72,13 @@ const v3UKey=(u,i)=>u.ghost?'g'+u.id:u.id!=null?u.id:'n'+i; // 殘影（GHOSTS�
 function v3Sync(){try{v3SyncUnits();v3Wake();}catch(e){v3Fail(e);}} // render() 每次呼叫；出錯時切回 2D，不讓錯誤中斷 2D 的重畫
 function v3SyncUnits(){ // 只更新動態層（棋子、選取光圈），不重建地形
   if(!V3.ready||!S||!S.units)return;
-  const vis=visUnits().concat(typeof ghostFleetUnits==='function'?ghostFleetUnits():[]),seen=new Set(),ks=v3UScale(),cw=V3U_CROP[2]*V3U.px*ks,ch=V3U_CROP[3]*V3U.px*ks,cy=(V3U_CROP[3]+V3U_CROP[1]-19)/V3U_CROP[3];let selPos=null;
+  const vis=visUnits().concat(typeof ghostFleetUnits==='function'?ghostFleetUnits():[]),seen=new Set(),ks=(v3UCalc(),v3UScale()),cw=V3U_CROP[2]*V3U.m*ks,ch=V3U_CROP[3]*V3U.m*ks,cy=(V3U_CROP[3]+V3U_CROP[1]-19)/V3U_CROP[3];let selPos=null;
   vis.forEach((u,i)=>{
     const id=v3UKey(u,i);seen.add(id);
     const sel=S.sel===u||!!(u.boundTo&&S.sel&&S.sel.id===u.boundTo),sp=stackPos(u),w=v3W(u.c,u.r),x=w[0]+sp[0]*V3K,z=w[1]+sp[1]*V3K;
     let g=V3U.map.get(id);if(!g){g=v3UBuild(u);V3.scene.add(g);V3U.map.set(id,g);}
     if(g.userData.side!==u.side){g.userData.base.material=v3UBase(u.side);g.userData.side=u.side;}
-    const f=v3UFaceSvg(u),s=g.userData.sp;if(f&&g.userData.face!==f.s){s.material.map=v3UTex(f);s.material.needsUpdate=true;g.userData.face=f.s;}
+    const f=v3UFaceSvg(u),s=g.userData.sp,fk=f&&f.s+(V3U.zlo?'|z':'');if(f&&g.userData.face!==fk){s.material.map=v3UTex(f,V3U.zlo);s.material.needsUpdate=true;g.userData.face=fk;}
     s.scale.set(cw,ch,1);s.material.opacity=u.ghostFleet?.5:1;s.center.set(.5,cy+(sel?.08:0)); // 底緣對齊底座；選取中稍微抬高
     const y=atSea(u)?0:v3Height(x,z);g.position.set(x,y,z);g.userData.k=K(u.c,u.r);g.userData.u=u;
     if(sel&&!selPos)selPos=[x,y+.15,z];
