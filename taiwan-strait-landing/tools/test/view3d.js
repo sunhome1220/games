@@ -137,7 +137,7 @@ const OUT=process.env.SHOTS||'/tmp';
     const r=await p.evaluate(()=>new Promise(res=>{const af=airfields()[0],port=PORTS.find(k=>TER[k]&&TER[k].isl==='TW'),sv={owner:S.owner[af.k],pd:S.portDown[port],ctrl:S.ctrl,mode:S.mode,sel:S.sel};
       S.ctrl={atk:'human',def:'human'};S.owner[af.k]='atk';S.portDown[port]=1;S.mode=null;S.sel=null;render();
       setTimeout(()=>{const g=document.getElementById('gD'),q=s=>g.querySelectorAll(s).length,a={nodes:q(V3O_SEL),spr:V3O.items.length,vis:V3O.items.filter(i=>i.sp.visible).length,dead:[...V3O.tex.values()].filter(e=>e.dead).length,
-          mport:q('.mport'),btag:q('.btag'),af3:q('.fxt.af3'),pdown:q('.fxt.dead'),btagSpr:V3O.items.filter(i=>i.d.pick&&i.d.pick.base).length,facSpr:V3O.items.filter(i=>i.d.pick&&i.d.pick.fac).length,afk:af.k};
+          mport:q('.mport'),btag:q('.btag'),af3:q('.fxt.af3'),pdown:q('.fxt.dead'),btagSpr:V3O.items.filter(i=>i.d.pick&&i.d.pick.base).length,facSpr:V3O.items.filter(i=>i.d.pick&&i.d.pick.fac).length,afk:af.k,site:V3S.items.length,siteVis:V3S.items.filter(m=>m.visible).length,siteWant:Object.values(TER).filter(h=>v3SKind(h)&&tileDetail0(h,0,0)).length,siteAir:Object.values(TER).filter(h=>h.t==='air').length,lines:V3O.lines.length,btl:q('.btl')};
         // 點基地標籤：把滑鼠放在看板中心，走 3D 的點擊流程
         const it=V3O.items.find(i=>i.d.pick&&i.d.pick.base===af.k);let hit=null,fh=null;
         if(it){window.__v3.focus(K(...[it.d.hex.c,it.d.hex.r]),120);V3.view.pitch=1.1;v3PlaceCam();const sp=it.sp,ks=v3UScale(),sc=v3ScreenOf(sp.position.x,sp.position.y,sp.position.z),w=sp.scale.x/ks,h=sp.scale.y/ks;
@@ -153,6 +153,8 @@ const OUT=process.env.SHOTS||'/tmp';
         setTimeout(()=>{a.after=V3O.items.length;a.nodesAfter=document.getElementById('gD').querySelectorAll(V3O_SEL).length;a.pdAfter=document.getElementById('gD').querySelectorAll('.fxt.dead').length;res(a);},600);},700);}));
     ok(r.nodes>0&&r.spr===r.nodes&&r.vis===r.nodes&&r.dead===0,'2D 小圖示轉成 3D 看板（含 2-3）：節點 '+r.nodes+'、看板 '+r.spr+'、已載入 '+r.vis+'、失敗 '+r.dead);
     ok(r.mport>=5&&r.btag>=3&&r.af3>=1&&r.pdown>=1,'次要港口 '+r.mport+'、基地標籤 '+r.btag+'、機場損毀 '+r.af3+'、港口損毀 '+r.pdown);
+    ok(r.site>0&&r.site===r.siteWant&&r.siteVis===r.site&&r.siteAir>0,'機場跑道、港口碼頭、城市房屋貼在地面：'+r.siteVis+'／'+r.siteWant+' 處（機場 '+r.siteAir+' 座）');
+    ok(r.btl>0&&r.lines===r.btl,'基地標籤連到機場的細線：2D '+r.btl+' 條、3D '+r.lines+' 條');
     ok(r.btagSpr===r.btag&&r.hit===r.afk,'基地標籤可點：點 3D 看板中心 → 選到該機場（'+r.hit+'／'+r.afk+'）');
     ok(r.facSpr>0&&r.fh===r.facWant,'設施圖示可點：點看板中心得到設施（'+r.fh+'／'+r.facWant+'）');
     ok(!r.hu||r.heli,'直升機範圍圈：3D 射程圈清單有它（'+(r.hu?r.heli:'沒有直升機，略過')+'）');

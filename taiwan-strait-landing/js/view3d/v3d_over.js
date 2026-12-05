@@ -4,7 +4,7 @@
    做法：不重寫條件與畫法——讀 2D 這次重畫留在 #gD 的節點（顯示條件、圖樣、文字與 2D 完全一樣），把節點的 SVG 連同「算出來的樣式」轉成貼圖，
    貼在對應位置做成固定螢幕大小的看板（Sprite）。節點內容沒變就不重做（貼圖依節點內容快取）。
    颱風的暴風圈、路徑、預測線是地面上的圓環與折線，由 v3d_marks.js 的 v3RRSync 畫（這裡的 v3OExtra 提供清單，條件照 wxMapSVG）。 */
-const V3O={tex:new Map(),items:[],sig:'',meas:null,K:1.1};
+const V3O={tex:new Map(),items:[],lines:[],sig:'',meas:null,K:1.1};
 const V3O_SEL='.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab,.mport,.btag,.fxt,.ltg';
 const V3O_PROPS=['fill','fill-opacity','stroke','stroke-opacity','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','font-size','font-weight','font-family','paint-order','text-anchor'];
 function v3OExtra(){ // 颱風：中心、暴風圈（R）與 2 倍圈、走過的路徑、下一回合預測線（條件照 allies.js wxMapSVG）
@@ -52,13 +52,22 @@ function v3OTexFor(n,d){ // 節點 → {tex,bx,by,bw,bh,cbs}；同內容共用�
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   return e;
 }
+function v3OLinesFree(){for(const l of V3O.lines){V3.scene.remove(l);l.geometry.dispose();l.material.dispose();}V3O.lines=[];}
+function v3OLines(ns){ // 基地標籤連到機場的細線（2D：line.btl）：貼地的細線，顏色取自 2D 樣式
+  v3OLinesFree();const T=V3.T;
+  for(const n of ns){const a=TER[n.getAttribute('data-a')],t=TER[n.getAttribute('data-hk')];if(!a||!t)continue;
+    const P=h=>{const w=v3W(h.c,h.r);return [w[0],(h.t==='sea'?0:v3Height(w[0],w[1]))+.6,w[1]];},pa=P(a),pt=P(t);
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...pa,...pt],3));
+    const l=new T.LineSegments(g,new T.LineBasicMaterial({color:new T.Color(getComputedStyle(n).stroke||'#2b5a8f'),transparent:true,opacity:.8}));l.renderOrder=1;V3.scene.add(l);V3O.lines.push(l);}
+}
 function v3OFree(){
+  v3OLinesFree();
   for(const it of V3O.items){V3.scene.remove(it.sp);it.sp.material.dispose();}
   V3O.items=[];V3O.sig='';
 }
 function v3OSync(){
   if(!V3.ready||!S||!S.started){v3OFree();return;}
-  const g=document.getElementById('gD'),nodes=g?[...g.querySelectorAll(V3O_SEL)]:[],sig=nodes.map(n=>n.outerHTML).join('');
+  const g=document.getElementById('gD'),nodes=g?[...g.querySelectorAll(V3O_SEL)]:[],btl=g?[...g.querySelectorAll('.btl')]:[],sig=nodes.map(n=>n.outerHTML).join('')+'|'+btl.map(n=>n.outerHTML).join('');
   if(sig===V3O.sig)return;v3OFree();V3O.sig=sig;
   const T=V3.T;
   for(const n of nodes){
@@ -69,9 +78,10 @@ function v3OSync(){
     V3.scene.add(sp);const it={sp,e,d};V3O.items.push(it);
     e.ready(()=>{if(!V3O.items.includes(it))return;sp.material.map=e.tex;sp.material.opacity=1;sp.material.needsUpdate=true;sp.center.set((d.ax-e.bx)/e.bw,1-(d.ay-e.by)/e.bh);sp.visible=true;v3OFrame();v3Wake();});
   }
-  v3OFrame();v3Wake();
+  v3OLines(btl);v3OFrame();v3Wake();
 }
 function v3OFrame(){ // 固定螢幕大小：畫布大小改變時重算
+  {const zl0=V3U.zlo;for(const l of V3O.lines)l.visible=!zl0;} // 縮小時連線隱藏（2D：#map.zlo .btl）
   if(!V3O.items.length)return;const q=v3UScale()*V3U.m*(V3O.K*V3F.S/V3U.px),zl=V3U.zlo,mv=!!document.querySelector('#map.mvsel');
   for(const it of V3O.items)if(it.sp.visible){const s=q*(it.d.s||1),p=it.sp.position;it.sp.scale.set(it.e.bw*s,it.e.bh*s,1);it.sp.material.opacity=v3Occ(p.x,p.y+2,p.z)||(it.d.mv&&zl)?0:it.d.mv&&mv?.3:1; /* 縮小時基地標籤隱藏（2D：#map.zlo .btag） */} // 被地形擋住就不畫（透明度 0）
 }
