@@ -423,7 +423,9 @@ function runFx(o){
   const P=fxPos;
   if(o.t==='atk'){
     const a=P(o.from),b=P(o.to),n=o.sea?1:3;
-    for(let i=0;i<n;i++)setTimeout(()=>{if(o.sea){fxFlash(a,2,9,'#ffe08a',150);fxShot(a,b,{arc:42,dur:340,end:()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false)});}else fxFlight(a,b,'arty',()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false));},i*95*fxK());
+    const dd=Math.hypot(b[0]-a[0],b[1]-a[1]); // 近戰單位（步兵、裝甲等）是平射：直線曳光彈，不走拋物線；砲兵（artFire）才用拋物線
+    if(o.direct){for(let i=0;i<n;i++)setTimeout(()=>{fxFlash(a,2,8,'#ffe08a',140);fxShot(a,b,{arc:0,dur:o.sea?340:fxDur('arty',dd),color:'#fff3c4',trail:'#ffb347',w:1.6,r:1.8,end:()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false)});},i*95*fxK());}
+    else for(let i=0;i<n;i++)setTimeout(()=>{if(o.sea){fxFlash(a,2,9,'#ffe08a',150);fxShot(a,b,{arc:42,dur:340,end:()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false)});}else fxFlight(a,b,'arty',()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false));},i*95*fxK());
   }else if(o.t==='sub'){fxSub(o);
   }else if(o.t==='msl'){
     const a=P(o.from),b=P(o.to);fxFlight(a,b,'asm',()=>fxImpact(b,o.hit,true,true)); // 反艦飛彈
