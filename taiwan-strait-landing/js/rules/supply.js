@@ -138,6 +138,34 @@ function abnIsolation(){
     else log(uname(u)+' 在 '+hname(hexOf(u))+' 尚未與登陸部隊會合（下回合起補給中斷）');
   }
 }
+// 被包圍斷補（★推估，2026-12-05 指定）：把空降孤立推廣到所有島上地面部隊（雙方都適用）。
+// 被包圍＝從這支部隊出發，沿「己方部隊所在的格」連成一群，群體的每個外圍鄰格都被敵軍占著或落在敵方控制區（ZOC）內，找不到任何出口；
+// 攻方的出口另外包含海邊（海路補給與撤退不受地面 ZOC 影響），守方沒有。連成一群超過 40 格就視為沒被包圍（大兵團有縱深）。
+// 後果：被包圍的第 1 個本方階段只警告；連續第 2 個階段起彈藥與補給斷絕，每階段損失 1 步；打破包圍（有了出口）就歸零。空降部隊維持原本的孤立規則（abnIsolation）。
+function isEncircled(u){
+  const side=u.side,en=side==='atk'?'def':'atk',foe=k=>unitsAt(k).some(e=>e.side===en&&!isShip(e)&&e.hp>0),mine=k=>unitsAt(k).some(e=>e.side===side&&!isShip(e)&&!isFixT(e)&&e.hp>0);
+  const seen=new Set([K(u.c,u.r)]),q=[hexOf(u)];
+  while(q.length){
+    const h=q.shift();
+    for(const n of nbrs(h.c,h.r)){
+      if(!n||seen.has(n.k))continue;
+      if(n.t==='sea'){if(side==='atk')return false;continue;} // 攻方：海邊就是出口；守方：海上不算出口
+      if(foe(n.k))continue;
+      if(mine(n.k)){seen.add(n.k);q.push(n);if(seen.size>40)return false;continue;} // 友軍占著的格：繼續往外看
+      if(inZOC(side,n))continue; // 空格但在敵軍控制區內：出不去
+      return false; // 有出口
+    }
+  }
+  return true;
+}
+function encircleTurn(side){
+  for(const u of S.units.filter(x=>x.side===side&&x.hp>0&&!isShip(x)&&!isFixT(x)&&!isAirT(x)&&onTW(x))){
+    if(!isEncircled(u)){u.encl=0;continue;}
+    u.encl=(u.encl||0)+1;
+    if(u.encl>=2){log(uname(u)+' 在 '+hname(hexOf(u))+' 被包圍已 '+u.encl+' 個階段（四周都被敵軍占住或在敵軍控制區內）：彈藥與補給斷絕，損失 '+stpU(u,1));damage(u,1,'被包圍斷補');}
+    else log(uname(u)+' 在 '+hname(hexOf(u))+' 被敵軍包圍（四周都被敵軍占住或在敵軍控制區內；若下個階段還沒突圍，補給就斷絕）');
+  }
+}
 function supplyAttrition(){ // 補給容量不足：島上攻方部隊逐回合損耗；缺糧越久損耗越重，補給長期斷絕就崩潰（即使占領了台北也一樣）
   const sp=supply(),d=sp.used-sp.cap;
   if(S.turn<3||d<=0){S.stats.supDef=0;return;}
