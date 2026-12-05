@@ -179,6 +179,24 @@ add('被包圍斷補：四周被占或在敵軍控制區內，第 2 個階段起
     r.push([o.coast===false,'攻方在海邊：有海路出口，不算被包圍']);}
   r.push(...noErr(p,'被包圍斷補'));await p.close();return r;});
 
+add('共軍潛艦不進淺水區（緊鄰陸地的海格），大陸港口進出不受影響','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true,seed:5});const r=[];await L.startGame(p);
+  const o=await p.evaluate(()=>{
+    const ps=S.units.filter(u=>u.type==='psub'&&alive(u)),shNow=ps.filter(u=>psubShallow(hexOf(u))).length;
+    // 從每艘潛艦出發的可達海格：不含淺水區
+    let bad=0,tot=0;for(const u of ps){const rc=new Map();seaReach(u,rc);for(const k of rc.keys()){const h=TER[k];if(h.t==='sea'){tot++;if(psubShallow(h))bad++;}}}
+    // 台灣潛艦（海鯤）不受限：它的可達格含淺水區
+    const hk=S.units.find(u=>u.type==='hk'&&u.side==='def'),hkSh=hk?(()=>{const m=new Map();seaReach(hk,m);return [...m.keys()];})().filter(k=>psubShallow(TER[k])).length:-1;
+    // 每個大陸港口出發都走得到深水
+    let stuck=0;for(const h of Object.values(TER).filter(h=>h.isl==='CN'&&h.t==='port')){const u=mkUnit('atk','psub',h.k,{cls:'039',tp:4,hm:2});S.units.push(u);if(![...(()=>{const m=new Map();seaReach(u,m);return m.keys();})()].some(k=>TER[k].t==='sea'&&!psubShallow(TER[k])))stuck++;S.units.splice(S.units.indexOf(u),1);}
+    // 躲避移動（subEvade）不選淺水區
+    let ev=0;for(const u of ps.slice(0,3)){const h0=hexOf(u);S.units.push(mkUnit('def','dd',K(h0.c+1,h0.r)));subEvade(u);if(psubShallow(hexOf(u)))ev++;}
+    return {n:ps.length,shNow,bad,tot,hkSh,stuck,ev,nShallow:Object.values(TER).filter(h=>psubShallow(h)).length};});
+  r.push([o.n>=1&&o.shNow===0,'開局的共軍潛艦（'+o.n+' 艘）都在深水區']);
+  r.push([o.tot>0&&o.bad===0,'共軍潛艦的可達海格（'+o.tot+' 格）不含淺水區（'+o.nShallow+' 格淺水）']);
+  r.push([o.hkSh!==0,'台灣潛艦不受淺水限制（可達淺水格 '+o.hkSh+'）']);
+  r.push([o.stuck===0&&o.ev===0,'大陸港口出得去深水（卡住 '+o.stuck+' 個）；躲避移動不進淺水（'+o.ev+'）']);
+  r.push(...noErr(p,'共軍潛艦淺水'));await p.close();return r;});
+
 add('「攻擊」鈕：循環顯示反艦／對地火力的攻擊範圍，同類合併外框','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true});const r=[];await L.startGame(p);
   const st=()=>p.evaluate(()=>({n:document.querySelectorAll('#map .rr').length,masks:document.querySelectorAll('#map mask').length,leg:[...document.querySelectorAll('#rngLeg span')].map(x=>x.textContent).join('|'),on:document.getElementById('btnRngA').getAttribute('aria-pressed'),lab:document.querySelector('#btnRngA .bl').textContent,ls:localStorage.getItem('tsl-rnga')}));
   const n0=await st();await p.click('#btnRngA');await p.waitForTimeout(300);const a=await st();
