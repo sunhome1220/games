@@ -58,7 +58,7 @@ function bez(a,c,b,t){const u=1-t;return [u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+
 const FXS=()=>Math.max(.55,SC)*(typeof ZOOM!=='undefined'&&ZOOM>5?5/ZOOM:1); // 特效尺寸：跟著格子大小縮小，放大到 500% 以上時不再變大
 function fxFlash(p,r1,r2,col,ms,par){if(!par&&FX3())return v3FxFlash(p,r1,r2,col,ms);
   r1*=FXS();r2*=FXS();const e=el('circle',{cx:p[0],cy:p[1],r:r1,fill:col,opacity:.9},par);tween(ms,k=>{e.setAttribute('r',r1+(r2-r1)*k);e.setAttribute('opacity',.9*(1-k));},()=>e.remove());}
-function fxRing(p,r1,r2,col,ms,w,par){if(!par&&FX3())return v3FxRing(p,r1,r2,col,ms);
+function fxRing(p,r1,r2,col,ms,w,par){if(!par&&FX3())return v3FxRing(p,r1,r2,col,ms,w);
   r1*=FXS();r2*=FXS();w=(w||2)*FXS();const e=el('circle',{cx:p[0],cy:p[1],r:r1,fill:'none',stroke:col,'stroke-width':w||2},par);tween(ms,k=>{e.setAttribute('r',r1+(r2-r1)*k);e.setAttribute('opacity',1-k);},()=>e.remove());}
 function fxSparks(p,n,len,col,ms){if(FX3())return v3FxSparks(p,n,len,col,ms);
   len*=FXS();const ls=[];for(let i=0;i<n;i++)ls.push([el('line',{stroke:col,'stroke-width':2,'stroke-linecap':'round'}),Math.PI*2*i/n+NR()*.6]);
@@ -423,7 +423,9 @@ function runFx(o){
   const P=fxPos;
   if(o.t==='atk'){
     const a=P(o.from),b=P(o.to),n=o.sea?1:3;
-    for(let i=0;i<n;i++)setTimeout(()=>{if(o.sea){fxFlash(a,2,9,'#ffe08a',150);fxShot(a,b,{arc:42,dur:340,end:()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false)});}else fxFlight(a,b,'arty',()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false));},i*95*fxK());
+    const dd=Math.hypot(b[0]-a[0],b[1]-a[1]); // 近戰單位（步兵、裝甲等）是平射：直線曳光彈，不走拋物線；砲兵（artFire）才用拋物線
+    if(o.direct){for(let i=0;i<n;i++)setTimeout(()=>{fxFlash(a,2,8,'#ffe08a',140);fxShot(a,b,{arc:0,dur:o.sea?340:fxDur('arty',dd),color:'#fff3c4',trail:'#ffb347',w:1.6,r:1.8,end:()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false)});},i*95*fxK());}
+    else for(let i=0;i<n;i++)setTimeout(()=>{if(o.sea){fxFlash(a,2,9,'#ffe08a',150);fxShot(a,b,{arc:42,dur:340,end:()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false)});}else fxFlight(a,b,'arty',()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false));},i*95*fxK());
   }else if(o.t==='sub'){fxSub(o);
   }else if(o.t==='msl'){
     const a=P(o.from),b=P(o.to);fxFlight(a,b,'asm',()=>fxImpact(b,o.hit,true,true)); // 反艦飛彈

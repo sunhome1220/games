@@ -32,10 +32,10 @@ const OUT=process.env.SHOTS||'/tmp';
   await p.evaluate(()=>{const u=S.units.find(x=>x.side===S.phase&&!subHidden(x));if(u){S.sel=u;render();}});await p.waitForTimeout(300);
   ok(await p.evaluate(()=>V3U.ring&&V3U.ring.visible),'選取單位：3D 出現光圈');
   { // PR 1-3：標示、游標、拖曳不算點擊
-    for(let i=0;i<100&&(await L.modalClick(p))!==2;i++)await p.waitForTimeout(80); // 先處理掉彈窗（會蓋住地圖）
+    for(let i=0;i<300;i++){const m=await L.modalClick(p);if(m===2&&await p.evaluate(()=>humanTurn()&&!S.simAuto))break;await p.waitForTimeout(80);} // 先處理掉彈窗（會蓋住地圖），並等到輪到人類操作
     const r=await p.evaluate(()=>{const u=S.units.find(x=>humanTurn()&&x.side===S.phase&&!x.acted&&!subHidden(x)&&reach(x).size>0);if(!u)return null;S.sel=u;render();return {n:reach(u).size,hm:V3M.hex?V3M.hex.count:-1,tr:targetRings().length,rg:V3M.rings.filter(m=>m.visible).length};});
     ok(r&&r.hm===r.n&&r.rg===r.tr,'可移動範圍 '+(r&&r.hm)+' 格＝reach '+(r&&r.n)+'；目標圈 '+(r&&r.rg)+'＝targetRings '+(r&&r.tr));
-    const q=await p.evaluate(()=>{S.sel=null;render();const u=visUnits().find(x=>x.side===S.phase&&!subHidden(x)&&stackVis(K(x.c,x.r)).length===1);window.__v3.focus(K(u.c,u.r),150);V3.view.pitch=1.35;v3PlaceCam();v3Sync();const pt=window.__v3.projectUnit(u.id);const el=document.elementFromPoint(pt[0],pt[1]);return {id:u.id,pt,top:el===document.getElementById('map3d'),cover:el?(el.id||el.className||el.tagName):'無',h:window.__v3.height(...v3W(u.c,u.r))};});
+    const q=await p.evaluate(()=>{S.sel=null;render();const u=visUnits().find(x=>x.side===S.phase&&!subHidden(x)&&stackVis(K(x.c,x.r)).length===1);window.__v3.focus(K(u.c,u.r),150);V3.view.pitch=1.35;v3PlaceCam();v3Sync();const pt=window.__v3.projectUnit(u.id);const el=document.elementFromPoint(pt[0],pt[1]);return {id:u.id,pt,top:el===document.getElementById('map3d'),cover:el?(el.id||el.className||el.tagName)+'<'+(el.parentElement?(el.parentElement.id||el.parentElement.className||el.parentElement.tagName):'')+'>「'+(el.textContent||'').slice(0,20)+'」':'無',h:window.__v3.height(...v3W(u.c,u.r))};});
     ok(q.top,'立牌位置在 3D 畫布上（沒有被其他畫面蓋住）'+(q.top?'':' 位置 '+JSON.stringify(q.pt.map(Math.round))+'，蓋住的是 '+q.cover+'，高度 '+q.h));
     await p.mouse.move(q.pt[0]+40,q.pt[1]+40);await p.waitForTimeout(150);await p.mouse.move(q.pt[0],q.pt[1]);await p.waitForTimeout(200);
     ok(await p.evaluate(id=>S.hoverId===id,q.id),'游標移到立牌：資訊卡顯示該單位（hoverId '+q.id+'）');
@@ -88,6 +88,23 @@ const OUT=process.env.SHOTS||'/tmp';
     await p.waitForTimeout(3000);
     const left=await p.evaluate(()=>({n:V3F.n,grp:V3F.grp?V3F.grp.children.length:-1}));
     ok(left.n===0&&left.grp===0,'飛機特效播完全部清掉（剩 '+left.n+' 個物件、群組 '+left.grp+'）');
+    await p.evaluate(()=>{FXOFF=true;});}
+  { // 階段 3（PR 3-3）：海馬士、火箭、潛艦、基地打擊（飛彈飛向大陸／盟國基地）在 3D 畫出，位置有效、播完全部清掉
+    await p.evaluate(()=>{FXOFF=false;});
+    const res={};
+    for(const nm of ['hmr','atc','sub','torp','cm','bm']){
+      res[nm]=await p.evaluate(nm=>new Promise(r=>{const tc=TER[SPOT.tcport],sea=Object.values(TER).filter(h=>h.t==='sea'&&hd(h,tc)>=7&&hd(h,tc)<=10)[0],cb=Object.keys(CNB)[0],bb=Object.keys(BASES)[0];
+        const O={hmr:{t:'hmr',from:[tc.c,tc.r],to:[sea.c,sea.r],hit:true,atc:false},atc:{t:'hmr',from:[tc.c,tc.r],to:[sea.c,sea.r],hit:true,atc:true},
+          sub:{t:'sub',from:[sea.c,sea.r],to:[tc.c,tc.r],hit:true,w:'hm'},torp:{t:'sub',from:[sea.c,sea.r],to:[tc.c,tc.r],hit:true,w:'tp'},
+          cm:{t:'tfa',a:'tw',b:cb,hit:true},bm:{t:'tfa',a:cb,b:bb,hit:true}};
+        const o=O[nm];let peak=0,bad=0,err=null;const iv=setInterval(()=>{peak=Math.max(peak,V3F.n);V3F.grp&&V3F.grp.children.forEach(c=>{if(!isFinite(c.position.x+c.position.y+c.position.z))bad++;});},40);
+        try{playFx([o]);}catch(e){err=String(e);}
+        setTimeout(()=>{clearInterval(iv);r({peak,bad,err});},nm==='cm'||nm==='torp'?5200:3800);}),nm);}
+    for(const [nm,t] of [['hmr','海馬士火箭彈'],['atc','陸軍戰術飛彈'],['sub','潛射魚叉'],['torp','魚雷'],['cm','巡弋飛彈打大陸基地'],['bm','彈道飛彈打盟國基地']])
+      ok(res[nm].peak>0&&res[nm].bad===0&&!res[nm].err,t+'：3D 畫出特效（'+res[nm].peak+' 個物件，座標有效）');
+    await p.waitForTimeout(2500);
+    const left2=await p.evaluate(()=>({n:V3F.n,grp:V3F.grp?V3F.grp.children.length:-1}));
+    ok(left2.n===0&&left2.grp===0,'海馬士、潛艦、基地打擊特效播完全部清掉（剩 '+left2.n+' 個物件、群組 '+left2.grp+'）');
     await p.evaluate(()=>{FXOFF=true;});}
   { // PR 1-4：沒有東西在動就不重畫
     await p.waitForTimeout(1500);const f0=await p.evaluate(()=>window.__v3.frames);await p.waitForTimeout(800);
