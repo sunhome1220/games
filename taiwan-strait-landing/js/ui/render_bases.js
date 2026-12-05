@@ -76,7 +76,7 @@ function mapOverlaySVG(){let o='';
   return o;}
 // 射程圈、棋子、潛艦上次發現點
 const visUnits=()=>S.units.filter(u=>!subHidden(u)&&!(u.ship&&atSea(u))&&!u.dropHide).concat([...GHOSTS.values()]); // 地圖上看得到的棋子（2D 與 3D 共用：隱蔽的潛艦、船上的旅、空投中的單位不畫）
-function mapUnitsSVG(){let o='',smk='';RNG_LEG=[];
+function mapUnitsSVG(){let o='',smk='';RNG_LEG=[];RR3=[];
   {const iu=S.sel&&alive(S.sel)?S.sel:(S.hoverId?S.units.find(x=>x.id===S.hoverId):null); // 射程圈：一鍵全開時畫雙方所有航艦艦隊；點選（或游標停在）艦艇時畫該艦
    if(S.started&&RNG_ALL)S.units.filter(x=>(x.type==='cv'||x.type==='csg'||x.type==='ddh'||x.type==='sam')&&alive(x)&&x!==iu).forEach(x=>{o+=rangeRingsSVG(x,true);});
    if(S.started&&RNG_ATK)o+=atkRingsSVG(iu,RNG_ATK);

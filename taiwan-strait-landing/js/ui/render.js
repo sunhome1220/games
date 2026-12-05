@@ -34,7 +34,7 @@ function rangePts(c,r,n){
   return D.map(([dx,dz])=>{const x=x0+dx*n,z=z0+dz*n,cc=x+(z-(z&1))/2,[px,py]=center(cc,z),f=(n+.5)/n;return (cx+(px-cx)*f).toFixed(1)+','+(cy+(py-cy)*f).toFixed(1);}).join(' ');
 }
 // 射程圈圖例：大圈的文字常在畫面外，另在地圖看得到的左上角列出每個圈的線型與說明
-let RNG_LEG=[];
+let RNG_LEG=[],RR3=[]; // RR3：這次重畫畫出的射程圈清單（3D 地圖直接讀這份，條件與 2D 完全相同；見 v3d_marks.js 的 v3RRSync）
 function rngLegSync(){
   let d=$('#rngLeg');if(!d){d=document.createElement('div');d.id='rngLeg';d.setAttribute('aria-live','polite');document.body.appendChild(d);}
   const sw=e=>'<svg width="30" height="12" aria-hidden="true">'+(e.cls==='ad'?'<rect class="rr ad '+e.sd+'" x="2" y="2" width="26" height="8" rx="3"/>':'<line class="rr '+e.cls+' '+e.sd+'" x1="1" y1="6" x2="29" y2="6"/>')+'</svg>';
@@ -43,6 +43,7 @@ function rngLegSync(){
 }
 // 畫一個射程圈（n＝格數）並記進圖例
 function rrRing(o,lbl,c,r,n,cls,sd,txt,lite){if(n<=0)return;
+  RR3.push({circles:[[c,r]],R:n+.5,cls,sd,txt}); // R：半徑（格數）
   const [cx,cy]=center(c,r);o.push('<circle class="rr '+cls+' '+sd+'" cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+((n+.5)*HPX).toFixed(1)+'"/>');
   if(!txt)return;if(!lite)RNG_LEG.push({cls,sd,txt});
   const [x,y]=rangeTop(c,r,n);lbl.push('<text class="rrl '+sd+'" x="'+x.toFixed(1)+'" y="'+(y-4).toFixed(1)+'" text-anchor="middle">'+txt+'</text>');
@@ -136,7 +137,7 @@ function atkRingsSVG(skip,mode){
   let o='',m='';const vb='x="'+(-MX0)+'" y="'+(-MY0)+'" width="'+EVBW.toFixed(0)+'" height="'+EVBH.toFixed(0)+'"';
   for(const g of G.values()){
     const r=((g.R+.5)*HPX).toFixed(1),cs=g.cs.map(u=>center(u.c,u.r)),id='rm'+(gi++);
-    RNG_LEG.push({cls:'r',sd:g.sd,txt:g.txt});
+    RNG_LEG.push({cls:'r',sd:g.sd,txt:g.txt});RR3.push({circles:g.cs.map(u=>[u.c,u.r]),R:g.R+.5,cls:'r',sd:g.sd,txt:g.txt,u2:g.cs.length>1});
     const [lx,ly]=rangeTop(g.cs[0].c,g.cs[0].r,g.R),lab='<text class="rrl '+g.sd+'" x="'+lx.toFixed(1)+'" y="'+(ly-4).toFixed(1)+'" text-anchor="middle">'+g.txt+'</text>';
     if(cs.length===1){o+='<circle class="rr r '+g.sd+'" cx="'+cs[0][0].toFixed(1)+'" cy="'+cs[0][1].toFixed(1)+'" r="'+r+'"/>'+lab;continue;}
     // 外框取聯集：描邊畫兩倍粗，再用「所有圈的內部」遮掉——每個圈只剩外側的一半線，被別的圈蓋住的部分不畫

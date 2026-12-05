@@ -106,6 +106,19 @@ const OUT=process.env.SHOTS||'/tmp';
     const left2=await p.evaluate(()=>({n:V3F.n,grp:V3F.grp?V3F.grp.children.length:-1}));
     ok(left2.n===0&&left2.grp===0,'海馬士、潛艦、基地打擊特效播完全部清掉（剩 '+left2.n+' 個物件、群組 '+left2.grp+'）');
     await p.evaluate(()=>{FXOFF=true;});}
+  { // 階段 2（PR 2-1）：佔領區、灘頭堡、射程圈（和 2D 同一份條件與清單）
+    const r=await p.evaluate(()=>{const t0=TER[SPOT.tcport],hs=terList('tw',h=>h.isl==='TW').filter(h=>h.t!=='sea'&&hd(h,t0)<=3).slice(0,5);
+      const o0={...S.owner},bh0=S.bh,tn=S.turn,fresh=hs.filter(h=>S.owner[h.k]!=='atk').length;render();const base=V3R.own?V3R.own.count:0;hs.forEach(h=>{S.owner[h.k]='atk';});S.bh={...(S.bh||{}),[hs[0].k]:0};S.turn=Math.max(tn,3);
+      RNG_ATK=1;RNG_ALL=true;render();
+      const a={own:V3R.own?V3R.own.count:-1,want:base+fresh,fresh,bh:V3R.bh.filter(m=>m.visible).length,rr:RR3.length,items:V3R.items.length,
+        bad:V3R.items.filter(it=>!it.segs.every(isFinite)).length,lab:V3R.items.filter(it=>it.lab).length,labWant:RR3.filter(x=>x.txt).length};
+      RNG_ATK=0;RNG_ALL=false;render();a.off=V3R.items.length;a.rrOff=RR3.length;
+      hs.forEach(h=>{S.owner[h.k]=o0[h.k];});S.bh=bh0;S.turn=tn;render();a.ownOff=V3R.own.count;a.base=base;return a;});
+    ok(r.own===r.want&&r.ownOff===r.base,'佔領區：3D 畫出攻方佔領的 '+r.own+' 格（新增 '+r.fresh+' 格，2D 同一份條件），還原後回到 '+r.base+' 格');
+    ok(r.bh>=1,'灘頭堡外框：3D 畫出（'+r.bh+' 格）');
+    ok(r.rr>0&&r.items===r.rr&&r.bad===0,'射程圈：3D 畫出 2D 這次畫的全部 '+r.rr+' 個圈（座標有效）');
+    ok(r.lab===r.labWant,'射程圈文字標籤：'+r.lab+'／'+r.labWant);
+    ok(r.off===0&&r.rrOff===0,'關掉「射程」「攻擊」後，3D 射程圈全部清掉');}
   { // PR 1-4：沒有東西在動就不重畫
     await p.waitForTimeout(1500);const f0=await p.evaluate(()=>window.__v3.frames);await p.waitForTimeout(800);
     const a=await p.evaluate(()=>({f:window.__v3.frames,loop:window.__v3.loop}));ok(a.f===f0&&!a.loop,'靜止時停止重畫（0.8 秒內重畫 '+(a.f-f0)+' 次，繪製迴圈 '+(a.loop?'仍在跑':'已停')+'）');
