@@ -79,7 +79,7 @@ function samIntercept(n,h){
   for(let i=0;i<n;i++){
     const pick=k=>ps.find(u=>(u.mag[k]||0)>=2&&samChLeft(u)>0);const u=pick('p3')||pick('tk')||pick('p2');if(!u)break;
     const k=(u.mag.p3||0)>=2?'p3':(u.mag.tk||0)>=2?'tk':'p2';u.mag[k]-=2;u.chU=(u.chU||0)+1;u.emitT=S.turn;I+=2;
-    kill+=1-Math.pow(1-MSL.pk[k]*((k==='p3'||k==='p2')&&!facUp('leshan')?(intelOK()?WARN.sat.pk:.8):1),2);}
+    kill+=1-Math.pow(1-MSL.pk[k]*((k==='p3'||k==='p2')?leshanPk():1),2);}
   samAgg();return {surv:Math.max(0,n-kill),I};
 }
 // 棋子被打掉 n 步：★該營約按比例損失連與攔截彈

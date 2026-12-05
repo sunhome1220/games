@@ -166,6 +166,17 @@ add('特效縮放：縮小時飛機與飄字跟棋子同比例變小，字小到
   r.push([o.z1.px>=0&&(o.z1.px>=5?o.t.n3===o.t.n2+1:o.t.n3===o.t.n2),'100% 時字約 '+o.z1.px.toFixed(1)+'px：'+(o.z1.px>=5?'仍顯示':'小於 5px 不畫')]);
   r.push(...noErr(p,'特效縮放'));await p.close();return r;});
 
+add('雷達站耐久：第 1 次命中受損（效果減半）、第 2 次才失效；受損會搶修','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true});const r=[];await L.startGame(p);
+  const o=await p.evaluate(()=>{const out={};S.fxScen='full';hitP=()=>true;S.facHit={};S.facDown={};S.facT={};S.fire=10;S.fpk={g:10,s:0,r:0};
+    out.k0=leshanPk();strikeFac('leshan');out.dmg=facDmg('leshan');out.up1=facUp('leshan');out.k1=leshanPk();out.dy1=dongyinK();
+    strikeFac('leshan');out.up2=facUp('leshan');out.k2=leshanPk();
+    strikeFac('dongyin');out.dmgD=facDmg('dongyin');out.dyD=dongyinK();
+    S.turn+=2;facRepair();out.fixed=!facDmg('dongyin')&&dongyinK()===1;out.stillDown=!facUp('leshan');return out;});
+  r.push([o.k0===1&&o.dmg&&o.up1&&o.k1>o.k2&&o.k1<1&&o.dy1===1,'第 1 次命中：受損但仍運作，倍率 '+o.k1+'（失效 '+o.k2+'）']);
+  r.push([!o.up2&&o.k2<.95,'第 2 次命中：失效，倍率 '+o.k2]);
+  r.push([o.dmgD&&o.dyD===.95&&o.fixed&&o.stillDown,'東引受損 ×'+o.dyD+'；2 回合後搶修恢復；失效的樂山不修']);
+  r.push(...noErr(p,'雷達站耐久'));await p.close();return r;});
+
 add('被包圍斷補：四周被占或在敵軍控制區內，第 2 個階段起每階段 −1 步；有出口／攻方在海邊不算','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true});const r=[];await L.startGame(p);
   const o=await p.evaluate(()=>{
     const h=Object.values(TER).find(h=>h.isl==='TW'&&h.t!=='sea'&&!h.coastal&&nbrs(h.c,h.r).length===6&&nbrs(h.c,h.r).every(n=>n.t!=='sea')&&!unitsAt(h.k).length&&nbrs(h.c,h.r).every(n=>!unitsAt(n.k).length&&nbrs(n.c,n.r).every(m=>!unitsAt(m.k).length)));

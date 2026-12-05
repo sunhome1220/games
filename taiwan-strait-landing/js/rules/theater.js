@@ -322,10 +322,18 @@ const rocAirEff=()=>S.pools.rocAir*afShare()*(1-caveF());
 // 樂山：鋪路爪長程預警雷達（新竹樂山，海拔約 2,600 公尺，2013 年啟用）；報導：對彈道飛彈約 6 分鐘預警，2024 年仍未與天弓整合
 //  被摧毀：愛國者攔截率 ×0.8（★推估：失去預警與目標指示；天弓本來就沒整合，不受影響）
 // 東引：空軍長程預警雷達，把防空預警往北延伸約 100 公里；被摧毀：守方空中有效戰力 ×0.9（★推估：失去北面早期預警）
-// 打擊：固定目標不需定位；彈道飛彈先過守方攔截，命中依武器數量（每枚 40%；★雷達陣面是軟目標）；命中即失效，不會修復
+// 打擊：固定目標不需定位；彈道飛彈先過守方攔截，命中依武器數量（每枚 40%；★雷達陣面是軟目標）；雷達有 2 點耐久：第 1 次命中＝受損（效果減半），第 2 次命中＝失效（不修復）；受損每 2 回合 50% 搶修回復（★推估）
 const FAC={leshan:{n:'樂山雷達',ll:[121.12,24.55],d:'鋪路爪長程預警雷達，對彈道飛彈約 6 分鐘預警；美國建造、與美方共享資料。被摧毀後改由美國衛星預警轉傳（較慢）：愛國者攔截率 ×0.9，沒有美國情報時 ×0.8（推估；天弓尚未整合，不受影響）；美國介入評估 +1。'},
   dongyin:{n:'東引雷達',ll:[120.49,26.37],d:'空軍長程預警雷達，把防空預警往北延伸約 100 公里。被摧毀後守方空中有效戰力 ×0.9（推估）。'}};
 const facUp=id=>!(S.facDown&&S.facDown[id]);
+const facDmg=id=>facUp(id)&&!!(S.facHit&&S.facHit[id]>=1); // 受損（命中 1 次）：還在運作，但效果減半；再命中 1 次才失效
+const leshanPk=()=>{const i=intelOK(),w=!facUp('leshan')?(i?WARN.sat.pk:.8):facDmg('leshan')?(i?.95:.9):1;return w;}; // 愛國者攔截率倍率：失效 ×0.9（沒美國情報 ×0.8）；受損減半（×0.95／×0.9）
+const dongyinK=()=>!facUp('dongyin')?.9:facDmg('dongyin')?.95:1; // 守方空中戰力倍率
+function facRepair(){ // 攻方階段開始：受損（還沒失效）的雷達站，每 2 回合有 50% 機率搶修回復；失效的不修
+  if(!S.facHit)return;S.facT=S.facT||{};
+  for(const id in FAC){if(!facDmg(id)||S.turn-(S.facT[id]||0)<2)continue;S.facT[id]=S.turn;
+    if(hitP(.5,'facFix:'+id)){S.facHit[id]=0;log(FAC[id].n+'：守方搶修完成，恢復運作。');}else log(FAC[id].n+'：搶修中，尚未恢復。');}
+}
 // 美國情報：除了「不介入（台灣孤軍）」，美國至少提供衛星與偵察情報。飛彈預警來源：樂山雷達（約 6 分鐘）→ 樂山被毀時改由美國衛星預警轉傳（★約 4 分鐘，較慢）→ 都沒有就沒有預警
 const intelOK=()=>S.fxScen!=='none';
 const warnSrc=()=>facUp('leshan')?'leshan':intelOK()?'sat':null;
@@ -347,18 +355,18 @@ function strikeFac(id){
   if(!facUp(id))return false;const h=facHex(id),pk=fireTake(h,false);if(!pk)return false;S.stats.fire++;
   const r=pk.n?adIntercept(pk.n,h):{surv:0,I:0},m=pk.n?r.surv/pk.n:1,ok=hitP(lchKillP(pk)*m,'fac:'+id);
   fxq({t:'air',at:[h.c,h.r],hit:ok,tsea:false,org:orgPick('pla'),k:pk.hs?'hs':pk.k==='g'?'cm':'bm',ad:r.I>0?(ok?'pass':'int'):undefined});
-  if(ok){S.facDown=S.facDown||{};S.facDown[id]=S.turn;}
-  log('火力打擊 '+FAC[id].n+(pk.n?'（'+pk.n+' 枚，守方發射 '+r.I+' 枚攔截彈）':'')+(ok?'：命中，雷達失效。'+FAC[id].d.split('。')[1]+'。':'：未命中'));
+  let dead=false;if(ok){S.facHit=S.facHit||{};S.facT=S.facT||{};S.facHit[id]=(S.facHit[id]||0)+1;S.facT[id]=S.turn;if(S.facHit[id]>=2){dead=true;S.facDown=S.facDown||{};S.facDown[id]=S.turn;}}
+  log('火力打擊 '+FAC[id].n+(pk.n?'（'+pk.n+' 枚，守方發射 '+r.I+' 枚攔截彈）':'')+(ok?(dead?'：再度命中，雷達失效。'+FAC[id].d.split('。')[1]+'。':'：命中，雷達受損（效果減半；再命中 1 次就失效，守方每 2 回合有機會搶修）。'):'：未命中'));
   checkInstant();return true;
 }
 function facSVG(){
   if(!S.started)return '';const strikeOn=humanTurn()&&S.phase==='atk'&&S.mode==='strike';let o='';
-  for(const id in FAC){const h=facHex(id);if(!h)continue;const [x,y]=center(h.c,h.r),up=facUp(id),col=up?'var(--def,#2b5a8f)':'#888';
+  for(const id in FAC){const h=facHex(id);if(!h)continue;const [x,y]=center(h.c,h.r),up=facUp(id),dm=facDmg(id),col=!up?'#888':dm?'#d98a1a':'var(--def,#2b5a8f)';
     const fs=Math.max(.55,SC);
       o+='<g class="fac" data-fac="'+id+'" style="cursor:pointer" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+fs.toFixed(2)+') translate('+(-x).toFixed(1)+
           ' '+(-y).toFixed(1)+')"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="9" fill="var(--panel,#fff)" stroke="'+col+'" stroke-width="2"'+(strikeOn&&up?' class="ring strike"':'')+'/>'+
       '<path d="M'+(x-5).toFixed(1)+' '+(y+4).toFixed(1)+'A7 7 0 0 1 '+(x+4).toFixed(1)+' '+(y-5).toFixed(1)+'M'+(x-2).toFixed(1)+' '+(y+1).toFixed(1)+'L'+(x+3).toFixed(1)+' '+(y-3).toFixed(1)+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linecap="round"/>'+
-      (up?'':'<path d="M'+(x-7)+' '+(y-7)+'L'+(x+7)+' '+(y+7)+'" stroke="#c0392b" stroke-width="2.5"/>')+
+      (up?(dm?'<path d="M'+(x-7)+' '+(y-7)+'L'+x+' '+y+'" stroke="#d98a1a" stroke-width="2.5"/>':''):'<path d="M'+(x-7)+' '+(y-7)+'L'+(x+7)+' '+(y+7)+'" stroke="#c0392b" stroke-width="2.5"/>')+
       '<text x="'+x.toFixed(1)+'" y="'+(y+16).toFixed(1)+'" text-anchor="middle" font-size="6.5" font-weight="600" fill="'+col+'" stroke="var(--panel,#fff)" stroke-width="2" paint-order="stroke" pointer-events="none">'+FAC[id].n+'</text></g>';} // 字小一點、不擋棋子；失效只看紅色斜線
   return o;
 }
