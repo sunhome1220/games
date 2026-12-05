@@ -3,7 +3,7 @@
    單位清單用 visUnits()（和 2D 同一套可見性）。每個單位＝貼地的六角小底座＋一張正對鏡頭、固定螢幕大小的立牌；
    立牌的圖案直接用 2D 的 unitSVG() 產生（樣式照影片匯出 mapImage 的做法：頁面 CSS＋展開的 CSS 變數包進獨立 SVG，再轉成貼圖），
    所以 3D 棋子和 2D 完全一樣（底色、色帶、兵種符號、簡稱、戰力圓點、已行動變暗、冒煙）。位置＝v3W(c,r)＋stackPos 的疊放偏移（px→km）。 */
-const V3U={map:new Map(),tex:new Map(),mats:new Map(),geo:null,ring:null,css:null,ref:{},px:1.45,m:1.45,zlo:false,ppu:1.76}; // px＝貼圖密度（每個 SVG 單位幾個螢幕像素）；m＝目前棋子實際大小（跟著鏡頭距離縮小，和 2D 一樣）；zlo＝縮小到只留兵種符號
+const V3U={map:new Map(),tex:new Map(),mats:new Map(),geo:null,ring:null,css:null,ref:{},px:1.45,m:1.45,zlo:false,tf:1,ppu:1.76}; // px＝貼圖密度（每個 SVG 單位幾個螢幕像素）；m＝目前棋子實際大小（跟著鏡頭距離縮小，和 2D 一樣）；zlo＝縮小到只留兵種符號
 const V3U_CROP=[-18,-31,36,51],V3U_TEXMAX=240; // 立牌圖案的範圍（相對棋子中心，unitSVG 在縮放 1 時的座標）：含上方的載運標籤與冒煙
 function v3UCss(){ // 頁面樣式表（只讀一次）
   if(V3U.css!=null)return V3U.css;let css='';
@@ -29,7 +29,7 @@ function v3UFaceSvg(u){ // 2D 棋子的 SVG 片段（在參考格、縮放 1 畫
 function v3UTex(f,z){ // 依 SVG 字串快取貼圖；圖片解碼是非同步的，先回傳空白貼圖，畫好再更新
   const T=V3.T,vars=v3UVars(),key=f.s+'|'+vars+(z?'|z':'');let tx=V3U.tex.get(key);if(tx)return tx;
   const k=2,c=document.createElement('canvas');c.width=Math.round(V3U_CROP[2]*V3U.px*k);c.height=Math.round(V3U_CROP[3]*V3U.px*k);
-  tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.userData.ok=false;V3U.tex.set(key,tx);
+  tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.userData.ok=false;tx.userData.cbs=[];V3U.tex.set(key,tx);
   const vb=[f.x+V3U_CROP[0],f.y+V3U_CROP[1],V3U_CROP[2],V3U_CROP[3]].map(v=>v.toFixed(2)).join(' ');
   // 用 DOM 組裝再序列化（和 mapImage 相同）：屬性值（例如字型名稱的雙引號）會自動跳脫，直接拼字串會壞掉
   const el=document.createElementNS('http://www.w3.org/2000/svg','svg'),th=document.documentElement.getAttribute('data-theme');
@@ -37,14 +37,14 @@ function v3UTex(f,z){ // 依 SVG 字串快取貼圖；圖片解碼是非同步�
   el.innerHTML='<defs>'+(document.getElementById('mdefs')||{innerHTML:''}).innerHTML+'</defs>'+f.s;
   const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=v3UCss()+'\n.ush,.wk{display:none}';el.insertBefore(st,el.firstChild);
   const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el)],{type:'image/svg+xml;charset=utf-8'})),im=new Image();
-  im.onload=()=>{c.getContext('2d').drawImage(im,0,0,c.width,c.height);tx.needsUpdate=true;tx.userData.ok=true;URL.revokeObjectURL(url);v3Wake();};
+  im.onload=()=>{c.getContext('2d').drawImage(im,0,0,c.width,c.height);tx.needsUpdate=true;tx.userData.ok=true;tx.userData.cbs.splice(0).forEach(f=>f());URL.revokeObjectURL(url);v3Wake();};
   im.onerror=()=>{URL.revokeObjectURL(url);console.warn('3D 棋子圖案產生失敗');};
   im.src=url;return tx;
 }
 function v3UCalc(){ // 2D 的棋子縮放公式（usForZoom）搬到 3D：由鏡頭距離算出每個 SVG 單位約幾個螢幕像素，遠看時棋子縮成一格大、只留兵種符號
   if(!V3.cam||!V3.cv||!V3.view)return false;
-  const h=Math.max(1,V3.cv.clientHeight),ppu=h/(2*V3.view.dist*Math.tan(V3.cam.fov*Math.PI/360))*KM_HEX/HPX,us=Math.min(US_BIG,Math.max(PIECE_FIT,26/(30*ppu))),m=Math.min(V3U.px,ppu*us),zlo=30*m<34;V3U.ppu=ppu;
-  const ch=Math.abs(m-V3U.m)>=.004||zlo!==V3U.zlo,flip=zlo!==V3U.zlo;V3U.m=m;V3U.zlo=zlo;return ch?(flip?2:1):0;
+  const h=Math.max(1,V3.cv.clientHeight),ppu=h/(2*V3.view.dist*Math.tan(V3.cam.fov*Math.PI/360))*KM_HEX/HPX,us=Math.min(US_BIG,Math.max(PIECE_FIT,26/(30*ppu))),m=Math.min(V3U.px,ppu*us),tf=Math.max(0,Math.min(1,(m-.7)/.3)),zlo=tf<.5;V3U.ppu=ppu; // tf＝文字濃度：棋子縮到字小得看不清（m＜0.7）才完全消失，0.7～1.0 漸隱，不用固定門檻一下子切掉
+  const ch=Math.abs(m-V3U.m)>=.004||Math.abs(tf-V3U.tf)>=.01;V3U.m=m;V3U.tf=tf;V3U.zlo=zlo;return ch?1:0;
 }
 function v3Occ(x,y,z){ // 鏡頭到 (x,y,z) 的視線是否被地形擋住（沿視線取樣地表高度；視線整段都高於最高山就不用查）
   const c=V3.cam.position,top=V3T.base+3.95*V3.exag+.6;let t0=0;
@@ -56,11 +56,15 @@ function v3Occ(x,y,z){ // 鏡頭到 (x,y,z) 的視線是否被地形擋住（沿
   return false;
 }
 function v3UOcc(){ // 被地形擋住的棋子不畫、不能點（立牌本來不看深度，會穿過山顯示）
-  for(const g of V3U.map.values()){const o=v3Occ(g.position.x,g.position.y+4,g.position.z);g.userData.occ=o;g.userData.sp.visible=!o;}
+  for(const g of V3U.map.values()){const o=v3Occ(g.position.x,g.position.y+4,g.position.z);g.userData.occ=o;}
 }
-function v3UFrame(){ v3UOcc(); // 每個畫出的畫面：鏡頭拉遠拉近時更新立牌大小；跨過「只留符號」門檻時換圖案
-  const r=v3UCalc();if(!r)return;if(r===2){v3SyncUnits();return;}
-  const ks=v3UScale(),cw=V3U_CROP[2]*V3U.m*ks,ch=V3U_CROP[3]*V3U.m*ks;for(const g of V3U.map.values())g.userData.sp.scale.set(cw,ch,1);
+function v3UVis(g){ // 兩層立牌：下層「只留符號」常在，上層「完整（有文字）」依 tf 淡出；被地形擋住就都不畫
+  const d=g.userData,o=!!d.occ,tf=V3U.tf,gh=d.u&&d.u.ghostFleet?.5:1;
+  d.sp.visible=!o&&tf>.01;d.sp.material.opacity=gh*tf;d.sp2.visible=!o&&tf<.99;d.sp2.material.opacity=gh;
+}
+function v3UFrame(){ v3UOcc(); // 每個畫出的畫面：鏡頭拉遠拉近時更新立牌大小與文字濃淡
+  v3UCalc();const ks=v3UScale(),cw=V3U_CROP[2]*V3U.m*ks,ch=V3U_CROP[3]*V3U.m*ks;
+  for(const g of V3U.map.values()){g.userData.sp.scale.set(cw,ch,1);g.userData.sp2.scale.set(cw,ch,1);v3UVis(g);}
 }
 function v3UScale(){ // 立牌固定螢幕大小：sizeAttenuation:false 時，scale＝像素×2tan(視角/2)÷畫布高
   if(!V3.cam||!V3.cv)return 0;const h=Math.max(1,V3.cv.clientHeight);return 2*Math.tan(V3.cam.fov*Math.PI/360)/h;
@@ -73,8 +77,14 @@ function v3UBase(side){ // 底座材質（陣營色的深色，和 2D 棋子側�
 function v3UBuild(u){
   const T=V3.T,g=new T.Group();if(!V3U.geo)V3U.geo=new T.CylinderGeometry(2.3,2.6,.8,6);
   const base=new T.Mesh(V3U.geo,v3UBase(u.side));base.position.y=.4;g.add(base);g.userData.base=base;
-  const sp=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp.position.y=.8;sp.renderOrder=2;g.add(sp);g.userData.sp=sp;
+  const sp=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp.position.y=.8;sp.renderOrder=3;g.add(sp);g.userData.sp=sp;
+  const sp2=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp2.position.y=.8;sp2.renderOrder=2;g.add(sp2);g.userData.sp2=sp2;
   g.userData.id=u.id;return g;
+}
+function v3UMap(g,s,key,tx){ // 換貼圖：新貼圖還沒載入完成就先保留舊的（不閃空白），載入後再換
+  g.userData[key]=tx;
+  if(tx.userData.ok||!s.material.map){s.material.map=tx;s.material.needsUpdate=true;return;}
+  tx.userData.cbs.push(()=>{if(g.userData[key]===tx){s.material.map=tx;s.material.needsUpdate=true;v3Wake();}});
 }
 function v3USel(on,x,y,z){ // 選取光圈（貼地）
   const T=V3.T;if(!V3U.ring){V3U.ring=new T.Mesh(new T.RingGeometry(3.4,4.4,32),new T.MeshBasicMaterial({color:0xffd166,side:T.DoubleSide,transparent:true,opacity:.95}));V3U.ring.rotation.x=-Math.PI/2;V3.scene.add(V3U.ring);}
@@ -90,16 +100,16 @@ function v3SyncUnits(){ // 只更新動態層（棋子、選取光圈），不�
     const sel=S.sel===u||!!(u.boundTo&&S.sel&&S.sel.id===u.boundTo),sp=stackPos(u),w=v3W(u.c,u.r),x=w[0]+sp[0]*V3K,z=w[1]+sp[1]*V3K;
     let g=V3U.map.get(id);if(!g){g=v3UBuild(u);V3.scene.add(g);V3U.map.set(id,g);}
     if(g.userData.side!==u.side){g.userData.base.material=v3UBase(u.side);g.userData.side=u.side;}
-    const f=v3UFaceSvg(u),s=g.userData.sp,fk=f&&f.s+(V3U.zlo?'|z':'');if(f&&g.userData.face!==fk){s.material.map=v3UTex(f,V3U.zlo);s.material.needsUpdate=true;g.userData.face=fk;}
-    s.scale.set(cw,ch,1);s.material.opacity=u.ghostFleet?.5:1;s.center.set(.5,cy+(sel?.08:0)); // 底緣對齊底座；選取中稍微抬高
+    const f=v3UFaceSvg(u),s=g.userData.sp,s2=g.userData.sp2;if(f&&g.userData.face!==f.s){v3UMap(g,s,'t1',v3UTex(f,false));v3UMap(g,s2,'t2',v3UTex(f,true));g.userData.face=f.s;}
+    s.scale.set(cw,ch,1);s2.scale.set(cw,ch,1);g.userData.u=u;g.userData.occ=!!g.userData.occ;v3UVis(g);s.center.set(.5,cy+(sel?.08:0));s2.center.copy(s.center); // 底緣對齊底座；選取中稍微抬高
     const y=atSea(u)?0:v3Height(x,z);g.position.set(x,y,z);g.userData.k=K(u.c,u.r);g.userData.u=u;
     if(sel&&!selPos)selPos=[x,y+.15,z];
   });
-  for(const [id,g] of V3U.map)if(!seen.has(id)){V3.scene.remove(g);g.userData.sp.material.dispose();V3U.map.delete(id);}
+  for(const [id,g] of V3U.map)if(!seen.has(id)){V3.scene.remove(g);g.userData.sp.material.dispose();g.userData.sp2.material.dispose();V3U.map.delete(id);}
   v3USel(!!selPos,selPos?selPos[0]:0,selPos?selPos[1]:0,selPos?selPos[2]:0);
   if(typeof v3MarksSync==='function')v3MarksSync();
   if(V3U.tex.size>V3U_TEXMAX){ // 貼圖快取上限：戰力、已行動等變化會產生新圖案；超過上限就釋放目前沒有棋子在用的
-    const used=new Set([...V3U.map.values()].map(g=>g.userData.sp.material.map));
+    const used=new Set([...V3U.map.values()].flatMap(g=>[g.userData.sp.material.map,g.userData.sp2.material.map,g.userData.t1,g.userData.t2]));
     for(const [k,t] of V3U.tex)if(!used.has(t)){t.dispose();V3U.tex.delete(k);}}
 }
 function v3UnitList(){return [...V3U.map.entries()].map(([id,g])=>({id,x:g.position.x,y:g.position.y,z:g.position.z,k:g.userData.k,face:!!(g.userData.sp.material.map&&g.userData.sp.material.map.userData.ok)}));}
