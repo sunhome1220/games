@@ -28,7 +28,7 @@ function baseTagsSVG(){
     cand.sort((a,b)=>a[1]-b[1]||a[0].r-b[0].r||a[0].c-b[0].c);
     const t=cand.length?cand[0][0]:h;used.add(t.k);
     const [x0,y0]=cen(h.c,h.r),[x,y]=cen(t.c,t.r),fs=8.5*Math.max(.72,SC),nm=(h.name||'機場').replace(/(基地|機場)$/,''),w=(nm.length+1.6)*fs+8,hh=fs+7,own=S.owner[h.k]==='atk';
-    if(t!==h)o+='<line class="btl'+(own?' lost':'')+'" x1="'+x0.toFixed(1)+'" y1="'+y0.toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'"/>';
+    if(t!==h)o+='<line class="btl'+(own?' lost':'')+'" data-a="'+h.k+'" data-hk="'+t.k+'" x1="'+x0.toFixed(1)+'" y1="'+y0.toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'"/>';
     o+='<g class="btag'+(own?' lost':'')+'" data-base="'+h.k+'" data-hk="'+t.k+'" data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'">'+
       '<rect x="'+(x-w/2).toFixed(1)+'" y="'+(y-hh/2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="3"/><text x="'+x.toFixed(1)+'" y="'+(y+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="'+fs.toFixed(1)+'">✈'+nm+'</text></g>';
   }
