@@ -15,11 +15,15 @@ const PSUB={
 };
 const isSubT=u=>!!u&&(u.type==='hk'||u.type==='ssn'||u.type==='psub');
 const psubCls=u=>PSUB[u.cls]||PSUB['039'];
+// 淺水區（★推估，2026-12-05 指定：水深不到約 20 m 的近岸，敵方潛艦不會出現）：地圖沒有水深資料，用「海格緊鄰陸地（含港口格）」近似
+// （一格約 10 km，緊鄰陸地的海格中心離岸約 5 km；台灣西岸淺灘與大陸沿岸大致都在這範圍內）。共軍潛艦不進入、不停留；
+// 只有緊鄰大陸港口的航道例外（要回母港補彈）。台灣與盟軍潛艦不受限（海鯤等從港口出入）。
+const psubShallow=h=>!!h&&h.t==='sea'&&nbrs(h.c,h.r).some(m=>m.t!=='sea')&&!nbrs(h.c,h.r).some(m=>m.t==='port'&&m.isl==='CN');
 const psubInPort=u=>u.type==='psub'&&hexOf(u).t==='port'&&hexOf(u).isl==='CN';
 function psubSpawn(){
   const n=Math.min(PSUB.START.length,Math.floor(S.pools.plaSub||0));
   for(let i=0;i<n;i++){const [lo,la]=PSUB.START[i],[c,r]=llToRC(lo,la);let h=TER[K(c,r)];
-    if(!h||h.t!=='sea'||unitsAt(h.k).length)h=placeNear(K(c,r),x=>x.t==='sea'&&!unitsAt(x.k).length);if(!h)continue;
+    if(!h||h.t!=='sea'||psubShallow(h)||unitsAt(h.k).length)h=placeNear(K(c,r),x=>x.t==='sea'&&!psubShallow(x)&&!unitsAt(x.k).length);if(!h)continue;
     const cls=i%3===0?'093':'039',C=PSUB[cls],u=mkUnit('atk','psub',h.k,{cls,tp:C.tp,hm:C.hm});S.units.push(u);}
 }
 const psubTargetOk=e=>e.side==='def'&&alive(e)&&atSea(e)&&isShip(e)&&!isSubT(e)&&e.type!=='fob'&&hexOf(e).t!=='port'&&PSUB.P[e.fl?'fl':e.type]!=null;

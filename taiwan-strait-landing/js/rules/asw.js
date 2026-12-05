@@ -17,7 +17,7 @@ function subEvade(u){
   const foes=S.units.filter(e=>e.side!==u.side&&alive(e)&&atSea(e)&&isShip(e)&&!isSubT(e)&&e.type!=='fob'),mx=Math.round(kmH(SUBEVADE.maxKm)),mn=Math.max(1,Math.round(kmH(SUBEVADE.minKm)));
   const seen=new Set([from.k]);let ring=[from],best=null,bs=-1e9;
   for(let d=1;d<=mx;d++){const nx=[];for(const h of ring)for(const n of nbrs(h.c,h.r)){if(!n||seen.has(n.k))continue;seen.add(n.k);nx.push(n);
-      if(d<mn||n.t!=='sea'||unitsAt(n.k).length||(u.side==='atk'&&S.mines&&S.mines[n.k]))continue;
+      if(d<mn||n.t!=='sea'||unitsAt(n.k).length||(u.side==='atk'&&S.mines&&S.mines[n.k])||(u.type==='psub'&&psubShallow(n)))continue;
       const sc=Math.min(8,...foes.map(e=>hd(hexOf(e),n)))*2+d; // 離敵方水面艦艇越遠越好，其次離開火點越遠越好
       if(sc>bs){bs=sc;best=n;}}
     ring=nx;}
