@@ -25,9 +25,10 @@ function v3FxRingTex(lw){ // 圓環：線寬固定 2D 像素，半徑變大時�
   t=new V3.T.CanvasTexture(c);t.colorSpace=V3.T.SRGBColorSpace;V3F.tex[key]=t;return t;
 }
 const V3_RLW=[2,3,5,8,13,22,40];
-const v3FxPx=()=>v3UScale()*V3F.S; // 1 個 2D 像素 → sprite 縮放（固定螢幕大小）
+const v3FxK=()=>Math.max(.15,Math.min(1,V3U.m/V3U.px)); // 遠看時特效圖示、飄字與棋子同比例變小（V3U.m 是棋子目前每單位實際像素，近看＝V3U.px 時為 1）
+const v3FxPx=()=>v3UScale()*V3F.S*v3FxK(); // 1 個 2D 像素 → sprite 縮放（固定螢幕大小，遠看時隨棋子縮小）
 function v3FxW(p,alt){const x=p[0]*V3K,z=p[1]*V3K;return new V3.T.Vector3(x,v3Height(x,z)+.4+(alt||0),z);}
-function v3FxWpp(v){return V3.cam.position.distanceTo(v)*v3UScale()*V3F.S;} // 該位置 1 個螢幕像素（×S）等於幾個世界單位
+function v3FxWpp(v){return V3.cam.position.distanceTo(v)*v3UScale()*V3F.S*v3FxK();} // 該位置 1 個螢幕像素（×S）等於幾個世界單位
 function v3FxSprite(tex,col,op){
   const m=new V3.T.SpriteMaterial({map:tex,color:new V3.T.Color(col||'#fff'),transparent:true,opacity:op==null?1:op,depthTest:false,depthWrite:false,sizeAttenuation:false});
   const s=new V3.T.Sprite(m);s.renderOrder=3;v3FxGrp().add(s);V3F.n++;return s;
@@ -60,7 +61,8 @@ function v3FxTxtTex(s,cls){ // 浮動文字貼圖：同文字同顏色共用，�
 function v3FxTxtRel(t){const e=V3F.txt.get(t.userData.txt);if(e&&--e.n<=0){V3F.txt.delete(t.userData.txt);t.dispose();}}
 function v3FxText(p,str,cls,ms){
   const t=v3FxTxtTex(str,cls),s=v3FxSprite(t,'#fff',1),b=v3FxW(p,1);s.center.set(.5,0);s.position.copy(b);
-  v3FxTween(ms||950,k=>{const q=v3FxPx();s.scale.set(t.userData.w*q,t.userData.h*q,1);s.center.set(.5,-(18+18*k)/t.userData.h*1.0);s.material.opacity=k<.65?1:1-(k-.65)/.35;},()=>v3FxKill(s));
+  v3FxTween(ms||950,k=>{const q=v3FxPx(),vis=Math.max(0,Math.min(1,(13*V3F.S*v3FxK()-5)/4)); // 字小於約 5px 看不清就隱藏、5～9px 淡出（戰報照常記錄）；每幀重算，縮放中也跟著變
+    s.scale.set(t.userData.w*q,t.userData.h*q,1);s.center.set(.5,-(18+18*k)/t.userData.h*1.0);s.material.opacity=vis*(k<.65?1:1-(k-.65)/.35);s.visible=vis>0;},()=>v3FxKill(s));
 }
 /* 飛行物：a→b 的地面路徑＋高度（2D 弧度 arc → 高度 |arc|·V3K·ALT，拋物線）；途中不低於地形。
    畫法照 2D：飛彈用同樣的造型（FXSHAPE 的路徑、灰邊、尾焰與亮芯閃動、外圍光暈）貼成圖示朝飛行方向轉；尾跡是一條由尾焰色漸變成灰白、漸細漸淡的帶狀色帶；
@@ -166,7 +168,7 @@ function v3FxGlyph(type,kind,col,opt){
 function v3FxJetKill(J){if(!J.alive)return;J.alive=false;v3FxKill(J.sp);v3FxKill(J.sh);}
 function v3FxGlyphUpdate(G){
   if(G.dead||!v3FxOn())return;
-  const ca=Math.cos(G.ang),sa=Math.sin(G.ang),u=v3UScale();
+  const ca=Math.cos(G.ang),sa=Math.sin(G.ang),u=v3UScale()*v3FxK();
   for(const J of G.jets){
     if(!J.alive)continue;const s=G.heli?1:G.sc,wx=G.x+(J.dx*ca-J.dy*sa)*s,wz=G.z+(J.dx*sa+J.dy*ca)*s,alt=G.heli?V3A.HALT:V3A.ALT;
     const P=v3FxW([wx,wz],alt),g=v3FxW([wx,wz],0),h=G.ang+J.r*Math.PI/180,Q=P.clone();Q.x+=Math.cos(h)*2;Q.z+=Math.sin(h)*2;

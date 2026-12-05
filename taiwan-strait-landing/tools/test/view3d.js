@@ -239,6 +239,13 @@ const OUT=process.env.SHOTS||'/tmp';
         const ov=V3O.items.find(i=>!i.d.mv),bt=V3O.items.filter(i=>i.d.mv);res[n]={ow:ov?+ov.sp.scale.x.toFixed(5):0,btVis:bt.filter(i=>i.sp.material.opacity>0).length,bt:bt.length,m:+V3U.m.toFixed(2),zlo:V3U.zlo,w:gs[0]&&+gs[0].userData.sp.scale.x.toFixed(5),z:gs.every(g=>n==='far'?(!g.userData.sp.visible&&g.userData.sp2.visible):(g.userData.sp.visible&&!g.userData.sp2.visible)),tf:+V3U.tf.toFixed(2),n:gs.length};}
       V3.view.dist=d0;v3PlaceCam();await w(500);return res;});
     ok(o.far.zlo&&o.far.m<.7&&o.far.z&&!o.near.zlo&&o.near.m>1.3&&o.near.z&&o.far.w<o.near.w&&o.far.ow<o.near.ow&&o.far.btVis===0&&o.near.btVis===o.near.bt,'棋子隨鏡頭距離：遠看縮小且只留符號（m='+o.far.m+'）、近看正常大小有文字（m='+o.near.m+'）；標示隨之縮放、基地標籤遠看隱藏（'+o.far.btVis+'／'+o.near.btVis+'）');
+    const fx=await p.evaluate(async()=>{const d0=V3.view.dist,w=ms=>new Promise(r=>setTimeout(r,ms)),res={};
+      for(const [n,d] of [['far',700],['near',120]]){V3.view.dist=d;v3PlaceCam();await w(700);
+        const G=v3FxGlyph('air',['j16','j16','j16'],'#fff',{});G.setAttribute('transform','translate(300 300) rotate(0) scale(1)');v3FxGlyphUpdate(G);
+        const sp=G.jets[0].sp,tn=v3FxText?(()=>{const n0=v3FxGrp().children.length;v3FxText([300,300],'測試','atk',3000);const s=v3FxGrp().children[v3FxGrp().children.length-1];return s;})():null;await w(200);
+        res[n]={k:+v3FxK().toFixed(2),jet:+sp.scale.x.toFixed(5),txt:tn?+tn.scale.x.toFixed(5):0,tv:tn?tn.visible&&tn.material.opacity>0:0};G.remove();}
+      V3.view.dist=d0;v3PlaceCam();await w(400);return res;});
+    ok(fx.far.k<fx.near.k&&fx.near.k===1&&fx.far.jet<fx.near.jet*.7&&fx.far.txt<fx.near.txt*.7,'3D 特效跟著縮放：遠看飛機圖示與飄字變小（係數 '+fx.far.k+'／'+fx.near.k+'；飛機 '+fx.far.jet+'／'+fx.near.jet+'；字 '+fx.far.txt+'／'+fx.near.txt+'）');
     const oc=await p.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),c=TER[SPOT.tcport],st=()=>({hid:[...V3U.map.values()].filter(g=>g.userData.occ).length,bad:[...V3U.map.values()].filter(g=>g.userData.occ&&(g.userData.sp.visible||g.userData.sp2.visible)).length,
         pk:[...V3U.map.values()].filter(g=>g.userData.occ&&v3UnitAtScreen(...(()=>{const s=v3ScreenOf(g.position.x,g.position.y+.8+8,g.position.z);return s||[-9,-9];})())===g.userData.u).length});
       window.__v3.focus(K(c.c,c.r),200);V3.view.pitch=.14;V3.view.yaw=0;v3PlaceCam();await w(900);const lo=st();V3.view.pitch=1.3;v3PlaceCam();await w(900);const hi=st();return {lo,hi};});
