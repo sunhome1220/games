@@ -127,12 +127,12 @@ const OUT=process.env.SHOTS||'/tmp';
         const a={nodes,spr:V3O.items.length,vis:V3O.items.filter(i=>i.sp.visible).length,dead:[...V3O.tex.values()].filter(e=>e.dead).length,mine:q('.mine'),eye:q('.tyeye'),fac:q('.fac'),wx:q('.wxl'),
           extra:v3OExtra().length,rr:V3R.items.length,gh:ghostFleetUnits().length,ghIn:ghostFleetUnits().filter(u=>V3U.map.has(u.id)).length};
         S.ctrl=sv.ctrl;S.mines=sv.mines;S.weather.ty=sv.ty;S.nextW=sv.nx;render();
-        setTimeout(()=>{a.after=V3O.items.length;a.extraAfter=v3OExtra().length;a.dbg=JSON.stringify({mines:Object.keys(S.mines||{}).length,ty:!!S.weather.ty,ctrl:S.ctrl,cls:[...document.getElementById('gD').querySelectorAll('.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab')].map(n=>n.getAttribute('class')).join(',')});a.nodesAfter=document.getElementById('gD').querySelectorAll('.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab').length;res(a);},600);},2500);}));
+        setTimeout(()=>{a.after=V3O.items.length;a.extraAfter=v3OExtra().length;const gq=x=>document.getElementById('gD').querySelectorAll(x).length;a.mineAfter=gq('.mine');a.eyeAfter=gq('.tyeye,.tylab');a.nodesAfter=document.getElementById('gD').querySelectorAll('.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab').length;res(a);},600);},2500);}));
     ok(r.nodes>0&&r.spr===r.nodes&&r.vis===r.nodes&&r.dead===0,'2D 小圖示轉成 3D 看板：節點 '+r.nodes+'、看板 '+r.spr+'、已載入 '+r.vis+'、失敗 '+r.dead);
     ok(r.fac>0&&r.wx>0&&r.mine===2&&r.eye===1,'雷達設施 '+r.fac+'、浪高徽章 '+r.wx+'、水雷地雷 '+r.mine+'、颱風中心 '+r.eye);
     ok(r.extra===5&&r.rr>=5,'颱風暴風圈、路徑、預測線：3D 畫出（清單 '+r.extra+'、圈線 '+r.rr+'）');
     ok(r.ghIn===r.gh,'未進場艦隊：'+r.gh+' 艘預告立牌在 3D 畫出（'+r.ghIn+'）');
-    ok(r.after===r.nodesAfter&&r.after<r.nodes&&r.extraAfter===0,'條件消失後（沒有雷與颱風）：看板減少、颱風清單清空（節點 '+r.nodes+' → '+r.nodesAfter+'，看板 '+r.after+'，清單 '+r.extraAfter+'）'+(r.after!==r.nodesAfter||r.after>=r.nodes?r.dbg:''));}
+    ok(r.after===r.nodesAfter&&r.mineAfter===0&&r.eyeAfter===0&&r.extraAfter===0,'條件消失後（沒有雷與颱風）：看板跟著節點更新（節點 '+r.nodesAfter+'、看板 '+r.after+'），颱風清單清空');}
   { // PR 1-4：沒有東西在動就不重畫
     await p.waitForTimeout(1500);const f0=await p.evaluate(()=>window.__v3.frames);await p.waitForTimeout(800);
     const a=await p.evaluate(()=>({f:window.__v3.frames,loop:window.__v3.loop}));ok(a.f===f0&&!a.loop,'靜止時停止重畫（0.8 秒內重畫 '+(a.f-f0)+' 次，繪製迴圈 '+(a.loop?'仍在跑':'已停')+'）');

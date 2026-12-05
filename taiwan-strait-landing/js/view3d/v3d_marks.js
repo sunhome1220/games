@@ -68,31 +68,33 @@ function v3RBeach(){ // 灘頭堡：金色六角外框（2D：ov-bh）
 }
 function v3RFree(){
   for(const it of V3R.items){
-    for(const m of [it.line,it.fill,it.lab]){if(!m)continue;V3.scene.remove(m);if(m.geometry)m.geometry.dispose();if(m.material){if(m.material.map&&m.material.map.userData.txt)v3FxTxtRel(m.material.map);m.material.dispose();}}
+    for(const m of [it.line,it.fill,it.lab]){if(!m)continue;V3.scene.remove(m);if(m.isGroup){m.children.forEach(c=>{c.material.dispose();});if(m.children[0])m.children[0].geometry.dispose();continue;}if(m.geometry)m.geometry.dispose();if(m.material){if(m.material.map&&m.material.map.userData.txt)v3FxTxtRel(m.material.map);m.material.dispose();}}
   }
   V3R.items=[];
 }
 const V3R_PAT={r:j=>j%7<4,d:j=>j%3===0,x:j=>[0,1,2,3,6].includes(j%9)};
 function v3RRSync(){ // 清單＝2D 的射程圈（RR3）＋其他圓環／折線（颱風，v3d_over.js 的 v3OExtra）；每筆可用 col、pat（r／d／x／s）、w、fa（底色透明度）、sa（線透明度）覆蓋樣式
-  const L=(RR3||[]).concat(typeof v3OExtra==='function'?v3OExtra():[]),sig=JSON.stringify(L);
+  const L=(RR3||[]).concat(typeof v3OExtra==='function'?v3OExtra():[]),sig=JSON.stringify(L)+'|'+V3.exag,Y=V3T.base+3.95*V3.exag+1; // Y：圈邊高度，固定在最高山峰上方（不貼地，才不會隨地形起伏而不規則）
   if(sig===V3R.sig)return;V3R.sig=sig;v3RFree();if(!L.length){v3Wake();return;}
   const T=V3.T;
   for(const s of L){
     const ad=s.cls==='ad',col=s.col?new T.Color(s.col):v3MColor(s.sd==='atk'?'--atk':'--def',s.sd==='atk'?'#b3302a':'#1e4f8f')[0],N=180,pat=s.pat?(s.pat==='s'?()=>true:V3R_PAT[s.pat]):(V3R_PAT[s.cls]||(()=>true)),segs=[];
     let cs=[[0,0]],r=0;if(s.wc){cs=s.wc;r=s.rk;}else if(s.circles){r=s.R*HPX*V3K;cs=s.circles.map(([c,rr])=>v3W(c,rr));}
     if(s.poly){const P=s.poly;let j=0;for(let i=0;i<P.length-1;i++){const [xa,za]=P[i],[xb,zb]=P[i+1],m=Math.max(1,Math.round(Math.hypot(xb-xa,zb-za)/6)); // 折線切成約 6 km 一段，虛線／點線才有樣式
-      for(let q=0;q<m;q++,j++){if(!pat(j))continue;const x0=xa+(xb-xa)*q/m,z0=za+(zb-za)*q/m,x1=xa+(xb-xa)*(q+1)/m,z1=za+(zb-za)*(q+1)/m;segs.push(x0,v3Height(x0,z0)+.5,z0,x1,v3Height(x1,z1)+.5,z1);}}}
+      for(let q=0;q<m;q++,j++){if(!pat(j))continue;const x0=xa+(xb-xa)*q/m,z0=za+(zb-za)*q/m,x1=xa+(xb-xa)*(q+1)/m,z1=za+(zb-za)*(q+1)/m;segs.push(x0,Y,z0,x1,Y,z1);}}}
     else cs.forEach((c,ci)=>{for(let j=0;j<N;j++){
       if(!pat(j))continue;const a0=2*Math.PI*j/N,a1=2*Math.PI*(j+1)/N,x0=c[0]+Math.cos(a0)*r,z0=c[1]+Math.sin(a0)*r,x1=c[0]+Math.cos(a1)*r,z1=c[1]+Math.sin(a1)*r,mx=(x0+x1)/2,mz=(z0+z1)/2;
       if(cs.length>1&&cs.some((o,oi)=>oi!==ci&&Math.hypot(mx-o[0],mz-o[1])<r-.05))continue; // 同類同方的圈合併外框：被別的圈蓋住的部分不畫（2D 用遮罩）
-      segs.push(x0,v3Height(x0,z0)+.5,z0,x1,v3Height(x1,z1)+.5,z1);}});
+      segs.push(x0,Y,z0,x1,Y,z1);}});
     const n=segs.length/6,g=new T.BufferGeometry(),idx=[];for(let k=0;k<n;k++){const a=4*k;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
     g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(n*12),3));g.setIndex(idx);
-    const it={segs:new Float32Array(segs),w:s.w||(s.u2?2:1),s},fa=s.fa!=null?s.fa:ad?.07:0,sa=s.sa!=null?s.sa:ad?.55:1;
+    const it={segs:new Float32Array(segs),w:s.w||(s.u2?2:1),s},fa=s.fa!=null?s.fa:ad?.05:.035,sa=s.sa!=null?s.sa:.5;
     it.line=new T.Mesh(g,new T.MeshBasicMaterial({color:col,transparent:true,opacity:sa,depthTest:false,depthWrite:false,side:T.DoubleSide}));it.line.frustumCulled=false;it.line.renderOrder=2;V3.scene.add(it.line);
-    if(fa>0&&cs.length===1&&!s.poly){const f=new T.CircleGeometry(r,72);f.rotateX(-Math.PI/2);it.fill=new T.Mesh(f,new T.MeshBasicMaterial({color:col,transparent:true,opacity:fa,depthTest:false,depthWrite:false}));it.fill.position.set(cs[0][0],.6,cs[0][1]);it.fill.renderOrder=1;it.fill.frustumCulled=false;V3.scene.add(it.fill);}
+    if(fa>0&&!s.poly){ // 半透明半球（圓頂）：越大的圈越高，疊起來有層次；邊緣線比圓頂略深
+      const dg=new T.SphereGeometry(1,40,10,0,Math.PI*2,0,Math.PI/2);it.fill=new T.Group();
+      cs.forEach(c=>{const m=new T.Mesh(dg,new T.MeshBasicMaterial({color:col,transparent:true,opacity:fa,depthTest:false,depthWrite:false,side:T.DoubleSide}));m.scale.set(r,Math.min(r*(s.dh||.3),80),r);m.position.set(c[0],Y,c[1]);m.renderOrder=1;m.frustumCulled=false;it.fill.add(m);});V3.scene.add(it.fill);}
     if(s.txt){const t=v3FxTxtTex(s.txt,s.sd);const sp=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false}));sp.center.set(.5,0);sp.renderOrder=3;
-      const x=cs[0][0],z=cs[0][1]-r;sp.position.set(x,v3Height(x,z)+1.2,z);const q=v3FxPx()*.55;sp.scale.set(t.userData.w*q,t.userData.h*q,1);it.lab=sp;V3.scene.add(sp);}
+      const x=cs[0][0],z=cs[0][1]-r;sp.position.set(x,Y+1.2,z);const q=v3FxPx()*.55;sp.scale.set(t.userData.w*q,t.userData.h*q,1);it.lab=sp;V3.scene.add(sp);}
     V3R.items.push(it);
   }
   v3RRFrame();v3Wake();

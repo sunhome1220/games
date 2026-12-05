@@ -11,10 +11,10 @@ function v3OExtra(){ // 颱風：中心、暴風圈（R）與 2 倍圈、走過�
   const W=S.weather;if(!S.started||!W||W.base==null||!W.ty)return [];
   const t=W.ty,P=ll=>{const [c,r]=llToRC(ll[0],ll[1]);return v3W(c,r);},C=P([t.lon,t.lat]),out=[],pu='#8e44ad';
   if(t.trail&&t.trail.length)out.push({poly:t.trail.concat([[t.lon,t.lat]]).map(P),col:pu,pat:'d',w:1,sa:.7,cls:'ty'});
-  out.push({wc:[C],rk:2*t.R,col:pu,pat:'r',fa:.04,sa:.25,w:1,cls:'ty'});
-  out.push({wc:[C],rk:t.R,col:pu,pat:'s',fa:.1,sa:.6,w:2,cls:'ty'});
+  out.push({wc:[C],rk:2*t.R,col:pu,pat:'r',fa:.03,sa:.3,w:1,dh:.12,cls:'ty'});
+  out.push({wc:[C],rk:t.R,col:pu,pat:'s',fa:.08,sa:.6,w:1.6,dh:.2,cls:'ty'});
   const nx=S.nextW&&S.nextW.ty;
-  if(nx){const C2=P([nx.lon,nx.lat]);out.push({poly:[C,C2],col:pu,pat:'r',w:2,sa:.8,cls:'ty'});out.push({wc:[C2],rk:12,col:pu,pat:'s',w:1,sa:.8,cls:'ty'});}
+  if(nx){const C2=P([nx.lon,nx.lat]);out.push({poly:[C,C2],col:pu,pat:'r',w:2,sa:.8,cls:'ty'});out.push({wc:[C2],rk:12,col:pu,pat:'s',fa:0,w:1,sa:.8,cls:'ty'});}
   return out;
 }
 function v3ODesc(n){ // 節點 → 3D 位置：hex（放在該格地面）或 wx/wz（世界座標）；ax/ay＝節點座標系裡對準該位置的點；s＝縮放；strip＝去掉節點自己的 transform
