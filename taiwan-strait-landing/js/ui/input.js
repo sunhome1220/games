@@ -15,7 +15,7 @@ async function mapClickAt(pick){
     const fn=CNB[id]&&CNB[id].n;if(fn&&FARINFO[fn]){FARSEL=fn;S.sel=null;S.hover=null;renderInfo();}return;}
   if(pick.fac!=null){const id=pick.fac;
     if(humanTurn()&&S.phase==='atk'&&S.mode==='strike'&&S.fire>0&&facUp(id)){strikeFac(id);if(S.fire<=0)S.mode=null;render();return;}
-    toast(FAC[id].n+'：'+(facUp(id)?'運作中。':'已被摧毀。')+FAC[id].d,5200);return;}
+    toast(FAC[id].n+'：'+(!facUp(id)?'已被摧毀。':facDmg(id)?'受損（效果減半，再被命中就失效）；守方每 2 回合有機會搶修。':'運作中。')+FAC[id].d,5200);return;}
   if(pick.b!=null){const b=pick.b;
     if(humanTurn()&&S.phase==='atk'&&S.mode==='strike'&&S.fire>0&&baseTargets(b).length){const w=escalationText(b);if(w&&!(await confirmBox(w)))return;strikeBase(b);if(S.fire<=0)S.mode=null;render();return;}
     return;}

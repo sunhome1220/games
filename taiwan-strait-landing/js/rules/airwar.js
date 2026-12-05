@@ -64,7 +64,7 @@ function fireTake(h,soft,noRkt){
 function adIntercept(n,h){
   adSync();if(!S.adI)return {surv:n,I:0};
   if(S.sam){const r=samIntercept(n,h);P_adFix();return r;} // 防空棋子：只有涵蓋目標的營能攔截let e=Math.min(n,Math.max(0,S.adLeft||0),Math.floor(adTot()/2)),kill=0,I=0;
-  for(let i=0;i<e;i++){const k=S.adI.p3>=2?'p3':S.adI.tk>=2?'tk':S.adI.p2>=2?'p2':null;if(!k)break;S.adI[k]-=2;I+=2;kill+=1-Math.pow(1-MSL.pk[k]*((k==='p3'||k==='p2')&&!facUp('leshan')?(intelOK()?WARN.sat.pk:.8):1),2);} // 樂山雷達被摧毀：愛國者少了預警與目標指示
+  for(let i=0;i<e;i++){const k=S.adI.p3>=2?'p3':S.adI.tk>=2?'tk':S.adI.p2>=2?'p2':null;if(!k)break;S.adI[k]-=2;I+=2;kill+=1-Math.pow(1-MSL.pk[k]*((k==='p3'||k==='p2')?leshanPk():1),2);} // 樂山雷達被摧毀：愛國者少了預警與目標指示
   S.adLeft=Math.max(0,(S.adLeft||0)-I/2);P_adFix();return {surv:Math.max(0,n-kill),I};
 }
 function P_adFix(){if(!S.pools||!S.adI)return;S.pools.rocAD=Math.round(adTot()/MSL.adPerPt);S._ad=S.pools.rocAD;}
@@ -146,7 +146,7 @@ function airParams(){
 const stealthPen=A=>A.m==='bvr'?A.pla*(1-A.cDef):0; // 共軍隱形機扣掉守方預警與反隱形感測後，對防空造成的實際突破
 function airEff(){ // 有效空中戰力：隱形機占比越高越強，但會被對方的反隱形感測抵銷；盟軍隱形機只在盟軍參戰時才有（台灣的 rocAir 沒有隱形機）
   const P=S.pools,A=airParams(),ally=allyAir();
-  const dy=facUp('dongyin')?1:.9; // 東引雷達被摧毀：失去北面早期預警
+  const dy=dongyinK(); // 東引雷達被摧毀：失去北面早期預警
   if(A.m!=='bvr')return {A,pla:plaAirAll(),def:ally*dy};
   const re=rocAirEff(),au=Math.max(0,ally-re);
   return {A,pla:plaAirAll()*(1+.6*A.pla*(1-A.cDef)),def:(re+au*(1+.6*A.ally*(1-A.cPla)))*dy};
