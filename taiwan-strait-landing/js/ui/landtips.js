@@ -16,7 +16,7 @@ function ltag(k,txt,cls){
   const w=[...txt].reduce((a,ch)=>a+(/[　-鿿★・：]/.test(ch)?fs:fs*.6),0)+10,hh=fs+6;
   for(let i=0;i<8&&LTPLACED.some(q=>Math.abs(q.x-x)<(q.w+w)/2&&Math.abs(q.y-ty)<hh+1);i++)ty-=hh+1; // 標籤互相疊到就往上錯開
   LTPLACED.push({x,y:ty,w});
-  return '<g class="ltg '+cls+'" data-x="'+x.toFixed(1)+'" data-y="'+ty.toFixed(1)+'"><path class="ltl" d="M'+x.toFixed(1)+' '+(ty+hh/2).toFixed(1)+'L'+x.toFixed(1)+' '+(y-R*.35).toFixed(1)+'"/>'+
+  return '<g class="ltg '+cls+'" data-hk="'+k+'" data-x="'+x.toFixed(1)+'" data-y="'+ty.toFixed(1)+'"><path class="ltl" d="M'+x.toFixed(1)+' '+(ty+hh/2).toFixed(1)+'L'+x.toFixed(1)+' '+(y-R*.35).toFixed(1)+'"/>'+
     '<rect x="'+(x-w/2).toFixed(1)+'" y="'+(ty-hh/2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="'+(hh/2).toFixed(1)+'"/>'+
     '<text x="'+x.toFixed(1)+'" y="'+(ty+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="'+fs.toFixed(1)+'">'+txt+'</text></g>';
 }

@@ -21,8 +21,17 @@ function v3GroundAt(cx,cy){ // 光線投射到地形、平面陸塊或海面 →
   const r=V3.cv.getBoundingClientRect(),nd=new T.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);V3P.ray.setFromCamera(nd,V3.cam);
   const hit=V3P.ray.intersectObjects([V3T.mesh,V3T.flat,V3T.sea].filter(Boolean),true)[0];return hit?hit.point:null;
 }
+function v3OverAt(cx,cy){ // 點到哪個可點的標示（設施圖示、基地標籤）：看板在螢幕上的矩形，離鏡頭近的優先；被地形擋住（透明）的不算；下移動命令時基地標籤不能點（和 2D 一樣）
+  const ks=v3UScale();if(!ks||!V3O.items.length)return null;let best=null,bd=1e18;const mv=!!document.querySelector('#map.mvsel');
+  for(const it of V3O.items){const sp=it.sp;if(!it.d.pick||!sp.visible||sp.material.opacity<=0||(mv&&it.d.mv))continue;
+    const s=v3ScreenOf(sp.position.x,sp.position.y,sp.position.z);if(!s)continue;const w=sp.scale.x/ks,h=sp.scale.y/ks,l=s[0]-sp.center.x*w,t=s[1]-(1-sp.center.y)*h;
+    if(cx<l||cx>l+w||cy<t||cy>t+h)continue;const d=V3.cam.position.distanceToSquared(sp.position);if(d<bd){bd=d;best=it.d.pick;}}
+  return best;
+}
 function v3PickAt(cx,cy){ // 螢幕座標 → pick（格式同 input.js 的 mapPickSVG）
-  const pick={k:null,id:null,cn:null,fac:null,b:null,base:null,far:null},u=v3UnitAtScreen(cx,cy);
+  const pick={k:null,id:null,cn:null,fac:null,b:null,base:null,far:null},ov=v3OverAt(cx,cy);
+  if(ov){Object.assign(pick,ov);return pick;}
+  const u=v3UnitAtScreen(cx,cy);
   if(u){pick.id=u.id!=null?u.id:null;pick.k=K(u.c,u.r);return pick;}
   const p=v3GroundAt(cx,cy);if(p)pick.k=v3HexAt(p.x,p.z);return pick;
 }

@@ -123,16 +123,40 @@ const OUT=process.env.SHOTS||'/tmp';
     const r=await p.evaluate(()=>new Promise(res=>{const t0=TER[SPOT.tcport],seaH=Object.values(TER).find(h=>h.t==='sea'&&hd(h,t0)>=3&&hd(h,t0)<=4),landH=terList('tw',h=>h.isl==='TW').find(h=>h.t!=='sea'&&hd(h,t0)<=2);
       const sv={ctrl:S.ctrl,mines:S.mines,ty:S.weather.ty,nx:S.nextW};
       S.ctrl={atk:'human',def:'human'};S.mines={[seaH.k]:1,[landH.k]:1};S.weather.ty={lon:122.2,lat:23.6,R:120,cls:Object.keys(TYC)[0],trail:[[123.4,22.4],[122.8,23]]};S.nextW={ty:{lon:121.6,lat:24.2}};render();
-      setTimeout(()=>{const g=document.getElementById('gD'),q=s=>g.querySelectorAll(s).length,nodes=q('.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab');
+      setTimeout(()=>{const g=document.getElementById('gD'),q=s=>g.querySelectorAll(s).length,nodes=q(V3O_SEL);
         const a={nodes,spr:V3O.items.length,vis:V3O.items.filter(i=>i.sp.visible).length,dead:[...V3O.tex.values()].filter(e=>e.dead).length,mine:q('.mine'),eye:q('.tyeye'),fac:q('.fac'),wx:q('.wxl'),
           extra:v3OExtra().length,rr:V3R.items.length,gh:ghostFleetUnits().length,ghIn:ghostFleetUnits().filter(u=>V3U.map.has(u.id)).length};
         S.ctrl=sv.ctrl;S.mines=sv.mines;S.weather.ty=sv.ty;S.nextW=sv.nx;render();
-        setTimeout(()=>{a.after=V3O.items.length;a.extraAfter=v3OExtra().length;const gq=x=>document.getElementById('gD').querySelectorAll(x).length;a.mineAfter=gq('.mine');a.eyeAfter=gq('.tyeye,.tylab');a.nodesAfter=document.getElementById('gD').querySelectorAll('.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab').length;res(a);},600);},2500);}));
+        setTimeout(()=>{a.after=V3O.items.length;a.extraAfter=v3OExtra().length;const gq=x=>document.getElementById('gD').querySelectorAll(x).length;a.mineAfter=gq('.mine');a.eyeAfter=gq('.tyeye,.tylab');a.nodesAfter=document.getElementById('gD').querySelectorAll(V3O_SEL).length;res(a);},600);},2500);}));
     ok(r.nodes>0&&r.spr===r.nodes&&r.vis===r.nodes&&r.dead===0,'2D 小圖示轉成 3D 看板：節點 '+r.nodes+'、看板 '+r.spr+'、已載入 '+r.vis+'、失敗 '+r.dead);
     ok(r.fac>0&&r.wx>0&&r.mine===2&&r.eye===1,'雷達設施 '+r.fac+'、浪高徽章 '+r.wx+'、水雷地雷 '+r.mine+'、颱風中心 '+r.eye);
     ok(r.extra===5&&r.rr>=5,'颱風暴風圈、路徑、預測線：3D 畫出（清單 '+r.extra+'、圈線 '+r.rr+'）');
     ok(r.ghIn===r.gh,'未進場艦隊：'+r.gh+' 艘預告立牌在 3D 畫出（'+r.ghIn+'）');
     ok(r.after===r.nodesAfter&&r.mineAfter===0&&r.eyeAfter===0&&r.extraAfter===0,'條件消失後（沒有雷與颱風）：看板跟著節點更新（節點 '+r.nodesAfter+'、看板 '+r.after+'），颱風清單清空');}
+  { // 階段 2（PR 2-3）：次要港口、基地標籤（可點）、機場／港口損毀、登陸提示標籤、設施可點、直升機範圍圈
+    const r=await p.evaluate(()=>new Promise(res=>{const af=airfields()[0],port=PORTS.find(k=>TER[k]&&TER[k].isl==='TW'),sv={owner:S.owner[af.k],pd:S.portDown[port],ctrl:S.ctrl,mode:S.mode,sel:S.sel};
+      S.ctrl={atk:'human',def:'human'};S.owner[af.k]='atk';S.portDown[port]=1;S.mode=null;S.sel=null;render();
+      setTimeout(()=>{const g=document.getElementById('gD'),q=s=>g.querySelectorAll(s).length,a={nodes:q(V3O_SEL),spr:V3O.items.length,vis:V3O.items.filter(i=>i.sp.visible).length,dead:[...V3O.tex.values()].filter(e=>e.dead).length,
+          mport:q('.mport'),btag:q('.btag'),af3:q('.fxt.af3'),pdown:q('.fxt.dead'),btagSpr:V3O.items.filter(i=>i.d.pick&&i.d.pick.base).length,facSpr:V3O.items.filter(i=>i.d.pick&&i.d.pick.fac).length,afk:af.k};
+        // 點基地標籤：把滑鼠放在看板中心，走 3D 的點擊流程
+        const it=V3O.items.find(i=>i.d.pick&&i.d.pick.base===af.k);let hit=null,fh=null;
+        if(it){window.__v3.focus(K(...[it.d.hex.c,it.d.hex.r]),120);V3.view.pitch=1.1;v3PlaceCam();const sp=it.sp,ks=v3UScale(),sc=v3ScreenOf(sp.position.x,sp.position.y,sp.position.z),w=sp.scale.x/ks,h=sp.scale.y/ks;
+          if(sc){const cx=sc[0]-sp.center.x*w+w/2,cy=sc[1]-(1-sp.center.y)*h+h/2;S.baseSel=null;v3Click(cx,cy);hit=S.baseSel;}}
+        const f=V3O.items.find(i=>i.d.pick&&i.d.pick.fac);
+        if(f){window.__v3.focus(K(...[f.d.hex.c,f.d.hex.r]),120);V3.view.pitch=1.1;v3PlaceCam();const sp=f.sp,ks=v3UScale(),sc=v3ScreenOf(sp.position.x,sp.position.y,sp.position.z),w=sp.scale.x/ks,h=sp.scale.y/ks;
+          if(sc){const cx=sc[0]-sp.center.x*w+w/2,cy=sc[1]-(1-sp.center.y)*h+h/2;fh=v3PickAt(cx,cy).fac;}a.facWant=f.d.pick.fac;}
+        a.hit=hit;a.fh=fh;
+        // 直升機範圍圈
+        const hu=S.units.find(u=>alive(u)&&u.side==='def');let heli=null;if(hu){S.mode='helo';S.heloU=hu.id;render();heli=RR3.some(x=>x.circles[0][0]===hu.c&&x.circles[0][1]===hu.r&&x.R===ASW.R+.5);S.mode=null;}
+        a.heli=heli;a.hu=!!hu;
+        S.owner[af.k]=sv.owner;if(sv.pd)S.portDown[port]=sv.pd;else delete S.portDown[port];S.ctrl=sv.ctrl;S.mode=sv.mode;S.sel=sv.sel;render();
+        setTimeout(()=>{a.after=V3O.items.length;a.nodesAfter=document.getElementById('gD').querySelectorAll(V3O_SEL).length;a.pdAfter=document.getElementById('gD').querySelectorAll('.fxt.dead').length;res(a);},600);},700);}));
+    ok(r.nodes>0&&r.spr===r.nodes&&r.vis===r.nodes&&r.dead===0,'2D 小圖示轉成 3D 看板（含 2-3）：節點 '+r.nodes+'、看板 '+r.spr+'、已載入 '+r.vis+'、失敗 '+r.dead);
+    ok(r.mport>=5&&r.btag>=3&&r.af3>=1&&r.pdown>=1,'次要港口 '+r.mport+'、基地標籤 '+r.btag+'、機場損毀 '+r.af3+'、港口損毀 '+r.pdown);
+    ok(r.btagSpr===r.btag&&r.hit===r.afk,'基地標籤可點：點 3D 看板中心 → 選到該機場（'+r.hit+'／'+r.afk+'）');
+    ok(r.facSpr>0&&r.fh===r.facWant,'設施圖示可點：點看板中心得到設施（'+r.fh+'／'+r.facWant+'）');
+    ok(!r.hu||r.heli,'直升機範圍圈：3D 射程圈清單有它（'+(r.hu?r.heli:'沒有直升機，略過')+'）');
+    ok(r.after===r.nodesAfter&&r.pdAfter===0,'還原後：看板跟著節點更新（節點 '+r.nodesAfter+'、看板 '+r.after+'）、港口損毀標記消失');}
   { // PR 1-4：沒有東西在動就不重畫
     await p.waitForTimeout(1500);const f0=await p.evaluate(()=>window.__v3.frames);await p.waitForTimeout(800);
     const a=await p.evaluate(()=>({f:window.__v3.frames,loop:window.__v3.loop}));ok(a.f===f0&&!a.loop,'靜止時停止重畫（0.8 秒內重畫 '+(a.f-f0)+' 次，繪製迴圈 '+(a.loop?'仍在跑':'已停')+'）');
