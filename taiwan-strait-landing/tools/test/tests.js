@@ -130,6 +130,23 @@ add('地圖實際尺寸 ×2（百分比範圍不變）','medium',async c=>{const
   r.push([o.lim.join()==='10,0.8'&&o.lab==='300%','百分比範圍不變：最大 1000%、最小 80%、預設 300% '+o.lim.join('／')]);
   r.push(...noErr(p,'地圖尺寸'));await p.close();return r;});
 
+add('手勢縮放：進行中只用 transform（不改寬度、不重排），停手後才提交並對準錨點','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true});const r=[];await L.startGame(p);
+  await p.evaluate(()=>setZoom(3,true));await p.waitForTimeout(200);
+  const o=await p.evaluate(async()=>{const w=document.querySelector('.mapwrap'),m=$('#map'),rc=w.getBoundingClientRect(),cx=rc.left+w.clientLeft+w.clientWidth*.3,cy=rc.top+w.clientTop+w.clientHeight*.6;
+    const an=()=>{const a=liveAnchor(cx,cy);return a;};const a0=an(),w0=m.style.width,z0=ZOOM,sl0=w.scrollLeft;
+    let n=0;const orig=window.render;window.render=function(){n++;return orig.apply(this,arguments);};
+    for(const z of [3.3,3.7,4.2,4.8,5.5])zoomLive(z,liveAnchor(cx,cy));
+    const mid={w:m.style.width===w0,z:ZOOM===z0,tf:/scale\(/.test(m.style.transform),ov:w.style.overflow,sl:w.scrollLeft===sl0,live:!!LIVE,lab:$('#zLabel').textContent};
+    const aMid=an();
+    await new Promise(r=>setTimeout(r,400));
+    const a1=an();const end={z:ZOOM,tf:m.style.transform,ov:w.style.overflow,live:!!LIVE,wch:m.style.width!==w0,lab:$('#zLabel').textContent};
+    return {a0,aMid,a1,mid,end,n};});
+  const near=(a,b)=>Math.abs(a.fx-b.fx)<.003&&Math.abs(a.fy-b.fy)<.003;
+  r.push([o.mid.w&&o.mid.z&&o.mid.tf&&o.mid.ov==='hidden'&&o.mid.sl&&o.mid.live&&o.mid.lab==='550%','進行中：寬度、縮放值、捲動位置都沒動，只有 transform；標籤即時顯示 '+JSON.stringify(o.mid)]);
+  r.push([near(o.a0,o.aMid)&&near(o.a0,o.a1),'錨點內容位置不變（開始／進行中／提交後）：'+JSON.stringify([o.a0.fx.toFixed(4),o.aMid.fx.toFixed(4),o.a1.fx.toFixed(4)])]);
+  r.push([o.end.z===5.5&&o.end.tf===''&&o.end.ov===''&&!o.end.live&&o.end.wch&&o.end.lab==='550%','停手後提交：ZOOM＝'+o.end.z+'、transform 與 overflow 還原']);
+  r.push(...noErr(p,'手勢縮放'));await p.close();return r;});
+
 add('「攻擊」鈕：循環顯示反艦／對地火力的攻擊範圍，同類合併外框','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true});const r=[];await L.startGame(p);
   const st=()=>p.evaluate(()=>({n:document.querySelectorAll('#map .rr').length,masks:document.querySelectorAll('#map mask').length,leg:[...document.querySelectorAll('#rngLeg span')].map(x=>x.textContent).join('|'),on:document.getElementById('btnRngA').getAttribute('aria-pressed'),lab:document.querySelector('#btnRngA .bl').textContent,ls:localStorage.getItem('tsl-rnga')}));
   const n0=await st();await p.click('#btnRngA');await p.waitForTimeout(300);const a=await st();

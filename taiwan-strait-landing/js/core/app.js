@@ -259,7 +259,7 @@ $('#btnThFold').onclick=()=>thFold(document.querySelector('.theater').classList.
 $('#btnThWide').onclick=()=>{const t=document.querySelector('.theater');t.classList.toggle('wide');$('#btnThWide').textContent=t.classList.contains('wide')?'縮小戰區圖':'放大戰區圖';};
 /* ---------- map zoom and fullscreen ---------- */
 let ZOOM=3;const ZMIN=.8,ZMAX=10,ZDEF=3,ZB=2; // 最大 1000%、預設 300%（10 km 格子放大看得清楚）。ZB：整體實際尺寸倍率（2026-11-18.46 起 ×2；顯示的百分比範圍不變，地圖與棋子實際畫得大一倍）
-function setZoom(z,recenter,anc){ // anc＝{fx,fy,px,py}：縮放後讓內容上的 (fx,fy)（占全圖比例）留在視窗內的 (px,py)——以手指中點或游標為錨點，像 Google 地圖
+function setZoom(z,recenter,anc){liveCancel(); // anc＝{fx,fy,px,py}：縮放後讓內容上的 (fx,fy)（占全圖比例）留在視窗內的 (px,py)——以手指中點或游標為錨點，像 Google 地圖
   const w=document.querySelector('.mapwrap'),m=$('#map'),old=ZOOM,fs=document.body.classList.contains('mapfs');
   const fx=(w.scrollLeft+w.clientWidth/2)/Math.max(1,w.scrollWidth),fy=(w.scrollTop+w.clientHeight/2)/Math.max(1,w.scrollHeight);
   ZOOM=Math.max(ZMIN,Math.min(ZMAX,Math.round(z*1000)/1000));
@@ -279,14 +279,34 @@ function setZoom(z,recenter,anc){ // anc＝{fx,fy,px,py}：縮放後讓內容上
   const t=Math.round(ZOOM*100)+'%';$('#zLabel').textContent=t;$('#fsZ').textContent=t;
   if(old!==ZOOM&&!fs)try{localStorage.setItem('tsl-zoom2',String(ZOOM));}catch(e){}
 }
-document.querySelectorAll('.zb').forEach(b=>b.addEventListener('click',()=>setZoom(ZOOM*Math.pow(1.25,+b.dataset.z)))); // 每按一次 ×1.25（最大 1000% 不用按太多次）
+// 手勢縮放（雙指、Ctrl＋滾輪、按鈕）：進行中只用 CSS transform 縮放地圖（GPU 合成，不重排 3 萬個 SVG 節點），停手約 150 ms 才呼叫一次真正的 setZoom 重排並換成清晰畫面
+function liveAnchor(cx,cy){ // 視窗內 (cx,cy)（client 座標）對應的內容位置（占全圖比例）；縮放進行中要把目前的 transform 反推回去
+  const w=document.querySelector('.mapwrap'),r=w.getBoundingClientRect(),px=cx-r.left-w.clientLeft,py=cy-r.top-w.clientTop;
+  if(LIVE){const L=LIVE,tk=typeof tiltK==='function'?tiltK():1;return {fx:((px+L.sl-L.tx)/L.k)/L.sw,fy:(((py+L.st)/tk-L.ty)/L.k)*tk/L.sh,px,py};}
+  return {fx:(w.scrollLeft+px)/Math.max(1,w.scrollWidth),fy:(w.scrollTop+py)/Math.max(1,w.scrollHeight),px,py};}
+let LIVE=null;const LIVE_MS=150;
+function liveCancel(){if(!LIVE)return;clearTimeout(LIVE.t);const w=document.querySelector('.mapwrap'),m=$('#map');m.style.transform='';m.style.transformOrigin='';m.style.willChange='';w.style.overflow='';LIVE=null;}
+function liveEnd(){if(!LIVE)return;const L=LIVE;liveCancel();setZoom(L.z,false,L.anc);}
+function zoomLive(z,anc){
+  const w=document.querySelector('.mapwrap'),m=$('#map');
+  if(!LIVE){LIVE={z0:ZOOM,sl:w.scrollLeft,st:w.scrollTop,sw:Math.max(1,w.scrollWidth),sh:Math.max(1,w.scrollHeight),k:1,tx:0,ty:0,z:ZOOM,t:0};
+    w.style.overflow='hidden';m.style.transformOrigin='0 0';m.style.willChange='transform';}
+  const L=LIVE,tk=typeof tiltK==='function'?tiltK():1;
+  L.z=Math.max(ZMIN,Math.min(ZMAX,z));L.k=L.z/L.z0;L.anc=anc;
+  L.tx=anc.px+L.sl-anc.fx*L.sw*L.k;L.ty=((anc.py+L.st)-anc.fy*L.sh*L.k)/tk; // 讓內容上 (fx,fy) 這一點停在視窗內 (px,py)
+  m.style.transform='translate('+L.tx.toFixed(1)+'px,'+L.ty.toFixed(1)+'px) scale('+L.k.toFixed(4)+')';
+  const t=Math.round(L.z*100)+'%';$('#zLabel').textContent=t;$('#fsZ').textContent=t;
+  clearTimeout(L.t);L.t=setTimeout(liveEnd,LIVE_MS);
+}
+const zoomNow=()=>LIVE?LIVE.z:ZOOM;
+document.querySelectorAll('.zb').forEach(b=>b.addEventListener('click',()=>{const w=document.querySelector('.mapwrap'),r=w.getBoundingClientRect();zoomLive(zoomNow()*Math.pow(1.25,+b.dataset.z),liveAnchor(r.left+w.clientLeft+w.clientWidth/2,r.top+w.clientTop+w.clientHeight/2));})); // 每按一次 ×1.25（最大 1000% 不用按太多次）
 $('#btnLoc').onclick=()=>setZoom(ZOOM,true); // 回到台灣：維持目前縮放，把地圖捲回遊戲區中央
 $('#zLabel').onclick=()=>setZoom(ZDEF,true);$('#fsZ').onclick=()=>setZoom(ZDEF,true);
 (function(){
   const w=document.querySelector('.mapwrap');
   // 錨點：視窗內 (cx,cy)（client 座標）對應的內容位置
-  const anchorAt=(cx,cy)=>{const r=w.getBoundingClientRect(),px=cx-r.left-w.clientLeft,py=cy-r.top-w.clientTop;return {fx:(w.scrollLeft+px)/Math.max(1,w.scrollWidth),fy:(w.scrollTop+py)/Math.max(1,w.scrollHeight),px,py};};
-  w.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(ZOOM*Math.exp(-e.deltaY*.0025),false,anchorAt(e.clientX,e.clientY));}},{passive:false}); // 觸控板捏合與 Ctrl＋滾輪：以游標為中心連續縮放
+  const anchorAt=liveAnchor;
+  w.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomLive(zoomNow()*Math.exp(-e.deltaY*.0025),anchorAt(e.clientX,e.clientY));}},{passive:false}); // 觸控板捏合與 Ctrl＋滾輪：以游標為中心連續縮放
   let st=null,moved=false;
   w.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;st={x:e.clientX,y:e.clientY,l:w.scrollLeft,t:w.scrollTop};moved=false;});
   w.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
@@ -299,11 +319,11 @@ $('#zLabel').onclick=()=>setZoom(ZDEF,true);$('#fsZ').onclick=()=>setZoom(ZDEF,t
   let pd=0,pz=1,raf=0,pa=null,last=null;
   const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
   const mid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2];
-  w.addEventListener('touchstart',e=>{if(e.touches.length===2){pd=Math.max(1,dist(e.touches));pz=ZOOM;const m=mid(e.touches);pa=anchorAt(m[0],m[1]);}},{passive:true});
+  w.addEventListener('touchstart',e=>{if(e.touches.length===2){pd=Math.max(1,dist(e.touches));pz=zoomNow();const m=mid(e.touches);pa=anchorAt(m[0],m[1]);}},{passive:true});
   w.addEventListener('touchmove',e=>{if(e.touches.length!==2||!pd)return;e.preventDefault(); // 不讓瀏覽器自己縮放整頁或同時捲動
     const m=mid(e.touches),r=w.getBoundingClientRect();last={z:pz*dist(e.touches)/pd,px:m[0]-r.left-w.clientLeft,py:m[1]-r.top-w.clientTop};
-    if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!last||!pa)return;setZoom(last.z,false,{fx:pa.fx,fy:pa.fy,px:last.px,py:last.py});});},{passive:false});
-  const pEnd=e=>{if(e.touches.length<2){pd=0;pa=null;last=null;}};
+    if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!last||!pa)return;zoomLive(last.z,{fx:pa.fx,fy:pa.fy,px:last.px,py:last.py});});},{passive:false});
+  const pEnd=e=>{if(e.touches.length<2){pd=0;pa=null;last=null;liveEnd();}}; // 放開手指就立刻換成清晰畫面
   w.addEventListener('touchend',pEnd,{passive:true});w.addEventListener('touchcancel',pEnd,{passive:true});
   w.addEventListener('gesturestart',e=>e.preventDefault()); // iOS Safari：擋掉整頁縮放
 })();
