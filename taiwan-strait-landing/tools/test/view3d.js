@@ -137,7 +137,7 @@ const OUT=process.env.SHOTS||'/tmp';
     const r=await p.evaluate(()=>new Promise(res=>{const af=airfields()[0],port=PORTS.find(k=>TER[k]&&TER[k].isl==='TW'),sv={owner:S.owner[af.k],pd:S.portDown[port],ctrl:S.ctrl,mode:S.mode,sel:S.sel};
       S.ctrl={atk:'human',def:'human'};S.owner[af.k]='atk';S.portDown[port]=1;S.mode=null;S.sel=null;render();
       setTimeout(()=>{const g=document.getElementById('gD'),q=s=>g.querySelectorAll(s).length,a={nodes:q(V3O_SEL),spr:V3O.items.length,vis:V3O.items.filter(i=>i.sp.visible).length,dead:[...V3O.tex.values()].filter(e=>e.dead).length,
-          mport:q('.mport'),btag:q('.btag'),af3:q('.fxt.af3'),pdown:q('.fxt.dead'),btagSpr:V3O.items.filter(i=>i.d.pick&&i.d.pick.base).length,facSpr:V3O.items.filter(i=>i.d.pick&&i.d.pick.fac).length,afk:af.k,site:V3S.items.length,siteVis:V3S.items.filter(m=>m.visible).length,siteWant:Object.values(TER).filter(h=>v3SKind(h)&&tileDetail0(h,0,0)).length,siteAir:Object.values(TER).filter(h=>h.t==='air').length,lines:V3O.lines.length,btl:q('.btl')};
+          mport:q('.mport'),btag:q('.btag'),af3:q('.fxt.af3'),pdown:q('.fxt.dead'),btagSpr:V3O.items.filter(i=>i.d.pick&&i.d.pick.base).length,facSpr:V3O.items.filter(i=>i.d.pick&&i.d.pick.fac).length,afk:af.k,site:V3S.items.length,siteVis:V3S.items.filter(m=>m.visible).length,siteWant:Object.values(TER).filter(h=>(v3SKind(h)==='air'||v3SKind(h)==='port')&&tileDetail0(h,0,0)).length,urban:{b:V3UR.nb,p:V3UR.np,cities:Object.values(TER).filter(h=>v3SKind(h)==='city').length,towns:Object.values(TER).filter(h=>v3SKind(h)==='town').length},siteAir:Object.values(TER).filter(h=>h.t==='air').length,lines:V3O.lines.length,btl:q('.btl')};
         // 點基地標籤：把滑鼠放在看板中心，走 3D 的點擊流程
         const it=V3O.items.find(i=>i.d.pick&&i.d.pick.base===af.k);let hit=null,fh=null;
         if(it){window.__v3.focus(K(...[it.d.hex.c,it.d.hex.r]),120);V3.view.pitch=1.1;v3PlaceCam();const sp=it.sp,ks=v3UScale(),sc=v3ScreenOf(sp.position.x,sp.position.y,sp.position.z),w=sp.scale.x/ks,h=sp.scale.y/ks;
@@ -153,7 +153,8 @@ const OUT=process.env.SHOTS||'/tmp';
         setTimeout(()=>{a.after=V3O.items.length;a.nodesAfter=document.getElementById('gD').querySelectorAll(V3O_SEL).length;a.pdAfter=document.getElementById('gD').querySelectorAll('.fxt.dead').length;res(a);},600);},700);}));
     ok(r.nodes>0&&r.spr===r.nodes&&r.vis===r.nodes&&r.dead===0,'2D 小圖示轉成 3D 看板（含 2-3）：節點 '+r.nodes+'、看板 '+r.spr+'、已載入 '+r.vis+'、失敗 '+r.dead);
     ok(r.mport>=5&&r.btag>=3&&r.af3>=1&&r.pdown>=1,'次要港口 '+r.mport+'、基地標籤 '+r.btag+'、機場損毀 '+r.af3+'、港口損毀 '+r.pdown);
-    ok(r.site>0&&r.site===r.siteWant&&r.siteVis===r.site&&r.siteAir>0,'機場跑道、港口碼頭、城市房屋貼在地面：'+r.siteVis+'／'+r.siteWant+' 處（機場 '+r.siteAir+' 座）');
+    ok(r.site>0&&r.site===r.siteWant&&r.siteVis===r.site&&r.siteAir>0,'機場跑道、港口碼頭貼在地面：'+r.siteVis+'／'+r.siteWant+' 處（機場 '+r.siteAir+' 座）');
+    ok(r.urban.p===r.urban.cities+r.urban.towns&&r.urban.b>=r.urban.cities*10+r.urban.towns*3,'城市與城鎮改 3D 建築：'+r.urban.b+' 棟、市區底色 '+r.urban.p+' 處（城市 '+r.urban.cities+'、城鎮 '+r.urban.towns+'）');
     ok(r.btl>0&&r.lines===r.btl,'基地標籤連到機場的細線：2D '+r.btl+' 條、3D '+r.lines+' 條');
     ok(r.btagSpr===r.btag&&r.hit===r.afk,'基地標籤可點：點 3D 看板中心 → 選到該機場（'+r.hit+'／'+r.afk+'）');
     ok(r.facSpr>0&&r.fh===r.facWant,'設施圖示可點：點看板中心得到設施（'+r.fh+'／'+r.facWant+'）');
@@ -243,8 +244,9 @@ const OUT=process.env.SHOTS||'/tmp';
       for(const [n,d] of [['far',700],['near',120]]){V3.view.dist=d;v3PlaceCam();await w(700);
         const G=v3FxGlyph('air',['j16','j16','j16'],'#fff',{});G.setAttribute('transform','translate(300 300) rotate(0) scale(1)');v3FxGlyphUpdate(G);
         const sp=G.jets[0].sp,tn=v3FxText?(()=>{const n0=v3FxGrp().children.length;v3FxText([300,300],'測試','atk',3000);const s=v3FxGrp().children[v3FxGrp().children.length-1];return s;})():null;await w(200);
-        res[n]={k:+v3FxK().toFixed(2),jet:+sp.scale.x.toFixed(5),txt:tn?+tn.scale.x.toFixed(5):0,tv:tn?tn.visible&&tn.material.opacity>0:0};G.remove();}
+        res[n]={bld:V3UR.city.visible,pc:V3UR.pcity.visible,k:+v3FxK().toFixed(2),jet:+sp.scale.x.toFixed(5),txt:tn?+tn.scale.x.toFixed(5):0,tv:tn?tn.visible&&tn.material.opacity>0:0};G.remove();}
       V3.view.dist=d0;v3PlaceCam();await w(400);return res;});
+    ok(!fx.far.bld&&fx.far.pc&&fx.near.bld,'城市建築遠看隱藏（只留市區底色）、近看顯示');
     ok(fx.far.k<fx.near.k&&fx.near.k===1&&fx.far.jet<fx.near.jet*.7&&fx.far.txt<fx.near.txt*.7,'3D 特效跟著縮放：遠看飛機圖示與飄字變小（係數 '+fx.far.k+'／'+fx.near.k+'；飛機 '+fx.far.jet+'／'+fx.near.jet+'；字 '+fx.far.txt+'／'+fx.near.txt+'）');
     const oc=await p.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),c=TER[SPOT.tcport],st=()=>({hid:[...V3U.map.values()].filter(g=>g.userData.occ).length,bad:[...V3U.map.values()].filter(g=>g.userData.occ&&(g.userData.sp.visible||g.userData.sp2.visible)).length,
         pk:[...V3U.map.values()].filter(g=>g.userData.occ&&v3UnitAtScreen(...(()=>{const s=v3ScreenOf(g.position.x,g.position.y+.8+8,g.position.z);return s||[-9,-9];})())===g.userData.u).length});
