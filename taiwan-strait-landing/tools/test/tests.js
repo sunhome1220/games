@@ -235,7 +235,7 @@ add('首頁：選戰役模式或任務挑戰','medium',async c=>{const r=[];
   r.push([!errs.length,'首頁：沒有頁面錯誤 '+JSON.stringify(errs)]);return r;});
 
 add('戰役模式中回首頁：標題列的首頁鈕；設定精靈不再有任務小連結','medium',async c=>{const r=[];
-  const p=await L.open(c.b,c.url,'?home=1',{});await p.click('#hmCampaign');await p.waitForTimeout(200);
+  const p=await L.open(c.b,c.url,'?home=1',{fast:true});await p.click('#hmCampaign');await p.waitForTimeout(200);
   r.push([await p.evaluate(()=>!document.getElementById('btnMission')&&!document.getElementById('btnMission2')&&!!document.getElementById('btnDefault')&&!!document.getElementById('btnHome')),'設定精靈：任務小連結已移除（保留「依預設值直接開始」）；標題列有首頁鈕']);
   await p.click('#wzNext');await p.click('#wzNext');const wzI=await p.evaluate(()=>WZ.i);await p.click('#btnHome');await p.waitForTimeout(200);
   r.push([await p.evaluate(()=>!document.getElementById('home').hidden&&!!document.getElementById('hmMission')),'設定精靈中按首頁鈕：直接回到首頁（不重新載入）']);
@@ -279,7 +279,7 @@ add('admin.html：在瀏覽器內算管理者雜湊、產生 status.json','mediu
 
 add('回首頁統一用同位置的房子圖示：首頁子頁、設定視窗、任務簡報','medium',async c=>{const r=[];
   const rect=pg=>pg.evaluate(()=>{const h=document.getElementById('btnHome').getBoundingClientRect(),f=document.getElementById('homeFab'),q=f.getBoundingClientRect();return {vis:!f.hidden,same:Math.abs(h.left-q.left)<1.5&&Math.abs(h.top-q.top)<1.5&&Math.abs(h.width-q.width)<1.5,mode:f.dataset.mode};});
-  let p=await L.open(c.b,c.url,'?home=1',{});
+  let p=await L.open(c.b,c.url,'?home=1',{fast:true});
   r.push([!(await rect(p)).vis,'首頁主畫面：不顯示（已經在首頁）']);
   await p.click('#hmSettings');let a=await rect(p);r.push([a.vis&&a.same&&a.mode==='sub','首頁子頁（設定）：房子圖示在標題列首頁鈕的同一位置']);
   await p.click('#homeFab');await p.waitForTimeout(150);r.push([await p.evaluate(()=>!!document.getElementById('hmCampaign')&&document.getElementById('homeFab').hidden),'按房子圖示：回首頁主畫面']);
@@ -289,7 +289,7 @@ add('回首頁統一用同位置的房子圖示：首頁子頁、設定視窗、
   await p.click('#homeFab');await p.waitForTimeout(200);r.push([await p.evaluate(()=>!document.getElementById('home').hidden&&document.getElementById('modal').hidden&&document.getElementById('homeFab').hidden),'設定視窗裡按房子圖示：關閉視窗、回到首頁']);
   await p.click('#hmCampaign');await p.evaluate(()=>{mboxSet('');$('#mbox').innerHTML='<p>事件</p>';$('#modal').hidden=false;});await p.waitForTimeout(150);
   r.push([await p.evaluate(()=>document.getElementById('homeFab').hidden),'一般事件彈窗（沒有標記）：不顯示，避免誤按']);await p.close();
-  p=await L.open(c.b,c.url,'?mission=carrier',{});await p.waitForTimeout(500);a=await rect(p);
+  p=await L.open(c.b,c.url,'?mission=carrier',{fast:true});await p.waitForTimeout(500);a=await rect(p);
   r.push([a.vis&&a.same&&await p.evaluate(()=>!document.getElementById('misExit')&&!!document.getElementById('misGo')),'任務簡報：房子圖示在同一位置，原本的「回主遊戲」按鈕已移除']);
   await p.click('#homeFab');await p.waitForFunction(()=>/home=1/.test(location.search)&&document.getElementById('home')&&!document.getElementById('home').hidden,null,{timeout:20000}).catch(()=>{});await p.waitForTimeout(300);r.push([await p.evaluate(()=>!document.getElementById('home').hidden&&/home=1/.test(location.search)),'任務中按房子圖示：回到首頁']);
   r.push(...noErr(p,'房子圖示'));await p.close();return r;});
@@ -316,7 +316,7 @@ add('任務「截斷後續梯隊」：累計滾裝船損失、評星門檻、任
     r.push([await p.evaluate(w=>document.getElementById('mbox').textContent.includes(w),want),'時限到（累計 '+ro+' 艘）：'+want]);await p.close();}
   return r;});
 
-add('首頁：設定頁（系統設定搬到首頁）','medium',async c=>{const p=await L.open(c.b,c.url,'?home=1',{});const r=[];
+add('首頁：設定頁（系統設定搬到首頁）','medium',async c=>{const p=await L.open(c.b,c.url,'?home=1',{fast:true});const r=[];
   await p.click('#hmSettings');
   const a=await p.evaluate(()=>({set:!!document.querySelector('#homeSet'),lang:document.querySelectorAll('#homeSet [data-lang]').length,pref:document.querySelectorAll('#homeSet [data-pref]').length,qual:document.querySelectorAll('#homeSet [data-qual]').length,hist:!!document.querySelector('#homeSet #stHist'),stRun:!!document.querySelector('#stRun'),stHome:!!document.querySelector('#stHome'),stClose:!!document.querySelector('#stClose'),back:!!document.querySelector('#homeFab:not([hidden])'),eyebrow:!!document.querySelector('#homeSet .eyebrow')}));
   r.push([a.set&&a.lang===4&&a.pref>=8&&a.qual===2&&a.hist&&!a.stRun&&!a.stHome&&!a.stClose&&a.back&&!a.eyebrow,'設定頁：語言 '+a.lang+' 個、偏好選項 '+a.pref+' 個、畫質 '+a.qual+' 個、戰績紀錄；不含統計／回首頁／關閉 '+JSON.stringify(a)]);
@@ -332,7 +332,7 @@ add('首頁：設定頁（系統設定搬到首頁）','medium',async c=>{const 
   r.push([await p.evaluate(()=>!document.getElementById('home').hidden&&!!document.getElementById('hmSettings')),'← 回首頁：回到三個選項']);
   r.push(...noErr(p,'首頁設定'));await p.close();return r;});
 
-add('首頁：手把可選戰役模式／任務挑戰、○ 返回、△ 進戰役模式','medium',async c=>{const p=await L.open(c.b,c.url,'?home=1',{pad:true});const r=[];
+add('首頁：手把可選戰役模式／任務挑戰、○ 返回、△ 進戰役模式','medium',async c=>{const p=await L.open(c.b,c.url,'?home=1',{pad:true,fast:true});const r=[];
   const press=i=>padPress(p,i,110,220);
   const st=()=>p.evaluate(()=>({home:!document.getElementById('home').hidden,act:document.activeElement&&document.activeElement.id,missions:document.querySelectorAll('#homeIn a.hm-card').length,back:!!document.querySelector('#homeFab:not([hidden])')}));
   await p.waitForTimeout(500);let s0=await st();
@@ -425,7 +425,7 @@ add('卡頓偵測：連續兩次慢才提醒、四個按鈕','medium',async c=>{
   p=await L.open(c.b,c.url,'?debug=1',{hide:true,jank:true});await L.startGame(p);await p.evaluate(()=>{__jank.JANK.warm=0;});await feed(p,80,40);await feed(p,80,40);
   await p.evaluate(()=>document.getElementById('jankNever').click());r.push([await p.evaluate(()=>!document.getElementById('jankCard')&&localStorage.getItem('tsl-jank')==='0'&&!FXOFF),'按「不再提醒」：記在這台裝置、動畫不變']);
   r.push([!(await feed(p,80,40)),'這局不會再問']);await p.close();
-  p=await L.open(c.b,c.url,'?debug=1',{hide:true});await L.startGame(p);await p.evaluate(()=>{__jank.JANK.warm=0;});await feed(p,80,40);r.push([!(await feed(p,80,40)),'網址 nojank=1（測試預設）：不提醒']);await p.close();
+  p=await L.open(c.b,c.url,'?debug=1',{hide:true,fast:true});await L.startGame(p);await p.evaluate(()=>{__jank.JANK.warm=0;});await feed(p,80,40);r.push([!(await feed(p,80,40)),'網址 nojank=1（測試預設）：不提醒']);await p.close();
   return r;});
 
 add('潛艦開火後脫離、最後已知位置、反潛搜索預覽','medium',async c=>{const r=[];

@@ -5,7 +5,7 @@
 const L=require('./lib.js'),{chromium,devices}=require('playwright'),path=require('path');
 const OUT=process.env.SHOTS||'/tmp';
 (async()=>{const {s,url}=await L.serve(),b=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
-  let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
+  let fails=0;const T0=Date.now(),ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+'['+((Date.now()-T0)/1000).toFixed(0)+'s] '+m);if(!c)fails++;};
   const p=await L.open(b,url,'?debug=1&fast=1',{fast:false,wait:1500});
   await p.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});
   await L.startGame(p).catch(()=>{});
