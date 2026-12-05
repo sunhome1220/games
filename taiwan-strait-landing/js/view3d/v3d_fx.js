@@ -5,19 +5,26 @@
    座標：2D 地圖像素 p=[x,y] → 世界 (x·V3K, 地形高度, y·V3K)。2D 的「弧度」arc（往上彎的像素）在 3D 變成真的高度。
    大小：火光、煙、文字都是固定螢幕大小的 Sprite（sizeAttenuation:false，同棋子立牌），縮遠也看得到。
    用 fxanim 的 tween（同樣乘 fxK() 播放速度），每一格呼叫 v3Wake() 讓繪製迴圈在播放期間保持運作。 */
-const V3F={grp:null,tex:{},txt:new Map(),n:0,S:1.6,ALT:1.6};
+const V3F={grp:null,tex:{},txt:new Map(),n:0,S:1.6,ALT:1.6,MS:1.3};
 const v3FxOn=()=>typeof V3!=='undefined'&&V3.on&&V3.ready;
 function v3FxGrp(){if(!V3F.grp){V3F.grp=new V3.T.Group();V3F.grp.renderOrder=3;V3.scene.add(V3F.grp);}return V3F.grp;}
 function v3FxTex(kind){ // 共用貼圖：glow 柔光圓點、ring 圓環、puff 煙團（只建一次）
   let t=V3F.tex[kind];if(t)return t;
   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
-  if(kind==='ring'){x.strokeStyle='#fff';x.lineWidth=5;x.beginPath();x.arc(32,32,28,0,Math.PI*2);x.stroke();}
+  if(kind==='disc'){x.fillStyle='#fff';x.beginPath();x.arc(32,32,31,0,Math.PI*2);x.fill();} // 2D 的火光、煙都是實心圓
+  else if(kind==='spark'){c.width=64;c.height=16;x.strokeStyle='#fff';x.lineWidth=12;x.lineCap='round';x.beginPath();x.moveTo(8,8);x.lineTo(56,8);x.stroke();}
   else{const g=x.createRadialGradient(32,32,0,32,32,32);
     if(kind==='puff'){g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.6,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');}
     else{g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');}
     x.fillStyle=g;x.fillRect(0,0,64,64);}
   t=new V3.T.CanvasTexture(c);t.colorSpace=V3.T.SRGBColorSpace;V3F.tex[kind]=t;return t;
 }
+function v3FxRingTex(lw){ // 圓環：線寬固定 2D 像素，半徑變大時環變細，所以依「線寬／直徑」分幾種貼圖輪流用
+  const key='ring'+lw;let t=V3F.tex[key];if(t)return t;
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.strokeStyle='#fff';x.lineWidth=lw;x.beginPath();x.arc(64,64,63-lw/2,0,Math.PI*2);x.stroke();
+  t=new V3.T.CanvasTexture(c);t.colorSpace=V3.T.SRGBColorSpace;V3F.tex[key]=t;return t;
+}
+const V3_RLW=[2,3,5,8,13,22,40];
 const v3FxPx=()=>v3UScale()*V3F.S; // 1 個 2D 像素 → sprite 縮放（固定螢幕大小）
 function v3FxW(p,alt){const x=p[0]*V3K,z=p[1]*V3K;return new V3.T.Vector3(x,v3Height(x,z)+.4+(alt||0),z);}
 function v3FxWpp(v){return V3.cam.position.distanceTo(v)*v3UScale()*V3F.S;} // 該位置 1 個螢幕像素（×S）等於幾個世界單位
@@ -27,19 +34,20 @@ function v3FxSprite(tex,col,op){
 }
 function v3FxKill(o){if(!o)return;if(o.parent)o.parent.remove(o);if(o.material){if(o.material.map&&o.material.map.userData.txt)v3FxTxtRel(o.material.map);o.material.dispose();}if(o.geometry)o.geometry.dispose();V3F.n--;}
 function v3FxTween(ms,fn,end){tween(ms,k=>{if(!V3.on)return;fn(k);v3Wake();},end);} // 切回 2D 後照樣跑完（時間點不變），只是不再更新畫面
-function v3FxFlash(p,r1,r2,col,ms,alt){const s=v3FxSprite(v3FxTex('glow'),col,.9);s.position.copy(v3FxW(p,alt));
+function v3FxFlash(p,r1,r2,col,ms,alt){const s=v3FxSprite(v3FxTex('disc'),col,.9);s.position.copy(v3FxW(p,alt));
   v3FxTween(ms,k=>{const r=(r1+(r2-r1)*k)*2*v3FxPx();s.scale.set(r,r,1);s.material.opacity=.9*(1-k);},()=>v3FxKill(s));}
-function v3FxRing(p,r1,r2,col,ms){const s=v3FxSprite(v3FxTex('ring'),col,1);s.position.copy(v3FxW(p));
-  v3FxTween(ms,k=>{const r=(r1+(r2-r1)*k)*2*v3FxPx();s.scale.set(r,r,1);s.material.opacity=1-k;},()=>v3FxKill(s));}
-function v3FxSparks(p,n,len,col,ms){
+function v3FxRing(p,r1,r2,col,ms,w){const s=v3FxSprite(v3FxRingTex(5),col,1);s.position.copy(v3FxW(p));w=w||2;
+  v3FxTween(ms,k=>{const rp=r1+(r2-r1)*k,r=rp*2*v3FxPx();s.scale.set(r,r,1);s.material.opacity=1-k;
+    const need=128*w/(2*Math.max(1,rp));let b=V3_RLW[0];for(const v of V3_RLW)if(Math.abs(v-need)<Math.abs(b-need))b=v;const t=v3FxRingTex(b);if(s.material.map!==t)s.material.map=t;},()=>v3FxKill(s));}
+function v3FxSparks(p,n,len,col,ms){ // 2D 是由中心向外的短線（線寬 2、圓頭），這裡同樣用短線貼圖，朝螢幕上的放射方向轉
   const c=v3FxW(p,1),R=new V3.T.Vector3(),U=new V3.T.Vector3();V3.cam.matrixWorld.extractBasis(R,U,new V3.T.Vector3());
-  const ss=[];for(let i=0;i<n;i++){const s=v3FxSprite(v3FxTex('glow'),col,1),a=Math.PI*2*i/n+NR()*.6;ss.push([s,Math.cos(a),Math.sin(a)*.8]);}
-  v3FxTween(ms,k=>{const w=v3FxWpp(c),d=(4+len*k)*w,sz=3*v3FxPx()*(1-k*.5);
-    for(const [s,dx,dy] of ss){s.position.copy(c).addScaledVector(R,dx*d).addScaledVector(U,-dy*d);s.scale.set(sz,sz,1);s.material.opacity=1-k;}},()=>ss.forEach(([s])=>v3FxKill(s)));}
+  const ss=[];for(let i=0;i<n;i++){const s=v3FxSprite(v3FxTex('spark'),col,1),a=Math.PI*2*i/n+NR()*.6;s.material.rotation=Math.atan2(-Math.sin(a)*.8,Math.cos(a));ss.push([s,Math.cos(a),Math.sin(a)*.8]);}
+  v3FxTween(ms,k=>{const w=v3FxWpp(c),q=v3FxPx(),r0=4+len*k*.55,r1=4+len*k,d=(r0+r1)/2*w;
+    for(const [s,dx,dy] of ss){s.position.copy(c).addScaledVector(R,dx*d).addScaledVector(U,-dy*d);s.scale.set((r1-r0+3)*q,3*q,1);s.material.opacity=1-k;}},()=>ss.forEach(([s])=>v3FxKill(s)));}
 let V3PUFF=0;
 function v3FxPuff(p,r1,r2,col,op,ms,alt){
   if(V3PUFF>(LITE?40:150))return;V3PUFF++;
-  const s=v3FxSprite(v3FxTex('puff'),col,op),b=v3FxW(p,alt);s.position.copy(b);
+  const s=v3FxSprite(v3FxTex('disc'),col,op),b=v3FxW(p,alt);s.position.copy(b);
   v3FxTween(ms,k=>{const r=(r1+(r2-r1)*Math.sqrt(k))*2*v3FxPx();s.scale.set(r,r,1);s.position.y=b.y+k*1.5;s.material.opacity=op*(1-k)*(1-k);},()=>{v3FxKill(s);V3PUFF--;});}
 const V3FX_TXT={atk:'#c8372d',def:'#1f5aa6',dead:'#7a1810'};
 function v3FxTxtTex(s,cls){ // 浮動文字貼圖：同文字同顏色共用，最後一個用完才釋放
@@ -55,23 +63,52 @@ function v3FxText(p,str,cls,ms){
   v3FxTween(ms||950,k=>{const q=v3FxPx();s.scale.set(t.userData.w*q,t.userData.h*q,1);s.center.set(.5,-(18+18*k)/t.userData.h*1.0);s.material.opacity=k<.65?1:1-(k-.65)/.35;},()=>v3FxKill(s));
 }
 /* 飛行物：a→b 的地面路徑＋高度（2D 弧度 arc → 高度 |arc|·V3K·ALT，拋物線）；途中不低於地形。
-   彈體：亮點（顏色 o.color，大小 o.r）；尾跡：一串由尾焰色漸變成灰白、漸小漸淡的光點（WebGL 的線只有 1 像素，遠看不見）；有 puff 的彈種（彈道飛彈、火箭）沿途留煙。 */
+   畫法照 2D：飛彈用同樣的造型（FXSHAPE 的路徑、灰邊、尾焰與亮芯閃動、外圍光暈）貼成圖示朝飛行方向轉；尾跡是一條由尾焰色漸變成灰白、漸細漸淡的帶狀色帶；
+   有 puff 的彈種（彈道飛彈、火箭）沿途留煙。非飛彈（砲彈）是實心圓點加一段直線尾跡。 */
+function v3FxMisTex(shape,col,trail,v){ // 飛彈圖示貼圖（朝右、中心在彈體中心）；v＝尾焰長短的 4 種樣子，每格隨機換一種造成閃動
+  const key='ms|'+shape+'|'+col+'|'+trail+'|'+v;let t=V3F.tex[key];if(t)return t;
+  const sh=FXSHAPE[shape]||FXSHAPE.asm,U=2.8,c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);x.scale(U,U);
+  x.globalAlpha=sh.glowO||.2;x.fillStyle=trail;x.beginPath();x.arc(0,0,sh.glow||5,0,Math.PI*2);x.fill();x.globalAlpha=1;
+  const fs=sh.fl==null?1:sh.fl,fl=(7+v*2)*fs,fw=(2.6+v*.25)*Math.max(.4,fs),tx=sh.tail||7;
+  if(fs>0){x.fillStyle=sh.flameC||'#ff8a1f';x.fill(new Path2D('M-'+tx+',0L-'+(tx+fl)+','+(-fw*.35)+'L-'+(tx+fl*.6)+',0L-'+(tx+fl)+','+(fw*.35)+'Z M-'+tx+','+(-fw)+'Q-'+(tx+fl*.8)+',0 -'+tx+','+fw+'Z'));
+    x.fillStyle='#fff6c0';x.fill(new Path2D('M-'+tx+','+(-1.3*fs)+'Q-'+(tx+fl*.55)+',0 -'+tx+','+(1.3*fs)+'Z'));}
+  const bp=new Path2D(sh.d);x.fillStyle=col;x.fill(bp);x.strokeStyle='#3a3a3a';x.lineWidth=.45;x.lineJoin='round';x.stroke(bp);
+  t=new V3.T.CanvasTexture(c);t.colorSpace=V3.T.SRGBColorSpace;V3F.tex[key]=t;return t;
+}
+function v3FxRibbon(n){ // 帶狀色帶：n 個點、每點左右兩個頂點（含 RGBA 漸層），每格重新擺位置
+  const T=V3.T,g=new T.BufferGeometry(),idx=[];for(let i=0;i<n-1;i++){const a=2*i;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(n*6),3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(n*8),4));g.setIndex(idx);
+  const m=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide}),o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=3;v3FxGrp().add(o);V3F.n++;return o;
+}
+function v3FxRibbonSet(o,pts,wpx,cols){ // pts：世界座標點列；wpx：每點寬度（2D 像素）；cols：每點 [r,g,b,a]
+  const pos=o.geometry.attributes.position,col=o.geometry.attributes.color,F=V3.cam.getWorldDirection(new V3.T.Vector3()),d=new V3.T.Vector3(),sd=new V3.T.Vector3();
+  for(let i=0;i<pts.length;i++){
+    const P=pts[i],Q=pts[Math.min(pts.length-1,i+1)],Pp=pts[Math.max(0,i-1)];d.copy(Pp).sub(Q);if(d.lengthSq()<1e-12)d.set(1,0,0);d.normalize();
+    sd.crossVectors(d,F);if(sd.lengthSq()<1e-9)sd.set(0,1,0);sd.normalize().multiplyScalar(.5*wpx[i]*v3FxWpp(P));
+    pos.setXYZ(2*i,P.x+sd.x,P.y+sd.y,P.z+sd.z);pos.setXYZ(2*i+1,P.x-sd.x,P.y-sd.y,P.z-sd.z);
+    const c=cols[i];col.setXYZW(2*i,c[0],c[1],c[2],c[3]);col.setXYZW(2*i+1,c[0],c[1],c[2],c[3]);}
+  pos.needsUpdate=true;col.needsUpdate=true;
+}
 function v3FxShot(a,b,o){
   const T=V3.T,A=[a[0]*V3K,a[1]*V3K],B=[b[0]*V3K,b[1]*V3K],hA=v3Height(A[0],A[1])+.4,hB=v3Height(B[0],B[1])+.4,H=Math.abs(o.arc||0)*V3K*V3F.ALT;
   const dx=B[0]-A[0],dz=B[1]-A[1],dl=Math.hypot(dx,dz)||1,nx=-dz/dl,nz=dx/dl,wob=(o.wob||0)*V3K;
   const at=(k,v)=>{k=Math.min(1,Math.max(0,k));let x=A[0]+dx*k,z=A[1]+dz*k;if(wob){const w=Math.sin(k*Math.PI*(o.wf||5))*wob*Math.sin(k*Math.PI);x+=nx*w;z+=nz*w;}
     const y=Math.max(hA+(hB-hA)*k+4*k*(1-k)*H,v3Height(x,z)+.3);return v.set(x,y,z);};
-  const mis=o.style==='mis',sh=mis&&typeof FXSHAPE!=='undefined'?(FXSHAPE[o.shape]||FXSHAPE.asm):null;
-  const body=v3FxSprite(v3FxTex('glow'),o.color||'#ffe08a',1),core=mis?v3FxSprite(v3FxTex('glow'),sh&&sh.fl===0?(o.color||'#fff'):'#fff6c0',1):null;
-  const SEG=LITE?10:18,span=Math.min(.3,80/Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1]))),tc=new T.Color(o.trail||'#ffb347'),sm=new T.Color('#e6e6e6'),tr=[];
-  for(let i=1;i<=SEG;i++){const f=i/SEG,s=v3FxSprite(v3FxTex('glow'),'#fff',0);s.material.color.copy(f<.35?tc:sm);tr.push([s,f]);}
-  const v=new T.Vector3(),big=(o.arc||0)>60,gap=(LITE?95:big?32:42)*fxK(),r=(o.r||3)*(mis?1.7:1.4),w=(o.w||2)*2.2;let last=0;
+  const mis=o.style==='mis',shape=o.shape&&FXSHAPE[o.shape]?o.shape:'asm',sh=mis?FXSHAPE[shape]:null,trailCol=o.trail||'#ffb347',tcol=new T.Color(trailCol),gray=new T.Color('#e6e6e6');
+  const body=mis?v3FxSprite(v3FxMisTex(shape,o.color||'#eee',trailCol,0),'#fff',1):v3FxSprite(v3FxTex('disc'),o.color||'#ffe08a',1);
+  const SEG=mis?(LITE?5:(sh.seg||7)):1,big=(o.arc||0)>60,gap=(LITE?95:big?32:42)*fxK(),sz=mis?(o.r||3)/2.8*.9*(sh.s||1)*V3F.MS:(o.r||3)*V3F.MS;
+  const rib=v3FxRibbon(SEG+1),pts=Array.from({length:SEG+1},()=>new T.Vector3()),v=new T.Vector3(),v2=new T.Vector3();let last=0;
+  const wb=(o.w||2)*V3F.MS;
   v3FxTween(o.dur||300,k=>{
-    at(k,v);body.position.copy(v);core&&core.position.copy(v);const q=v3FxPx();body.scale.set(r*2*q,r*2*q,1);core&&core.scale.set(r*q,r*q,1);
-    for(const [s,f] of tr){const kk=k-f*span;if(kk<0){s.material.opacity=0;continue;}at(kk,s.position);const z=w*(1.2-f*.8)*q;s.scale.set(z,z,1);s.material.opacity=.85*(1-f);}
+    at(k,v);body.position.copy(v);const q=v3FxPx();
+    if(mis){at(Math.min(1,k+.02),v2);const s1=v3ScreenOf(v.x,v.y,v.z),s2=v3ScreenOf(v2.x,v2.y,v2.z);if(s1&&s2&&Math.hypot(s2[0]-s1[0],s2[1]-s1[1])>.01)body.material.rotation=Math.atan2(-(s2[1]-s1[1]),s2[0]-s1[0]);
+      const m=v3FxMisTex(shape,o.color||'#eee',trailCol,Math.floor(NR()*4));if(body.material.map!==m)body.material.map=m;const z=128/2.8*sz*q;body.scale.set(z,z,1);
+      const wd=[],cl=[];for(let i=0;i<=SEG;i++){const kk=k-i*.035;at(kk,pts[i]);const f=i/SEG,c=f<.3?tcol:gray;wd.push(wb*(1.15-f*.85));cl.push([c.r,c.g,c.b,kk<-.05?0:.8*(1-f)]);}
+      v3FxRibbonSet(rib,pts,wd,cl);}
+    else{const z=sz*2*q;body.scale.set(z,z,1);at(k,pts[1]);at(k-.28,pts[0]);const c=tcol;v3FxRibbonSet(rib,pts,[wb,wb],[[c.r,c.g,c.b,.85],[c.r,c.g,c.b,.85]]);}
     const now=performance.now();
     if(sh&&sh.puff&&!reduce()&&now-last>gap&&k>.03&&k<.97){last=now;at(k-.025,v);const pp=[v.x/V3K,v.z/V3K],alt=v.y-v3Height(v.x,v.z)-.4;v3FxPuff(pp,1.6,big?7:4.6,'#f0f0f0',big?.8:.65,big?1200:820,alt);}
-  },()=>{v3FxKill(body);v3FxKill(core);tr.forEach(([s])=>v3FxKill(s));if(o.end)o.end();});
+  },()=>{v3FxKill(body);v3FxKill(rib);if(o.end)o.end();});
 }
 function v3FxShake(id,hit){ // 被打中的棋子：左右抖動，命中時閃兩下（同 2D 的時間）
   const g=V3U.map.get(id);if(!g)return;const x0=g.position.x,sp=g.userData.sp;
@@ -84,13 +121,14 @@ function v3FxShake(id,hit){ // 被打中的棋子：左右抖動，命中時閃�
    setAttribute('opacity',…)、remove()，這裡把這些設定轉成 3D：飛機是固定螢幕大小的圖示（從上往下看的機影，朝飛行方向轉），
    飛在地面上方，地面有影子；三機編隊各一個圖示。所以編隊、返航轉彎、墜落、艦載機、空降、直升機的時間點與 2D 完全相同，不用複製動畫程式。 */
 const V3A={ALT:12,HALT:3.5,JET:32,BM:44,HEL:44,FORM:[[7,0],[-5,-9],[-5,9]]};
-function v3FxPlaneTex(kind,col,stealth){
-  const key='pl|'+kind+'|'+col+(stealth?'s':'');let t=V3F.tex[key];if(t)return t;
+function v3FxPlaneTex(kind,col,stealth,glow){
+  const key='pl|'+kind+'|'+col+(stealth?'s':'')+(glow?'g':'');let t=V3F.tex[key];if(t)return t;
   const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
   x.translate(48,48);const k=kind==='bm'?2.9:3.3;x.scale(k,k);
   const p=new Path2D(AIRG[kind]||AIRG.f4);x.fillStyle=col;x.strokeStyle='#fff';x.lineWidth=1.5;x.lineJoin='round';
   if(stealth)x.setLineDash([2,1.5]);x.fill(p);x.stroke(p);x.setLineDash([]);
   x.fillStyle='#cfeaff';x.fill(new Path2D(kind==='bm'?'M6,-1.2 L10,0 L6,1.2Z':'M5,-1.1 L9,0 L5,1.1Z'));
+  if(glow){x.fillStyle='rgba(255,179,71,.9)';const n=kind==='bm'?2:1;for(let i=0;i<n;i++){x.beginPath();x.arc(-11.5,n===1?0:(i?5.5:-5.5),1.8,0,Math.PI*2);x.fill();}}
   t=new V3.T.CanvasTexture(c);t.colorSpace=V3.T.SRGBColorSpace;V3F.tex[key]=t;return t;
 }
 function v3FxHeliTex(col,rotor){
@@ -114,7 +152,7 @@ function v3FxGlyph(type,kind,col,opt){
   const G={x:0,z:0,ang:0,sc:1,op:heli?0:(stealth?.28:1),dead:false,jets:[],rotor:null,_pl:[]};
   const offs=heli||(opt&&opt.one)?[[0,0]]:V3A.FORM.map(([x,y])=>[x*f,y*f]);
   for(const [dx,dy] of offs){
-    const sp=v3FxSprite(heli?v3FxHeliTex(col||'#3f7fd0'):v3FxPlaneTex(kind,col,stealth),'#fff',1),sh=v3FxSprite(v3FxTex('glow'),'#000',.25);
+    const sp=v3FxSprite(heli?v3FxHeliTex(col||'#3f7fd0'):v3FxPlaneTex(kind,col,stealth,!opt||opt.glow!==false),'#fff',1),sh=v3FxSprite(v3FxTex('glow'),'#000',.25);
     sp.renderOrder=4;sh.renderOrder=2;const J={dx,dy,r:0,s:1,op:1,alive:true,sp,sh};G.jets.push(J);
     G._pl.unshift({dx,dy,el:{setAttribute(n,v){if(!J.alive)return;if(n==='transform'){const q=v3FxParse(v);J.dx=q.x;J.dy=q.y;J.r=q.r;J.s=q.s/(.5*FXS());}else if(n==='opacity')J.op=+v;v3FxGlyphUpdate(G);},remove(){v3FxJetKill(J);}}});
   }

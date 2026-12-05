@@ -58,7 +58,7 @@ function bez(a,c,b,t){const u=1-t;return [u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+
 const FXS=()=>Math.max(.55,SC)*(typeof ZOOM!=='undefined'&&ZOOM>5?5/ZOOM:1); // 特效尺寸：跟著格子大小縮小，放大到 500% 以上時不再變大
 function fxFlash(p,r1,r2,col,ms,par){if(!par&&FX3())return v3FxFlash(p,r1,r2,col,ms);
   r1*=FXS();r2*=FXS();const e=el('circle',{cx:p[0],cy:p[1],r:r1,fill:col,opacity:.9},par);tween(ms,k=>{e.setAttribute('r',r1+(r2-r1)*k);e.setAttribute('opacity',.9*(1-k));},()=>e.remove());}
-function fxRing(p,r1,r2,col,ms,w,par){if(!par&&FX3())return v3FxRing(p,r1,r2,col,ms);
+function fxRing(p,r1,r2,col,ms,w,par){if(!par&&FX3())return v3FxRing(p,r1,r2,col,ms,w);
   r1*=FXS();r2*=FXS();w=(w||2)*FXS();const e=el('circle',{cx:p[0],cy:p[1],r:r1,fill:'none',stroke:col,'stroke-width':w||2},par);tween(ms,k=>{e.setAttribute('r',r1+(r2-r1)*k);e.setAttribute('opacity',1-k);},()=>e.remove());}
 function fxSparks(p,n,len,col,ms){if(FX3())return v3FxSparks(p,n,len,col,ms);
   len*=FXS();const ls=[];for(let i=0;i<n;i++)ls.push([el('line',{stroke:col,'stroke-width':2,'stroke-linecap':'round'}),Math.PI*2*i/n+NR()*.6]);
