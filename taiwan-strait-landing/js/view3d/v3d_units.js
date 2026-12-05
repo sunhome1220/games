@@ -3,7 +3,7 @@
    單位清單用 visUnits()（和 2D 同一套可見性）。每個單位＝貼地的六角小底座＋一張正對鏡頭、固定螢幕大小的立牌；
    立牌的圖案直接用 2D 的 unitSVG() 產生（樣式照影片匯出 mapImage 的做法：頁面 CSS＋展開的 CSS 變數包進獨立 SVG，再轉成貼圖），
    所以 3D 棋子和 2D 完全一樣（底色、色帶、兵種符號、簡稱、戰力圓點、已行動變暗、冒煙）。位置＝v3W(c,r)＋stackPos 的疊放偏移（px→km）。 */
-const V3U={map:new Map(),tex:new Map(),mats:new Map(),geo:null,ring:null,css:null,ref:{},px:1.45,m:1.45,zlo:false}; // px＝貼圖密度（每個 SVG 單位幾個螢幕像素）；m＝目前棋子實際大小（跟著鏡頭距離縮小，和 2D 一樣）；zlo＝縮小到只留兵種符號
+const V3U={map:new Map(),tex:new Map(),mats:new Map(),geo:null,ring:null,css:null,ref:{},px:1.45,m:1.45,zlo:false,ppu:1.76}; // px＝貼圖密度（每個 SVG 單位幾個螢幕像素）；m＝目前棋子實際大小（跟著鏡頭距離縮小，和 2D 一樣）；zlo＝縮小到只留兵種符號
 const V3U_CROP=[-18,-31,36,51],V3U_TEXMAX=240; // 立牌圖案的範圍（相對棋子中心，unitSVG 在縮放 1 時的座標）：含上方的載運標籤與冒煙
 function v3UCss(){ // 頁面樣式表（只讀一次）
   if(V3U.css!=null)return V3U.css;let css='';
@@ -43,7 +43,7 @@ function v3UTex(f,z){ // 依 SVG 字串快取貼圖；圖片解碼是非同步�
 }
 function v3UCalc(){ // 2D 的棋子縮放公式（usForZoom）搬到 3D：由鏡頭距離算出每個 SVG 單位約幾個螢幕像素，遠看時棋子縮成一格大、只留兵種符號
   if(!V3.cam||!V3.cv||!V3.view)return false;
-  const h=Math.max(1,V3.cv.clientHeight),ppu=h/(2*V3.view.dist*Math.tan(V3.cam.fov*Math.PI/360))*KM_HEX/HPX,us=Math.min(US_BIG,Math.max(PIECE_FIT,26/(30*ppu))),m=Math.min(V3U.px,ppu*us),zlo=30*m<34;
+  const h=Math.max(1,V3.cv.clientHeight),ppu=h/(2*V3.view.dist*Math.tan(V3.cam.fov*Math.PI/360))*KM_HEX/HPX,us=Math.min(US_BIG,Math.max(PIECE_FIT,26/(30*ppu))),m=Math.min(V3U.px,ppu*us),zlo=30*m<34;V3U.ppu=ppu;
   const ch=Math.abs(m-V3U.m)>=.004||zlo!==V3U.zlo,flip=zlo!==V3U.zlo;V3U.m=m;V3U.zlo=zlo;return ch?(flip?2:1):0;
 }
 function v3Occ(x,y,z){ // 鏡頭到 (x,y,z) 的視線是否被地形擋住（沿視線取樣地表高度；視線整段都高於最高山就不用查）

@@ -72,6 +72,6 @@ function v3OSync(){
   v3OFrame();v3Wake();
 }
 function v3OFrame(){ // 固定螢幕大小：畫布大小改變時重算
-  if(!V3O.items.length)return;const q=v3FxPx()*V3O.K,mv=!!document.querySelector('#map.mvsel');
-  for(const it of V3O.items)if(it.sp.visible){const s=q*(it.d.s||1),p=it.sp.position;it.sp.scale.set(it.e.bw*s,it.e.bh*s,1);it.sp.material.opacity=v3Occ(p.x,p.y+2,p.z)?0:it.d.mv&&mv?.3:1;} // 被地形擋住就不畫（透明度 0）
+  if(!V3O.items.length)return;const q=v3UScale()*V3U.m*(V3O.K*V3F.S/V3U.px),zl=V3U.zlo,mv=!!document.querySelector('#map.mvsel');
+  for(const it of V3O.items)if(it.sp.visible){const s=q*(it.d.s||1),p=it.sp.position;it.sp.scale.set(it.e.bw*s,it.e.bh*s,1);it.sp.material.opacity=v3Occ(p.x,p.y+2,p.z)||(it.d.mv&&zl)?0:it.d.mv&&mv?.3:1; /* 縮小時基地標籤隱藏（2D：#map.zlo .btag） */} // 被地形擋住就不畫（透明度 0）
 }
