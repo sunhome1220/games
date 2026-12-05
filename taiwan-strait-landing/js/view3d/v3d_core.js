@@ -85,7 +85,7 @@ async function v3Init(){ // 第一次切到 3D：載入 Three.js、建場景與�
 }
 function v3Loop(now){
   const g=V3.glide;if(g){const t=Math.min(1,((now||performance.now())-g.t0)/g.ms),e=t<.5?2*t*t:1-(-2*t+2)**2/2;V3.view.tx=g.x0+(g.x1-g.x0)*e;V3.view.tz=g.z0+(g.z1-g.z0)*e;if(t>=1)V3.glide=null;v3PlaceCam();}
-  if(V3.dirty>0){V3.dirty--;if(typeof v3RRFrame==='function')v3RRFrame();V3.r.render(V3.scene,V3.cam);V3.frames++;return;}
+  if(V3.dirty>0){V3.dirty--;if(typeof v3UFrame==='function')v3UFrame();if(typeof v3RRFrame==='function')v3RRFrame();V3.r.render(V3.scene,V3.cam);V3.frames++;return;}
   if(++V3.idle>30){V3.loop=false;V3.r.setAnimationLoop(null);}
 }
 function v3Btn(){
@@ -138,7 +138,7 @@ if(/[?&]debug=1/.test(location.search))window.__v3={
   get on(){return V3.on;},hexAt:v3HexAt,height:v3Height,focus:v3Focus,view:V3.view,
   get frames(){return V3.frames;},get loop(){return V3.loop;},get gliding(){return !!V3.glide;},
   pickAt:(x,y)=>v3PickAt(x,y),
-  projectUnit(id){const g=V3U.map.get(id);if(!g)return null;const s=v3ScreenOf(g.position.x,g.position.y+.8,g.position.z);return s?[s[0],s[1]-V3P.cardH*V3U.px/2]:null;},
+  projectUnit(id){const g=V3U.map.get(id);if(!g)return null;const s=v3ScreenOf(g.position.x,g.position.y+.8,g.position.z);return s?[s[0],s[1]-V3P.cardH*V3U.m/2]:null;},
   units:()=>typeof v3UnitList==='function'?v3UnitList():[],visCount:()=>visUnits().length,
   mem:()=>V3.r?{...V3.r.info.memory}:null,
   projectHex(k){const h=TER[k];if(!h||!V3.cam)return null;const p=v3W(h.c,h.r),v=new V3.T.Vector3(p[0],v3Height(p[0],p[1]),p[1]).project(V3.cam),r=V3.cv.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height];},
