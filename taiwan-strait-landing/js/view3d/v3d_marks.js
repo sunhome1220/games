@@ -25,8 +25,8 @@ function v3UPos(u){ // 棋子在 3D 的位置（和 v3Sync 相同算法）
   const sp=stackPos(u),w=v3W(u.c,u.r),x=w[0]+sp[0]*V3K,z=w[1]+sp[1]*V3K;return [x,atSea(u)?0:v3Height(x,z),z];
 }
 function v3MarksSync(){
-  if(!V3.ready||!S||!S.started){if(V3M.hex)V3M.hex.count=0;V3M.rings.forEach(m=>m.visible=false);v3RClear();return;}
-  const T=V3.T;v3ROwn();v3RBeach();v3RRSync();
+  if(!V3.ready||!S||!S.started){if(V3M.hex)V3M.hex.count=0;V3M.rings.forEach(m=>m.visible=false);v3RClear();if(typeof v3OFree==='function')v3OFree();return;}
+  const T=V3.T;v3ROwn();v3RBeach();v3RRSync();if(typeof v3OSync==='function')v3OSync();
   // 可移動範圍（條件照 2D mapMarksSVG）
   const list=humanTurn()&&S.sel&&alive(S.sel)&&S.sel.side===S.phase?[...reach(S.sel)]:[];
   const hm=v3MHexMesh(list.length),mt=new T.Matrix4(),cols={move:v3MColor('--hl-move','rgba(47,125,79,.38)'),sail:v3MColor('--hl-move','rgba(47,125,79,.38)'),land:v3MColor('--hl-land','rgba(200,135,16,.5)'),drop:v3MColor('--hl-drop','rgba(110,70,160,.38)')};
@@ -73,21 +73,24 @@ function v3RFree(){
   V3R.items=[];
 }
 const V3R_PAT={r:j=>j%7<4,d:j=>j%3===0,x:j=>[0,1,2,3,6].includes(j%9)};
-function v3RRSync(){
-  const L=RR3||[],sig=L.map(s=>[s.cls,s.sd,s.txt,s.R,s.circles.join(';')].join('|')).join('#');
+function v3RRSync(){ // 清單＝2D 的射程圈（RR3）＋其他圓環／折線（颱風，v3d_over.js 的 v3OExtra）；每筆可用 col、pat（r／d／x／s）、w、fa（底色透明度）、sa（線透明度）覆蓋樣式
+  const L=(RR3||[]).concat(typeof v3OExtra==='function'?v3OExtra():[]),sig=JSON.stringify(L);
   if(sig===V3R.sig)return;V3R.sig=sig;v3RFree();if(!L.length){v3Wake();return;}
   const T=V3.T;
   for(const s of L){
-    const col=v3MColor(s.sd==='atk'?'--atk':'--def',s.sd==='atk'?'#b3302a':'#1e4f8f')[0],r=s.R*HPX*V3K,cs=s.circles.map(([c,rr])=>v3W(c,rr)),N=180,pat=V3R_PAT[s.cls]||(()=>true),segs=[];
-    cs.forEach((c,ci)=>{for(let j=0;j<N;j++){
+    const ad=s.cls==='ad',col=s.col?new T.Color(s.col):v3MColor(s.sd==='atk'?'--atk':'--def',s.sd==='atk'?'#b3302a':'#1e4f8f')[0],N=180,pat=s.pat?(s.pat==='s'?()=>true:V3R_PAT[s.pat]):(V3R_PAT[s.cls]||(()=>true)),segs=[];
+    let cs=[[0,0]],r=0;if(s.wc){cs=s.wc;r=s.rk;}else if(s.circles){r=s.R*HPX*V3K;cs=s.circles.map(([c,rr])=>v3W(c,rr));}
+    if(s.poly){const P=s.poly;let j=0;for(let i=0;i<P.length-1;i++){const [xa,za]=P[i],[xb,zb]=P[i+1],m=Math.max(1,Math.round(Math.hypot(xb-xa,zb-za)/6)); // 折線切成約 6 km 一段，虛線／點線才有樣式
+      for(let q=0;q<m;q++,j++){if(!pat(j))continue;const x0=xa+(xb-xa)*q/m,z0=za+(zb-za)*q/m,x1=xa+(xb-xa)*(q+1)/m,z1=za+(zb-za)*(q+1)/m;segs.push(x0,v3Height(x0,z0)+.5,z0,x1,v3Height(x1,z1)+.5,z1);}}}
+    else cs.forEach((c,ci)=>{for(let j=0;j<N;j++){
       if(!pat(j))continue;const a0=2*Math.PI*j/N,a1=2*Math.PI*(j+1)/N,x0=c[0]+Math.cos(a0)*r,z0=c[1]+Math.sin(a0)*r,x1=c[0]+Math.cos(a1)*r,z1=c[1]+Math.sin(a1)*r,mx=(x0+x1)/2,mz=(z0+z1)/2;
       if(cs.length>1&&cs.some((o,oi)=>oi!==ci&&Math.hypot(mx-o[0],mz-o[1])<r-.05))continue; // 同類同方的圈合併外框：被別的圈蓋住的部分不畫（2D 用遮罩）
       segs.push(x0,v3Height(x0,z0)+.5,z0,x1,v3Height(x1,z1)+.5,z1);}});
     const n=segs.length/6,g=new T.BufferGeometry(),idx=[];for(let k=0;k<n;k++){const a=4*k;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
     g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(n*12),3));g.setIndex(idx);
-    const it={segs:new Float32Array(segs),w:s.u2?2:1,s},ad=s.cls==='ad';
-    it.line=new T.Mesh(g,new T.MeshBasicMaterial({color:col,transparent:true,opacity:ad?.55:1,depthTest:false,depthWrite:false,side:T.DoubleSide}));it.line.frustumCulled=false;it.line.renderOrder=2;V3.scene.add(it.line);
-    if(ad&&cs.length===1){const f=new T.CircleGeometry(r,72);f.rotateX(-Math.PI/2);it.fill=new T.Mesh(f,new T.MeshBasicMaterial({color:col,transparent:true,opacity:.07,depthTest:false,depthWrite:false}));it.fill.position.set(cs[0][0],.6,cs[0][1]);it.fill.renderOrder=1;it.fill.frustumCulled=false;V3.scene.add(it.fill);}
+    const it={segs:new Float32Array(segs),w:s.w||(s.u2?2:1),s},fa=s.fa!=null?s.fa:ad?.07:0,sa=s.sa!=null?s.sa:ad?.55:1;
+    it.line=new T.Mesh(g,new T.MeshBasicMaterial({color:col,transparent:true,opacity:sa,depthTest:false,depthWrite:false,side:T.DoubleSide}));it.line.frustumCulled=false;it.line.renderOrder=2;V3.scene.add(it.line);
+    if(fa>0&&cs.length===1&&!s.poly){const f=new T.CircleGeometry(r,72);f.rotateX(-Math.PI/2);it.fill=new T.Mesh(f,new T.MeshBasicMaterial({color:col,transparent:true,opacity:fa,depthTest:false,depthWrite:false}));it.fill.position.set(cs[0][0],.6,cs[0][1]);it.fill.renderOrder=1;it.fill.frustumCulled=false;V3.scene.add(it.fill);}
     if(s.txt){const t=v3FxTxtTex(s.txt,s.sd);const sp=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false}));sp.center.set(.5,0);sp.renderOrder=3;
       const x=cs[0][0],z=cs[0][1]-r;sp.position.set(x,v3Height(x,z)+1.2,z);const q=v3FxPx()*.55;sp.scale.set(t.userData.w*q,t.userData.h*q,1);it.lab=sp;V3.scene.add(sp);}
     V3R.items.push(it);
@@ -95,6 +98,7 @@ function v3RRSync(){
   v3RRFrame();v3Wake();
 }
 function v3RRFrame(){ // 線寬固定螢幕大小：每次繪製前依鏡頭距離重算帶狀頂點
+  if(typeof v3OFrame==='function')v3OFrame();
   if(!V3R.items.length)return;const F=V3.cam.getWorldDirection(new V3.T.Vector3()),d=new V3.T.Vector3(),sd=new V3.T.Vector3(),P=new V3.T.Vector3();
   for(const it of V3R.items){
     const pos=it.line.geometry.attributes.position,a=it.segs,n=a.length/6;

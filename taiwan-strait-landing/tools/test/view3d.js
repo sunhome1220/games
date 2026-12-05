@@ -15,7 +15,7 @@ const OUT=process.env.SHOTS||'/tmp';
   const sc=await p.evaluate(()=>window.__v3.selfCheck(300));ok(sc.bad===0,'v3HexAt 自我檢查：'+sc.n+' 格往返，錯 '+sc.bad);
   const pr=await p.evaluate(()=>{const k=SPOT.tcport,xy=window.__v3.projectHex(k);return {k,xy};});ok(!!pr.xy,'projectHex 回傳螢幕座標 '+JSON.stringify(pr.xy));
   const chkUnits=async(tag)=>{const r=await p.evaluate(()=>{render(); // 先重畫：可見狀態（例如潛艦被發現）可能在上次重畫後才變，2D 與 3D 都要等下一次 render 才更新
-      const us=window.__v3.units(),vis=visUnits(),byId=new Map(us.map(u=>[u.id,u]));let bad=0;
+      const us=window.__v3.units(),vis=visUnits().concat(typeof ghostFleetUnits==='function'?ghostFleetUnits():[]),byId=new Map(us.map(u=>[u.id,u]));let bad=0;
       vis.forEach((u,i)=>{const g=byId.get(v3UKey(u,i));if(!g){bad++;return;}const sp=stackPos(u),w=v3W(u.c,u.r);if(Math.abs(g.x-(w[0]+sp[0]*V3K))>1e-3||Math.abs(g.z-(w[1]+sp[1]*V3K))>1e-3)bad++;});
       const ids=vis.map(u=>u.id),dup=ids.filter((x,i)=>ids.indexOf(x)!==i);
       const miss=vis.filter((u,i)=>!byId.get(v3UKey(u,i))).map(u=>({id:u.id,type:u.type,side:u.side,ghost:!!u.ghost,in2d:!!document.querySelector('#map g.u[data-id="'+u.id+'"]'),dropHide:!!u.dropHide}));
@@ -119,6 +119,20 @@ const OUT=process.env.SHOTS||'/tmp';
     ok(r.rr>0&&r.items===r.rr&&r.bad===0,'射程圈：3D 畫出 2D 這次畫的全部 '+r.rr+' 個圈（座標有效）');
     ok(r.lab===r.labWant,'射程圈文字標籤：'+r.lab+'／'+r.labWant);
     ok(r.off===0&&r.rrOff===0,'關掉「射程」「攻擊」後，3D 射程圈全部清掉');}
+  { // 階段 2（PR 2-2）：雷達與設施、水雷與地雷、浪高、颱風、未進場艦隊（2D 小圖示轉成貼圖看板；條件讀 2D 留在 #gD 的節點）
+    const r=await p.evaluate(()=>new Promise(res=>{const t0=TER[SPOT.tcport],seaH=Object.values(TER).find(h=>h.t==='sea'&&hd(h,t0)>=3&&hd(h,t0)<=4),landH=terList('tw',h=>h.isl==='TW').find(h=>h.t!=='sea'&&hd(h,t0)<=2);
+      const sv={ctrl:S.ctrl,mines:S.mines,ty:S.weather.ty,nx:S.nextW};
+      S.ctrl={atk:'human',def:'human'};S.mines={[seaH.k]:1,[landH.k]:1};S.weather.ty={lon:122.2,lat:23.6,R:120,cls:Object.keys(TYC)[0],trail:[[123.4,22.4],[122.8,23]]};S.nextW={ty:{lon:121.6,lat:24.2}};render();
+      setTimeout(()=>{const g=document.getElementById('gD'),q=s=>g.querySelectorAll(s).length,nodes=q('.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab');
+        const a={nodes,spr:V3O.items.length,vis:V3O.items.filter(i=>i.sp.visible).length,dead:[...V3O.tex.values()].filter(e=>e.dead).length,mine:q('.mine'),eye:q('.tyeye'),fac:q('.fac'),wx:q('.wxl'),
+          extra:v3OExtra().length,rr:V3R.items.length,gh:ghostFleetUnits().length,ghIn:ghostFleetUnits().filter(u=>V3U.map.has(u.id)).length};
+        S.ctrl=sv.ctrl;S.mines=sv.mines;S.weather.ty=sv.ty;S.nextW=sv.nx;render();
+        setTimeout(()=>{a.after=V3O.items.length;a.extraAfter=v3OExtra().length;a.dbg=JSON.stringify({mines:Object.keys(S.mines||{}).length,ty:!!S.weather.ty,ctrl:S.ctrl,cls:[...document.getElementById('gD').querySelectorAll('.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab')].map(n=>n.getAttribute('class')).join(',')});a.nodesAfter=document.getElementById('gD').querySelectorAll('.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab').length;res(a);},600);},2500);}));
+    ok(r.nodes>0&&r.spr===r.nodes&&r.vis===r.nodes&&r.dead===0,'2D 小圖示轉成 3D 看板：節點 '+r.nodes+'、看板 '+r.spr+'、已載入 '+r.vis+'、失敗 '+r.dead);
+    ok(r.fac>0&&r.wx>0&&r.mine===2&&r.eye===1,'雷達設施 '+r.fac+'、浪高徽章 '+r.wx+'、水雷地雷 '+r.mine+'、颱風中心 '+r.eye);
+    ok(r.extra===5&&r.rr>=5,'颱風暴風圈、路徑、預測線：3D 畫出（清單 '+r.extra+'、圈線 '+r.rr+'）');
+    ok(r.ghIn===r.gh,'未進場艦隊：'+r.gh+' 艘預告立牌在 3D 畫出（'+r.ghIn+'）');
+    ok(r.after===r.nodesAfter&&r.after<r.nodes&&r.extraAfter===0,'條件消失後（沒有雷與颱風）：看板減少、颱風清單清空（節點 '+r.nodes+' → '+r.nodesAfter+'，看板 '+r.after+'，清單 '+r.extraAfter+'）'+(r.after!==r.nodesAfter||r.after>=r.nodes?r.dbg:''));}
   { // PR 1-4：沒有東西在動就不重畫
     await p.waitForTimeout(1500);const f0=await p.evaluate(()=>window.__v3.frames);await p.waitForTimeout(800);
     const a=await p.evaluate(()=>({f:window.__v3.frames,loop:window.__v3.loop}));ok(a.f===f0&&!a.loop,'靜止時停止重畫（0.8 秒內重畫 '+(a.f-f0)+' 次，繪製迴圈 '+(a.loop?'仍在跑':'已停')+'）');

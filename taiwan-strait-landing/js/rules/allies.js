@@ -129,8 +129,8 @@ function wxMapSVG(){ // 地圖：各海域浪高標籤、颱風（中心、暴�
           x2.toFixed(1)+'" cy="'+y2.toFixed(1)+'" r="5" fill="none" stroke="#8e44ad" stroke-width="2" opacity=".8"/>';
       }
     o+='<defs><marker id="tyArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8e44ad"/></marker></defs>';
-    o+='<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"><circle r="16" fill="#8e44ad" fill-opacity=".85"/><path d="M0-11C7-11 11-5 9 1M0 11C-7 11-11 5-9-1M11 0C11 7 5 11-1 9M-11 0C-11-7-5-11 1-9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle r="3" fill="#fff"/></g>';
-    o+='<text x="'+x.toFixed(1)+'" y="'+(y-22).toFixed(1)+'" text-anchor="middle" font-size="12" font-weight="800" fill="#8e44ad" stroke="var(--panel,#fff)" stroke-width="3" paint-order="stroke">'+TYC[t.cls].n+'颱風・暴風半徑 '+t.R+' km</text>';
+    o+='<g class="tyeye" data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"><circle r="16" fill="#8e44ad" fill-opacity=".85"/><path d="M0-11C7-11 11-5 9 1M0 11C-7 11-11 5-9-1M11 0C11 7 5 11-1 9M-11 0C-11-7-5-11 1-9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle r="3" fill="#fff"/></g>';
+    o+='<text class="tylab" data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'" x="'+x.toFixed(1)+'" y="'+(y-22).toFixed(1)+'" text-anchor="middle" font-size="12" font-weight="800" fill="#8e44ad" stroke="var(--panel,#fff)" stroke-width="3" paint-order="stroke">'+TYC[t.cls].n+'颱風・暴風半徑 '+t.R+' km</text>';
   }
   return o+'</g>';
 }
@@ -138,15 +138,23 @@ function ghostIds(){
   if(!S.started||!S.fx||S.over||S.video||(S.fxScen!=='interest'&&S.fxScen!=='full'))return [];
   return CSGS.filter((id,i)=>{const f=S.fx.units.find(x=>x.id===id);if(!f||f.hp<=0||csgPieceOf(f)||fxActive(f))return false;return i<2||fxReady(f)!=null;});
 }
-function ghostFleetsSVG(){
-  let o='';
+function ghostFleetData(){ // 未進場的美軍航艦打擊群（半透明預告）：2D 與 3D 共用同一份清單與條件
+  const L=[];
   for(const id of ghostIds()){
     const f=S.fx.units.find(x=>x.id===id),ci=csgIdx(id),[c0,r0]=llToRC(USC_HOME[0],USC_LAT[ci]||USC_HOME[1]),h0=TER[K(c0,r0)];if(!h0||h0.t!=='sea')continue;
     const ring=nbrs(h0.c,h0.r).filter(x=>x&&x.t==='sea'&&!unitAt(x.k)),types=usEscorts().concat(['ssn']),ps=[{type:'csg',h:h0}].concat(types.map((t,i)=>ring[i]?{type:t,h:ring[i]}:null).filter(Boolean));
-    const rd=fxReady(f),eta=rd!=null&&S.turn<rd?'航行中・第 '+rd+' 回合抵達':'待命・美國尚未參戰',[lx,ly]=cen(h0.c,h0.r);
-    o+='<g class="gfleet" opacity=".5" pointer-events="none">'+ps.map((p,i)=>unitSVG({id:-(500+ci*10+i),type:p.type,side:'def',ally:'US',c:p.h.c,r:p.h.r,hp:TYPES[p.type].hp,ghostFleet:true})).join('')+'</g>'+
-      '<text x="'+lx.toFixed(1)+'" y="'+(ly-34).toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="800" fill="var(--us,#2b6cb0)" stroke="var(--panel,#fff)" stroke-width="3" paint-order="stroke" pointer-events="none">'+csgName(ci)+'</text>'+
-      '<text x="'+lx.toFixed(1)+'" y="'+(ly-22).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted,#667)" stroke="var(--panel,#fff)" stroke-width="3" paint-order="stroke" pointer-events="none">'+eta+'</text>';
+    const rd=fxReady(f);L.push({ci,h0,ps,eta:rd!=null&&S.turn<rd?'航行中・第 '+rd+' 回合抵達':'待命・美國尚未參戰',units:ps.map((p,i)=>({id:-(500+ci*10+i),type:p.type,side:'def',ally:'US',c:p.h.c,r:p.h.r,hp:TYPES[p.type].hp,ghostFleet:true}))});
+  }
+  return L;
+}
+function ghostFleetUnits(){return ghostFleetData().flatMap(g=>g.units);}
+function ghostFleetsSVG(){
+  let o='';
+  for(const g of ghostFleetData()){
+    const ci=g.ci,h0=g.h0,eta=g.eta,[lx,ly]=cen(h0.c,h0.r);
+    o+='<g class="gfleet" opacity=".5" pointer-events="none">'+g.units.map(u=>unitSVG(u)).join('')+'</g>'+
+      '<text class="gflab" data-k="'+h0.k+'" x="'+lx.toFixed(1)+'" y="'+(ly-34).toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="800" fill="var(--us,#2b6cb0)" stroke="var(--panel,#fff)" stroke-width="3" paint-order="stroke" pointer-events="none">'+csgName(ci)+'</text>'+
+      '<text class="gflab" data-k="'+h0.k+'" x="'+lx.toFixed(1)+'" y="'+(ly-22).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted,#667)" stroke="var(--panel,#fff)" stroke-width="3" paint-order="stroke" pointer-events="none">'+eta+'</text>';
   }
   return o;
 } // 各支航艦打擊群的進場緯度（★推估：彼此相距約 250 km，分散防空與避免同時被定位）
