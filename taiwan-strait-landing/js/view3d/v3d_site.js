@@ -2,16 +2,17 @@
 /* ---------- 3D 地圖：機場跑道、港口碼頭、城市與城鎮房屋（階段 2-3 補）----------
    2D 的格子小圖（render.js tileDetail0：跑道、碼頭與吊車、房屋）是畫在靜態圖層的，3D 沒有。
    做法同 v3d_over.js：用 2D 同一份標記產生貼圖（樣式取自 CSS），再畫成貼在地面的平面（世界座標，跟著地圖遠近縮放，和 2D 一樣），
-   被山擋住時自然被地形遮住。只畫機場、港口、城市、城鎮（山地的山峰 3D 有真的地形）。 */
+   被山擋住時自然被地形遮住。貼圖只用在機場與港口；城市與城鎮改成真的 3D 小建築（見下方 V3UR）。山地的山峰 3D 有真的地形。 */
 const V3S={items:[],sig:'',geo:null};
 function v3SFree(){for(const m of V3S.items){V3.scene.remove(m);if(m.material)m.material.dispose();}V3S.items=[];}
 function v3SKind(h){return h.t==='air'?'air':h.t==='port'?'port':h.t==='city'?'city':h.town&&h.t!=='mtn'?'town':null;}
 function v3SiteSync(){
   if(!V3.ready||!window.tileDetail0)return;
-  const sig=V3.exag+'|'+SC;if(sig===V3S.sig)return;v3SFree();V3S.sig=sig;
+  const sig=V3.exag+'|'+SC;if(sig===V3S.sig)return;v3SFree();v3URFree();V3S.sig=sig;
+  v3URBuild();
   const T=V3.T,s=.6*SC*V3K,m0=v3OMeasurer();if(!V3S.geo)V3S.geo=new T.PlaneGeometry(1,1);
   for(const h of Object.values(TER)){
-    const kd=v3SKind(h);if(!kd)continue;
+    const kd=v3SKind(h);if(!kd||kd==='city'||kd==='town')continue; // 城市與城鎮不貼圖（改用 3D 建築）
     const svg=tileDetail0(h,0,0);if(!svg)continue;
     const n=document.createElementNS('http://www.w3.org/2000/svg','g');n.innerHTML=svg;m0.appendChild(n); // 掛進頁面才讀得到 CSS 樣式
     const e=v3OTexFor(n,{strip:false});m0.removeChild(n);if(e.dead)continue;
@@ -22,4 +23,44 @@ function v3SiteSync(){
     e.ready(()=>{if(!V3S.items.includes(mesh))return;mesh.material.map=e.tex;mesh.material.opacity=1;mesh.material.needsUpdate=true;mesh.visible=true;v3Wake();});
   }
   v3Wake();
+}
+
+/* ---------- 城市與城鎮：真的 3D 小建築（InstancedMesh）＋柔邊市區底色 ----------
+   2D 的房子小圖自帶斜視角與陰影，貼在 3D 地面上像貼紙、每格一樣排成點陣；改成實體方塊：吃光線、順地形、被山擋住。
+   城市：10～16 棟高低不同、中心較高；城鎮：3～5 棟低矮；每格用座標當種子，位置固定。每種一個 InstancedMesh（一次繪製）。
+   遠近：格子在畫面上寬度 <26px 不畫建築（只留市區底色），<14px 連城鎮底色也不畫（只留城市），規則同棋子縮放。 */
+const V3UR={bx:null,pa:null,sig:'',city:null,town:null,pcity:null,ptown:null,nb:0,np:0};
+function v3URFree(){for(const k of ['city','town','pcity','ptown']){const m=V3UR[k];if(m){V3.scene.remove(m);m.dispose();}V3UR[k]=null;}V3UR.nb=V3UR.np=0;}
+function v3URRng(h){let a=(h.c*73856093^h.r*19349663)>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function v3URTex(){ // 市區底色：中心較實、邊緣淡出的圓
+  if(V3UR.pa)return V3UR.pa;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,6,64,64,62);
+  g.addColorStop(0,'rgba(186,176,156,.85)');g.addColorStop(.55,'rgba(186,176,156,.6)');g.addColorStop(1,'rgba(186,176,156,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
+  const t=new V3.T.CanvasTexture(c);t.colorSpace=V3.T.SRGBColorSpace;return V3UR.pa=t;
+}
+function v3URBuild(){
+  const T=V3.T,Rw=R*V3K,cities=[],towns=[];
+  for(const h of Object.values(TER)){const kd=v3SKind(h);if(kd==='city')cities.push(h);else if(kd==='town')towns.push(h);}
+  if(!V3UR.bx){V3UR.bx=new T.BoxGeometry(1,1,1);V3UR.bx.translate(0,.5,0);}
+  const pal=[0xd9d2c3,0xcfc8b8,0xe4ded0,0xc4bcab,0xdcd4c4,0xbfb7a6];
+  const mk=(list,nPer,rad,hMin,hVar,wMin,wVar)=>{
+    const rows=[];for(const h of list){const rnd=v3URRng(h),w=v3W(h.c,h.r),n=nPer[0]+Math.floor(rnd()*(nPer[1]-nPer[0]+1));
+      for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*rad*Rw,x=w[0]+Math.cos(a)*d,z=w[1]+Math.sin(a)*d,mid=1-d/(rad*Rw),
+        bw=(wMin+rnd()*wVar)*Rw,bd=(wMin+rnd()*wVar)*Rw,bh=(hMin+rnd()*hVar*(.4+.6*mid))*Rw;rows.push([x,z,bw,bd,bh,rnd()*Math.PI,pal[Math.floor(rnd()*pal.length)]]);}}
+    if(!rows.length)return null;
+    const im=new T.InstancedMesh(V3UR.bx,new T.MeshStandardMaterial({color:0xffffff,roughness:.9}),rows.length),M=new T.Matrix4(),sc=new T.Vector3(),p=new T.Vector3();
+    rows.forEach((r,i)=>{M.makeRotationY(r[5]);sc.set(r[2],r[4],r[3]);M.scale(sc);p.set(r[0],v3Height(r[0],r[1])-.25,r[1]);M.setPosition(p);im.setMatrixAt(i,M);im.setColorAt(i,new T.Color(r[6]));});
+    im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;im.renderOrder=1;V3.scene.add(im);V3UR.nb+=rows.length;return im;};
+  V3UR.city=mk(cities,[10,16],.62,.2,.7,.13,.1);V3UR.town=mk(towns,[3,5],.42,.1,.16,.1,.07);
+  const mp=(list,rad)=>{if(!list.length)return null;
+    const im=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:v3URTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),list.length),M=new T.Matrix4(),sc=new T.Vector3(rad*2*Rw,rad*2*Rw,1),p=new T.Vector3();
+    list.forEach((h,i)=>{const w=v3W(h.c,h.r);M.makeRotationX(-Math.PI/2);M.scale(sc);p.set(w[0],v3Height(w[0],w[1])+.2,w[1]);M.setPosition(p);im.setMatrixAt(i,M);});
+    im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.renderOrder=0;V3.scene.add(im);V3UR.np+=list.length;return im;};
+  V3UR.pcity=mp(cities,.95);V3UR.ptown=mp(towns,.55);
+}
+function v3SFrame(){ // 依畫面上的格子寬度決定畫什麼（每個要畫的影格都呼叫）
+  if(!V3UR.city&&!V3UR.town&&!V3UR.pcity)return;const hp=1.7*R*(V3U.ppu||1);
+  const bld=hp>=26,pt=hp>=14;
+  if(V3UR.city)V3UR.city.visible=bld;if(V3UR.town)V3UR.town.visible=bld;
+  if(V3UR.pcity){V3UR.pcity.visible=true;V3UR.pcity.material.opacity=Math.min(1,hp/20);}
+  if(V3UR.ptown){V3UR.ptown.visible=pt;V3UR.ptown.material.opacity=.5*(bld?1:Math.max(0,(hp-14)/12));}
 }

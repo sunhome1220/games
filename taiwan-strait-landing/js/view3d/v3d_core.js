@@ -85,7 +85,7 @@ async function v3Init(){ // 第一次切到 3D：載入 Three.js、建場景與�
 }
 function v3Loop(now){
   const g=V3.glide;if(g){const t=Math.min(1,((now||performance.now())-g.t0)/g.ms),e=t<.5?2*t*t:1-(-2*t+2)**2/2;V3.view.tx=g.x0+(g.x1-g.x0)*e;V3.view.tz=g.z0+(g.z1-g.z0)*e;if(t>=1)V3.glide=null;v3PlaceCam();}
-  if(V3.dirty>0){V3.dirty--;if(typeof v3UFrame==='function')v3UFrame();if(typeof v3RRFrame==='function')v3RRFrame();V3.r.render(V3.scene,V3.cam);V3.frames++;return;}
+  if(V3.dirty>0){V3.dirty--;if(typeof v3UFrame==='function')v3UFrame();if(typeof v3SFrame==='function')v3SFrame();if(typeof v3RRFrame==='function')v3RRFrame();V3.r.render(V3.scene,V3.cam);V3.frames++;return;}
   if(++V3.idle>30){V3.loop=false;V3.r.setAnimationLoop(null);}
 }
 function v3Btn(){
