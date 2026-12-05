@@ -46,7 +46,19 @@ function v3UCalc(){ // 2D 的棋子縮放公式（usForZoom）搬到 3D：由鏡
   const h=Math.max(1,V3.cv.clientHeight),ppu=h/(2*V3.view.dist*Math.tan(V3.cam.fov*Math.PI/360))*KM_HEX/HPX,us=Math.min(US_BIG,Math.max(PIECE_FIT,26/(30*ppu))),m=Math.min(V3U.px,ppu*us),zlo=30*m<34;
   const ch=Math.abs(m-V3U.m)>=.004||zlo!==V3U.zlo,flip=zlo!==V3U.zlo;V3U.m=m;V3U.zlo=zlo;return ch?(flip?2:1):0;
 }
-function v3UFrame(){ // 每個畫出的畫面：鏡頭拉遠拉近時更新立牌大小；跨過「只留符號」門檻時換圖案
+function v3Occ(x,y,z){ // 鏡頭到 (x,y,z) 的視線是否被地形擋住（沿視線取樣地表高度；視線整段都高於最高山就不用查）
+  const c=V3.cam.position,top=V3T.base+3.95*V3.exag+.6;let t0=0;
+  if(Math.min(c.y,y)>top)return false;
+  if(c.y>top&&y<c.y)t0=(c.y-top)/(c.y-y);
+  const L=Math.hypot(x-c.x,z-c.z)*(1-t0);if(L<4)return false;
+  const N=Math.max(6,Math.min(64,Math.ceil(L/5)));
+  for(let i=0;i<N;i++){const t=t0+(1-t0)*(i+.5)/N*.97,py=c.y+(y-c.y)*t;if(py>top)continue;if(v3Height(c.x+(x-c.x)*t,c.z+(z-c.z)*t)>py+.3)return true;}
+  return false;
+}
+function v3UOcc(){ // 被地形擋住的棋子不畫、不能點（立牌本來不看深度，會穿過山顯示）
+  for(const g of V3U.map.values()){const o=v3Occ(g.position.x,g.position.y+4,g.position.z);g.userData.occ=o;g.userData.sp.visible=!o;}
+}
+function v3UFrame(){ v3UOcc(); // 每個畫出的畫面：鏡頭拉遠拉近時更新立牌大小；跨過「只留符號」門檻時換圖案
   const r=v3UCalc();if(!r)return;if(r===2){v3SyncUnits();return;}
   const ks=v3UScale(),cw=V3U_CROP[2]*V3U.m*ks,ch=V3U_CROP[3]*V3U.m*ks;for(const g of V3U.map.values())g.userData.sp.scale.set(cw,ch,1);
 }
