@@ -240,6 +240,10 @@ const OUT=process.env.SHOTS||'/tmp';
         const ov=V3O.items.find(i=>!i.d.mv),bt=V3O.items.filter(i=>i.d.mv);res[n]={ow:ov?+ov.sp.scale.x.toFixed(5):0,btVis:bt.filter(i=>i.sp.material.opacity>0).length,bt:bt.length,m:+V3U.m.toFixed(2),zlo:V3U.zlo,w:gs[0]&&+gs[0].userData.sp.scale.x.toFixed(5),z:gs.every(g=>n==='far'?(!g.userData.sp.visible&&g.userData.sp2.visible):(g.userData.sp.visible&&!g.userData.sp2.visible)),tf:+V3U.tf.toFixed(2),n:gs.length};}
       V3.view.dist=d0;v3PlaceCam();await w(500);return res;});
     ok(o.far.zlo&&o.far.m<.7&&o.far.z&&!o.near.zlo&&o.near.m>1.3&&o.near.z&&o.far.w<o.near.w&&o.far.ow<o.near.ow&&o.far.btVis===0&&o.near.btVis===o.near.bt,'棋子隨鏡頭距離：遠看縮小且只留符號（m='+o.far.m+'）、近看正常大小有文字（m='+o.near.m+'）；標示隨之縮放、基地標籤遠看隱藏（'+o.far.btVis+'／'+o.near.btVis+'）');
+    const ou=await p.evaluate(()=>{const land=[...OFINE.values()].find(h=>h.t!=='sea'),sea=[...OFINE.values()].find(h=>h.t==='sea');const w=h=>[h.x*V3K,h.y*V3K];
+      const bx=v3Bounds(),v=V3.view,t0=[v.tx,v.tz];v.tx=bx.x1+300;v.tz=bx.z0-300;v3Clamp();const moved=[v.tx>bx.x1,v.tz<bx.z0];v.tx=t0[0];v.tz=t0[1];v3PlaceCam();
+      return {kids:V3T.outer?V3T.outer.children.length:0,hl:v3Height(...w(land)),hs:v3Height(...w(sea)),base:V3T.base,moved};});
+    ok(ou.kids>=15&&ou.hl===ou.base&&ou.hs===0&&ou.moved[0]&&ou.moved[1],'3D 外圍陸地：'+ou.kids+' 塊（大陸北段、九州、琉球、呂宋、關島…）；外圍陸地高度＝'+ou.hl+'、外圍海面＝'+ou.hs+'；鏡頭可移到遊戲格以外');
     const fx=await p.evaluate(async()=>{const d0=V3.view.dist,w=ms=>new Promise(r=>setTimeout(r,ms)),res={};
       for(const [n,d] of [['far',700],['near',120]]){V3.view.dist=d;v3PlaceCam();await w(700);
         const G=v3FxGlyph('air',['j16','j16','j16'],'#fff',{});G.setAttribute('transform','translate(300 300) rotate(0) scale(1)');v3FxGlyphUpdate(G);

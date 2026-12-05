@@ -6,12 +6,13 @@ const V3T={hv:null,land:null,mesh:null,grid:null,flat:null,bounds:null,base:1.2,
 // 格子（含小數）→ 世界座標；用的是 rcToLL 的反運算（不取整數），所以和格子中心同一套線性公式
 const v3LL=(lon,lat)=>{const u=GEO.c0+(lon-GEO.lon0)/GEO.dlon,rf=GEO.r0+(GEO.lat0-lat)/GEO.dlat;return [KS*(OW/FG*u+OX0)*V3K,KS*(1.5*OR/FG*rf+OY0)*V3K];};
 const v3W=(c,r)=>{const p=center(c,r);return [p[0]*V3K,p[1]*V3K];};
-function v3HexAt(wx,wz){ // 世界座標 → 格子 key（不在 TER 內回傳 null）
+function v3NearKey(wx,wz){ // 世界座標 → 最近的格子 key（不管在不在 TER 內）
   const x=wx/V3K,y=wz/V3K,r=Math.round((y/KS-OY0)/(1.5*OR/FG)),c=Math.round((x/KS-OX0)/(OW/FG)-.5*(r&1));
   let best=null,bd=1e18;
   for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const a=c+dc,b=r+dr,p=center(a,b),d=(p[0]-x)*(p[0]-x)+(p[1]-y)*(p[1]-y);if(d<bd){bd=d;best=K(a,b);}}
-  return TER[best]?best:null;
+  return best;
 }
+function v3HexAt(wx,wz){const b=v3NearKey(wx,wz);return TER[b]?b:null;} // 世界座標 → 格子 key（不在 TER 內回傳 null）
 function v3Bounds(){ // 遊戲格中心的範圍（世界座標，km）
   if(V3T.bounds)return V3T.bounds;
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
@@ -20,7 +21,7 @@ function v3Bounds(){ // 遊戲格中心的範圍（世界座標，km）
 }
 function v3Inpoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 const v3Y=(i)=>V3T.land[i]?V3T.base+V3T.hv[i]*V3.exag:-3; // 陸地明顯高於海面；海側頂點下沉，海岸才有斷面
-function v3FlatLand(wx,wz){const k=v3HexAt(wx,wz),h=k&&TER[k];return h&&isLand(h)&&h.isl!=='TW'&&h.isl!=='PH'?V3T.base:0;} // 沒有高程資料的陸地（大陸、金門、琉球）：平面，高度＝基準
+function v3FlatLand(wx,wz){const k=v3HexAt(wx,wz),h=k&&TER[k];if(!h){const o=typeof OFINE!=='undefined'&&OFINE.get(v3NearKey(wx,wz));return o&&o.t!=='sea'?V3T.base:0;}return isLand(h)&&h.isl!=='TW'&&h.isl!=='PH'?V3T.base:0;} // 沒有高程資料的陸地（大陸、金門、琉球）：平面，高度＝基準
 function v3Height(wx,wz){ // 地表高度（km，海＝0），棋子與格線用
   const x=wx/V3K/KS,y=wz/V3K/KS,u=(x/(OW/FG)-OX0/(OW/FG)),rf=(y-OY0)/(1.5*OR/FG);
   const lon=GEO.lon0+(u-GEO.c0)*GEO.dlon,lat=GEO.lat0-(rf-GEO.r0)*GEO.dlat;
@@ -53,7 +54,7 @@ function v3BuildTerrain(){ // 台澎 DEM 網格＋大陸／金門／琉球平面
       const dp=y+6,m=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:dp,bevelEnabled:false}),new T.MeshStandardMaterial({color,roughness:1}));m.rotation.x=-Math.PI/2;m.position.y=y-dp;grp.add(m);} // 擠出一個側面一路往下沉到海面下，海岸才是斷面，不是飄在水上的薄片
     return grp;};
   V3T.flat=new T.Group();V3T.flat.add(flat(GEO_CN,0xc9bf9e,V3T.base),flat(GEO_KM,0xc9bf9e,V3T.base),flat(GEO_JP,0xd4cdb0,V3T.base));V3.scene.add(V3T.flat);
-  v3BuildSeabed();
+  v3BuildOuter();v3BuildSeabed();
   const bd=v3Bounds(),sea=new T.Mesh(new T.PlaneGeometry(4000,4000),new T.MeshStandardMaterial({color:0x3f7fa8,roughness:.4,metalness:.05,transparent:true,opacity:.5,depthWrite:false})); // 半透明水面：透出下面依深淺上色的海床
   sea.rotation.x=-Math.PI/2;sea.position.set((bd.x0+bd.x1)/2,0,(bd.z0+bd.z1)/2);sea.renderOrder=1;V3.scene.add(sea);V3T.sea=sea;
   v3BuildGrid();

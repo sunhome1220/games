@@ -8,7 +8,7 @@ const V3={on:false,ready:false,T:null,cv:null,r:null,scene:null,cam:null,seq:0,l
 try{const e=+localStorage.getItem('tsl-v3exag');if(e===1||e===4||e===8)V3.exag=e;}catch(e){}
 const v3On=()=>V3.on;
 function v3Clamp(){
-  const v=V3.view,b=v3Bounds();
+  const v=V3.view,b=v3CamBox();
   v.dist=Math.max(40,Math.min(1200,v.dist));v.pitch=Math.max(.12,Math.min(1.45,v.pitch));
   v.tx=Math.max(b.x0,Math.min(b.x1,v.tx));v.tz=Math.max(b.z0,Math.min(b.z1,v.tz));
 }
