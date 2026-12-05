@@ -29,7 +29,7 @@ function baseTagsSVG(){
     const t=cand.length?cand[0][0]:h;used.add(t.k);
     const [x0,y0]=cen(h.c,h.r),[x,y]=cen(t.c,t.r),fs=8.5*Math.max(.72,SC),nm=(h.name||'機場').replace(/(基地|機場)$/,''),w=(nm.length+1.6)*fs+8,hh=fs+7,own=S.owner[h.k]==='atk';
     if(t!==h)o+='<line class="btl'+(own?' lost':'')+'" x1="'+x0.toFixed(1)+'" y1="'+y0.toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'"/>';
-    o+='<g class="btag'+(own?' lost':'')+'" data-base="'+h.k+'" data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'">'+
+    o+='<g class="btag'+(own?' lost':'')+'" data-base="'+h.k+'" data-hk="'+t.k+'" data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'">'+
       '<rect x="'+(x-w/2).toFixed(1)+'" y="'+(y-hh/2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="3"/><text x="'+x.toFixed(1)+'" y="'+(y+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="'+fs.toFixed(1)+'">✈'+nm+'</text></g>';
   }
   return o;
@@ -100,17 +100,17 @@ const MINE_SVG=(cx,cy,q,sea)=>{const f=n=>n.toFixed(1),st='stroke="#ffd45a" stro
     return '<path d="'+h+'" '+st+' stroke-width="'+f(1.1*q)+'"/><circle cx="'+f(cx)+'" cy="'+f(cy)+'" r="'+f(r)+'" fill="#1d1d1d" stroke="#ffd45a" stroke-width="'+f(1*q)+'"/>';}
   const rx=5.2*q,ry=3.2*q;return '<ellipse cx="'+f(cx)+'" cy="'+f(cy)+'" rx="'+f(rx)+'" ry="'+f(ry)+'" fill="#1d1d1d" stroke="#ffd45a" stroke-width="'+f(1*q)+'"/><path d="M'+f(cx-rx*.45)+' '+f(cy-ry*.4)+'l'+f(rx*.9)+' '+f(ry*.8)+'M'+f(cx+rx*.45)+' '+f(cy-ry*.4)+'l'+f(-rx*.9)+' '+f(ry*.8)+'" '+st+' stroke-width="'+f(.9*q)+'"/>';};
 function mapMarksSVG(){let o='';
-  for(const k of Object.keys(MINOR_PORTS)){const h=TER[k];if(!h)continue;const [x,y]=cen(h.c,h.r);o+='<text class="mport" style="font-size:'+(14*Math.max(.55,SC)).toFixed(1)+'px" x="'+(x+R*.7).toFixed(1)+'" y="'+(y-R*.35).toFixed(1)+'">⚓</text>';} // 次要港口標記畫在單位之上
+  for(const k of Object.keys(MINOR_PORTS)){const h=TER[k];if(!h)continue;const [x,y]=cen(h.c,h.r);o+='<text class="mport" data-hk="'+k+'" style="font-size:'+(14*Math.max(.55,SC)).toFixed(1)+'px" x="'+(x+R*.7).toFixed(1)+'" y="'+(y-R*.35).toFixed(1)+'">⚓</text>';} // 次要港口標記畫在單位之上
   // 布雷區：只有守方（或旁觀、影片）看得到；攻方不知道雷區在哪裡，觸雷時才從戰報知道。海格＝近海水雷（海軍閔江級布雷艇），陸地格＝灘頭地雷（火山布雷車，M136 只能布陸上）
   if(!(S.ctrl&&S.ctrl.atk==='human'&&S.ctrl.def!=='human'))Object.keys(S.mines||{}).forEach(k=>{const h=TER[k];if(!h)return;const [x,y]=cen(h.c,h.r),sea=h.t==='sea',q=Math.max(.55,SC),f=n=>n.toFixed(1),cx=x,cy=y+R*.5;
     o+='<g class="mine'+(sea?' sea':'')+'" data-k="'+k+'" pointer-events="none"><title>'+(sea?'水雷（近海）':'地雷（灘頭）')+'</title>'+MINE_SVG(cx,cy,q,sea)+'</g>';});
   // 潛艦開火後的「最後已知位置」：潛艦已經回到隱蔽（看不到），只留一個淡淡的虛線圈，約 2 回合內逐漸變淡
   S.units.filter(s=>alive(s)&&isSubT(s)&&s.last&&S.turn-s.last.turn<=2&&typeof subHidden==='function'&&subHidden(s)).forEach(s=>{const h=TER[K(s.last.c,s.last.r)];if(!h)return;const [x,y]=cen(h.c,h.r),age=S.turn-s.last.turn;
     o+='<g class="lastk '+s.side+'" data-k="'+K(s.last.c,s.last.r)+'" pointer-events="none" opacity="'+[.9,.6,.35][age]+'"><title>潛艦最後已知位置（第 '+s.last.turn+' 回合）</title><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(R*.62).toFixed(1)+'"/><text x="'+x.toFixed(1)+'" y="'+(y+R*.2).toFixed(1)+'" text-anchor="middle" style="font-size:'+(R*.62).toFixed(1)+'px">？</text></g>';});
-  airfields().forEach(h=>{const lv=afLevel(h.k);if(!lv)return;const [x,y]=cen(h.c,h.r);o+='<text class="fxt af'+lv+'" pointer-events="none" x="'+(x+R*.65).toFixed(1)+
+  airfields().forEach(h=>{const lv=afLevel(h.k);if(!lv)return;const [x,y]=cen(h.c,h.r);o+='<text class="fxt af'+lv+'" data-hk="'+h.k+'" pointer-events="none" x="'+(x+R*.65).toFixed(1)+
       '" y="'+(y-R*.4).toFixed(1)+'" text-anchor="middle" style="font-size:'+((lv===3?15:12)*Math.max(.55,SC)).toFixed(1)+'px;stroke-width:'+(3*Math.max(.55,SC)).toFixed(1)+
       'px" fill="'+(lv===3?'#c0392b':lv===2?'#e67e22':'#e0a800')+'">'+(lv===3?'✕':'⚠')+'</text>';});
-  Object.keys(S.portDown||{}).forEach(k=>{const h=TER[k];if(!h)return;const [x,y]=cen(h.c,h.r);o+='<text class="fxt dead" pointer-events="none" x="'+x.toFixed(1)+'" y="'+(y+4).toFixed(1)+'" text-anchor="middle" font-size="18" fill="#c0392b">✕</text>';});
+  Object.keys(S.portDown||{}).forEach(k=>{const h=TER[k];if(!h)return;const [x,y]=cen(h.c,h.r);o+='<text class="fxt dead" data-hk="'+k+'" pointer-events="none" x="'+x.toFixed(1)+'" y="'+(y+4).toFixed(1)+'" text-anchor="middle" font-size="18" fill="#c0392b">✕</text>';});
   (S.focus||[]).forEach(k=>{const h=TER[k];if(!h)return;const [x,y]=cen(h.c,h.r);o+='<ellipse class="vfocus" cx="'+x.toFixed(1)+'" cy="'+(y+4).toFixed(1)+'" rx="17" ry="12"/>';});
   return o;}
 // 可攻擊目標圈、已選定目標、出擊中的基地

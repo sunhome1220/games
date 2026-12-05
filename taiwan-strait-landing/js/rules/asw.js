@@ -63,5 +63,6 @@ function heloPreview(k){
 }
 function heloRingSVG(){
   if(S.mode!=='helo')return '';const u=S.units.find(x=>x.id===S.heloU);if(!u||!alive(u))return '';
+  if(typeof RR3!=='undefined')RR3.push({circles:[[u.c,u.r]],R:ASW.R+.5,cls:'r',sd:u.side,txt:''}); // 3D 的射程圈清單
   const [x,y]=cen(u.c,u.r);return '<circle class="rr r '+u.side+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+((ASW.R+.5)*HPX).toFixed(1)+'"/>';
 }
