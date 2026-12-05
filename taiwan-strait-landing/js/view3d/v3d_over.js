@@ -1,0 +1,72 @@
+'use strict';
+/* ---------- 3D 地圖：2D 小圖示直接搬過來（階段 2，PR 2-2）----------
+   雷達與設施、水雷與地雷、浪高徽章、颱風中心與文字、潛艦上次發現點、未進場艦隊的名稱標籤，在 2D 都是 renderMap 畫進 #gD 的 SVG 小圖示。
+   做法：不重寫條件與畫法——讀 2D 這次重畫留在 #gD 的節點（顯示條件、圖樣、文字與 2D 完全一樣），把節點的 SVG 連同「算出來的樣式」轉成貼圖，
+   貼在對應位置做成固定螢幕大小的看板（Sprite）。節點內容沒變就不重做（貼圖依節點內容快取）。
+   颱風的暴風圈、路徑、預測線是地面上的圓環與折線，由 v3d_marks.js 的 v3RRSync 畫（這裡的 v3OExtra 提供清單，條件照 wxMapSVG）。 */
+const V3O={tex:new Map(),items:[],sig:'',meas:null,K:1.1};
+const V3O_SEL='.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab';
+const V3O_PROPS=['fill','fill-opacity','stroke','stroke-opacity','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','font-size','font-weight','font-family','paint-order','text-anchor'];
+function v3OExtra(){ // 颱風：中心、暴風圈（R）與 2 倍圈、走過的路徑、下一回合預測線（條件照 allies.js wxMapSVG）
+  const W=S.weather;if(!S.started||!W||W.base==null||!W.ty)return [];
+  const t=W.ty,P=ll=>{const [c,r]=llToRC(ll[0],ll[1]);return v3W(c,r);},C=P([t.lon,t.lat]),out=[],pu='#8e44ad';
+  if(t.trail&&t.trail.length)out.push({poly:t.trail.concat([[t.lon,t.lat]]).map(P),col:pu,pat:'d',w:1,sa:.7,cls:'ty'});
+  out.push({wc:[C],rk:2*t.R,col:pu,pat:'r',fa:.03,sa:.3,w:1,dh:.12,cls:'ty'});
+  out.push({wc:[C],rk:t.R,col:pu,pat:'s',fa:.08,sa:.6,w:1.6,dh:.2,cls:'ty'});
+  const nx=S.nextW&&S.nextW.ty;
+  if(nx){const C2=P([nx.lon,nx.lat]);out.push({poly:[C,C2],col:pu,pat:'r',w:2,sa:.8,cls:'ty'});out.push({wc:[C2],rk:12,col:pu,pat:'s',fa:0,w:1,sa:.8,cls:'ty'});}
+  return out;
+}
+function v3ODesc(n){ // 節點 → 3D 位置：hex（放在該格地面）或 wx/wz（世界座標）；ax/ay＝節點座標系裡對準該位置的點；s＝縮放；strip＝去掉節點自己的 transform
+  const cl=n.classList,k=n.getAttribute('data-k'),num=a=>+n.getAttribute(a);
+  if(cl.contains('fac')){const h=facHex(n.getAttribute('data-fac'));if(!h)return null;const [x,y]=center(h.c,h.r);return {hex:h,ax:x,ay:y,s:1,strip:true};}
+  if(cl.contains('mine')||cl.contains('lastk')||cl.contains('gflab')){const h=TER[k];if(!h)return null;const [x,y]=cen(h.c,h.r);return {hex:h,ax:x,ay:y,s:1};}
+  if(cl.contains('lastseen')){const h=TER[k];if(!h)return null;const m=/scale\(\s*([-\d.e]+)/.exec(n.getAttribute('transform')||'');return {hex:h,ax:0,ay:0,s:m?+m[1]:1,strip:true};}
+  if(cl.contains('wxl'))return {wx:num('data-x')*V3K,wz:num('data-y')*V3K,ax:num('data-x'),ay:num('data-y'),s:1};
+  if(cl.contains('tyeye'))return {wx:num('data-x')*V3K,wz:num('data-y')*V3K,ax:0,ay:0,s:1,strip:true};
+  if(cl.contains('tylab'))return {wx:num('data-x')*V3K,wz:num('data-y')*V3K,ax:num('data-x'),ay:num('data-y'),s:1};
+  return null;
+}
+function v3OMeasurer(){if(!V3O.meas){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width','10');s.setAttribute('height','10');s.setAttribute('style','position:fixed;left:-99999px;top:0;visibility:hidden');document.body.appendChild(s);V3O.meas=s;}return V3O.meas;}
+function v3OTexFor(n,d){ // 節點 → {tex,bx,by,bw,bh,cbs}；同內容共用（非同步載入）
+  const key=n.outerHTML+(d.strip?'|s':''),hit=V3O.tex.get(key);if(hit)return hit;
+  const e={tex:null,cbs:[],bx:0,by:0,bw:1,bh:1,ready(f){if(e.tex)f();else e.cbs.push(f);}};V3O.tex.set(key,e);
+  const c=n.cloneNode(true),os=[n,...n.querySelectorAll('*')],ks=[c,...c.querySelectorAll('*')];
+  if(d.strip)c.removeAttribute('transform');
+  ks.forEach((k,i)=>{if(k.tagName==='title'){return;}const cs=getComputedStyle(os[i]);for(const p of V3O_PROPS)k.style.setProperty(p,cs.getPropertyValue(p));});
+  c.querySelectorAll('title').forEach(t=>t.remove());
+  const m=v3OMeasurer();m.appendChild(c);let b;try{b=c.getBBox();}catch(err){b=null;}m.removeChild(c);
+  if(!b||!(b.width>0)){e.dead=true;return e;}
+  const pad=4,vx=b.x-pad,vy=b.y-pad,W=b.width+2*pad,H=b.height+2*pad,sc=Math.min(3,1000/Math.max(W,H));
+  e.bx=vx;e.by=vy;e.bw=W;e.bh=H;
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.ceil(W*sc)+'" height="'+Math.ceil(H*sc)+'" viewBox="'+vx+' '+vy+' '+W+' '+H+'">'+new XMLSerializer().serializeToString(c)+'</svg>';
+  const img=new Image();
+  img.onload=()=>{const cv=document.createElement('canvas');cv.width=Math.ceil(W*sc);cv.height=Math.ceil(H*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const t=new V3.T.CanvasTexture(cv);t.colorSpace=V3.T.SRGBColorSpace;e.tex=t;e.cbs.splice(0).forEach(f=>f());};
+  img.onerror=()=>{e.dead=true;};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  return e;
+}
+function v3OFree(){
+  for(const it of V3O.items){V3.scene.remove(it.sp);it.sp.material.dispose();}
+  V3O.items=[];V3O.sig='';
+}
+function v3OSync(){
+  if(!V3.ready||!S||!S.started){v3OFree();return;}
+  const g=document.getElementById('gD'),nodes=g?[...g.querySelectorAll(V3O_SEL)]:[],sig=nodes.map(n=>n.outerHTML).join('');
+  if(sig===V3O.sig)return;v3OFree();V3O.sig=sig;
+  const T=V3.T;
+  for(const n of nodes){
+    const d=v3ODesc(n);if(!d)continue;const e=v3OTexFor(n,d);if(e.dead)continue;
+    const sp=new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false,opacity:0}));sp.renderOrder=3;sp.visible=false;
+    if(d.hex){const w=v3W(d.hex.c,d.hex.r);sp.position.set(w[0],(d.hex.t==='sea'?0:v3Height(w[0],w[1]))+.8,w[1]);}
+    else sp.position.set(d.wx,v3Height(d.wx,d.wz)+.8,d.wz);
+    V3.scene.add(sp);const it={sp,e,d};V3O.items.push(it);
+    e.ready(()=>{if(!V3O.items.includes(it))return;sp.material.map=e.tex;sp.material.opacity=1;sp.material.needsUpdate=true;sp.center.set((d.ax-e.bx)/e.bw,1-(d.ay-e.by)/e.bh);sp.visible=true;v3OFrame();v3Wake();});
+  }
+  v3OFrame();v3Wake();
+}
+function v3OFrame(){ // 固定螢幕大小：畫布大小改變時重算
+  if(!V3O.items.length)return;const q=v3FxPx()*V3O.K;
+  for(const it of V3O.items)if(it.sp.visible){const s=q*(it.d.s||1);it.sp.scale.set(it.e.bw*s,it.e.bh*s,1);}
+}

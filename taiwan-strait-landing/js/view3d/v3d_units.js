@@ -63,14 +63,14 @@ const v3UKey=(u,i)=>u.ghost?'g'+u.id:u.id!=null?u.id:'n'+i; // 殘影（GHOSTS�
 function v3Sync(){try{v3SyncUnits();v3Wake();}catch(e){v3Fail(e);}} // render() 每次呼叫；出錯時切回 2D，不讓錯誤中斷 2D 的重畫
 function v3SyncUnits(){ // 只更新動態層（棋子、選取光圈），不重建地形
   if(!V3.ready||!S||!S.units)return;
-  const vis=visUnits(),seen=new Set(),ks=v3UScale(),cw=V3U_CROP[2]*V3U.px*ks,ch=V3U_CROP[3]*V3U.px*ks,cy=(V3U_CROP[3]+V3U_CROP[1]-19)/V3U_CROP[3];let selPos=null;
+  const vis=visUnits().concat(typeof ghostFleetUnits==='function'?ghostFleetUnits():[]),seen=new Set(),ks=v3UScale(),cw=V3U_CROP[2]*V3U.px*ks,ch=V3U_CROP[3]*V3U.px*ks,cy=(V3U_CROP[3]+V3U_CROP[1]-19)/V3U_CROP[3];let selPos=null;
   vis.forEach((u,i)=>{
     const id=v3UKey(u,i);seen.add(id);
     const sel=S.sel===u||!!(u.boundTo&&S.sel&&S.sel.id===u.boundTo),sp=stackPos(u),w=v3W(u.c,u.r),x=w[0]+sp[0]*V3K,z=w[1]+sp[1]*V3K;
     let g=V3U.map.get(id);if(!g){g=v3UBuild(u);V3.scene.add(g);V3U.map.set(id,g);}
     if(g.userData.side!==u.side){g.userData.base.material=v3UBase(u.side);g.userData.side=u.side;}
     const f=v3UFaceSvg(u),s=g.userData.sp;if(f&&g.userData.face!==f.s){s.material.map=v3UTex(f);s.material.needsUpdate=true;g.userData.face=f.s;}
-    s.scale.set(cw,ch,1);s.center.set(.5,cy+(sel?.08:0)); // 底緣對齊底座；選取中稍微抬高
+    s.scale.set(cw,ch,1);s.material.opacity=u.ghostFleet?.5:1;s.center.set(.5,cy+(sel?.08:0)); // 底緣對齊底座；選取中稍微抬高
     const y=atSea(u)?0:v3Height(x,z);g.position.set(x,y,z);g.userData.k=K(u.c,u.r);g.userData.u=u;
     if(sel&&!selPos)selPos=[x,y+.15,z];
   });
