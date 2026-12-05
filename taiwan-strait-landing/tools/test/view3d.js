@@ -32,7 +32,7 @@ const OUT=process.env.SHOTS||'/tmp';
   await p.evaluate(()=>{const u=S.units.find(x=>x.side===S.phase&&!subHidden(x));if(u){S.sel=u;render();}});await p.waitForTimeout(300);
   ok(await p.evaluate(()=>V3U.ring&&V3U.ring.visible),'選取單位：3D 出現光圈');
   { // PR 1-3：標示、游標、拖曳不算點擊
-    for(let i=0;i<100&&(await L.modalClick(p))!==2;i++)await p.waitForTimeout(80); // 先處理掉彈窗（會蓋住地圖）
+    for(let i=0;i<300;i++){const m=await L.modalClick(p);if(m===2&&await p.evaluate(()=>humanTurn()&&!S.simAuto))break;await p.waitForTimeout(80);} // 先處理掉彈窗（會蓋住地圖），並等到輪到人類操作
     const r=await p.evaluate(()=>{const u=S.units.find(x=>humanTurn()&&x.side===S.phase&&!x.acted&&!subHidden(x)&&reach(x).size>0);if(!u)return null;S.sel=u;render();return {n:reach(u).size,hm:V3M.hex?V3M.hex.count:-1,tr:targetRings().length,rg:V3M.rings.filter(m=>m.visible).length};});
     ok(r&&r.hm===r.n&&r.rg===r.tr,'可移動範圍 '+(r&&r.hm)+' 格＝reach '+(r&&r.n)+'；目標圈 '+(r&&r.rg)+'＝targetRings '+(r&&r.tr));
     const q=await p.evaluate(()=>{S.sel=null;render();const u=visUnits().find(x=>x.side===S.phase&&!subHidden(x)&&stackVis(K(x.c,x.r)).length===1);window.__v3.focus(K(u.c,u.r),150);V3.view.pitch=1.35;v3PlaceCam();v3Sync();const pt=window.__v3.projectUnit(u.id);const el=document.elementFromPoint(pt[0],pt[1]);return {id:u.id,pt,top:el===document.getElementById('map3d'),cover:el?(el.id||el.className||el.tagName)+'<'+(el.parentElement?(el.parentElement.id||el.parentElement.className||el.parentElement.tagName):'')+'>「'+(el.textContent||'').slice(0,20)+'」':'無',h:window.__v3.height(...v3W(u.c,u.r))};});
