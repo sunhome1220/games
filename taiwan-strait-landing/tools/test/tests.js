@@ -156,6 +156,16 @@ add('手勢縮放（傾斜視角）：縮放後錨點不跑掉（不會跳到南
   r.push([o<.003,'傾斜 40° 下縮放提交後，錨點內容位置最大偏移 '+o.toFixed(4)+'（<0.003）']);
   r.push(...noErr(p,'傾斜手勢縮放'));await p.close();return r;});
 
+add('特效縮放：縮小時飛機與飄字跟棋子同比例變小，字小到看不清就不畫','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true});const r=[];await L.startGame(p);
+  const o=await p.evaluate(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),res={};
+    for(const z of [1,3]){setZoom(z,true);await wait(150);res['z'+z]={s:FXS(),us:US,px:13*Math.max(.6,SC)*FXK()*fxPpu()};}
+    setZoom(3,true);await wait(150);const g=document.getElementById('gF'),n0=g.querySelectorAll('text.fxt').length;fxText([300,300],'測試','atk',900);const n1=g.querySelectorAll('text.fxt').length;
+    setZoom(1,true);await wait(150);const n2=g.querySelectorAll('text.fxt').length;fxText([300,300],'測試','atk',900);const n3=g.querySelectorAll('text.fxt').length;res.t={n0,n1,n2,n3};return res;});
+  r.push([o.z1.s<o.z3.s*.95,'全局（100%）特效尺寸 '+o.z1.s.toFixed(2)+' 小於 300% 的 '+o.z3.s.toFixed(2)]);
+  r.push([o.t.n1===o.t.n0+1,'300% 時飄字照常出現（字約 '+o.z3.px.toFixed(1)+'px）']);
+  r.push([o.z1.px>=0&&(o.z1.px>=5?o.t.n3===o.t.n2+1:o.t.n3===o.t.n2),'100% 時字約 '+o.z1.px.toFixed(1)+'px：'+(o.z1.px>=5?'仍顯示':'小於 5px 不畫')]);
+  r.push(...noErr(p,'特效縮放'));await p.close();return r;});
+
 add('被包圍斷補：四周被占或在敵軍控制區內，第 2 個階段起每階段 −1 步；有出口／攻方在海邊不算','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true});const r=[];await L.startGame(p);
   const o=await p.evaluate(()=>{
     const h=Object.values(TER).find(h=>h.isl==='TW'&&h.t!=='sea'&&!h.coastal&&nbrs(h.c,h.r).length===6&&nbrs(h.c,h.r).every(n=>n.t!=='sea')&&!unitsAt(h.k).length&&nbrs(h.c,h.r).every(n=>!unitsAt(n.k).length&&nbrs(n.c,n.r).every(m=>!unitsAt(m.k).length)));

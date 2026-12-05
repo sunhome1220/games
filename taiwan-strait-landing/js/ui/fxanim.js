@@ -55,7 +55,9 @@ function flyBack(p0,h0,home,pose,done,opt){
 }
 if(/[?&]debug=1/.test(location.search))window.__turnPath=turnPath;
 function bez(a,c,b,t){const u=1-t;return [u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]];}
-const FXS=()=>Math.max(.55,SC)*(typeof ZOOM!=='undefined'&&ZOOM>5?5/ZOOM:1); // 特效尺寸：跟著格子大小縮小，放大到 500% 以上時不再變大
+const FXK=()=>typeof ZOOM==='undefined'||FX3()?1:ZOOM>5?5/ZOOM:Math.max(.3,Math.min(1,US/US_BIG)); // 縮小時特效與棋子同比例變小（US 是棋子縮放），放大到 500% 以上時不再變大
+const FXS=()=>Math.max(.55,SC)*FXK(); // 特效尺寸：跟著格子大小與棋子縮放
+function fxPpu(){try{const w=document.querySelector('.mapwrap');return w&&w.clientWidth&&typeof ZB!=='undefined'?w.clientWidth*ZOOM*ZB/VBW:1;}catch(e){return 1;}} // 地圖 1 單位約幾個螢幕像素
 function fxFlash(p,r1,r2,col,ms,par){if(!par&&FX3())return v3FxFlash(p,r1,r2,col,ms);
   r1*=FXS();r2*=FXS();const e=el('circle',{cx:p[0],cy:p[1],r:r1,fill:col,opacity:.9},par);tween(ms,k=>{e.setAttribute('r',r1+(r2-r1)*k);e.setAttribute('opacity',.9*(1-k));},()=>e.remove());}
 function fxRing(p,r1,r2,col,ms,w,par){if(!par&&FX3())return v3FxRing(p,r1,r2,col,ms,w);
@@ -66,8 +68,10 @@ function fxSparks(p,n,len,col,ms){if(FX3())return v3FxSparks(p,n,len,col,ms);
       p[0]+Math.cos(a)*r1);l.setAttribute('y2',p[1]+Math.sin(a)*r1*.8);l.setAttribute('opacity',1-k);});},()=>ls.forEach(([l])=>l.remove()));
     }
 function fxText(p,s,cls,ms){if(FX3())return v3FxText(p,s,cls,ms);
-  const f=Math.max(.6,SC),t=el('text',{x:p[0],y:p[1]-18*f,class:'fxt '+cls,'text-anchor':'middle',style:'font-size:'+(13*f).toFixed(1)+'px;stroke-width:'+(3*f).toFixed(1)+'px'});t.textContent=s; // 字級隨格子大小縮放
-  tween(ms||950,k=>{t.setAttribute('y',p[1]-18*f-18*f*k);t.setAttribute('opacity',k<.65?1:1-(k-.65)/.35);},()=>t.remove());}
+  const f=Math.max(.6,SC)*FXK(),px=13*f*fxPpu(),vis=Math.max(0,Math.min(1,(px-5)/4)); // 字級隨格子大小與棋子縮放；畫面上小於約 5px 看不清就不畫、5～9px 淡出（戰報照常記錄）
+  if(vis<=0)return;
+  const t=el('text',{x:p[0],y:p[1]-18*f,class:'fxt '+cls,'text-anchor':'middle',style:'font-size:'+(13*f).toFixed(1)+'px;stroke-width:'+(3*f).toFixed(1)+'px'});t.textContent=s;
+  tween(ms||950,k=>{t.setAttribute('y',p[1]-18*f-18*f*k);t.setAttribute('opacity',vis*(k<.65?1:1-(k-.65)/.35));},()=>t.remove());}
 function fxImpact(p,hit,sea,big){
   if(hit){fxFlash(p,3,big?26:16,'#ffb347',380);fxFlash(p,2,big?14:9,'#fff3c4',260);fxRing(p,4,big?32:21,'#ff7a3d',440,2.5);fxSparks(p,big?10:6,big?28:17,'#ffd45a',440);}
   else if(sea){fxRing(p,3,17,'#ffffff',560,2);fxRing(p,2,10,'#cfeaf5',440,1.5);}
