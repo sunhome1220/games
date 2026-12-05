@@ -212,7 +212,12 @@ const OUT=process.env.SHOTS||'/tmp';
       for(const [n,d] of [['far',700],['near',120]]){V3.view.dist=d;v3PlaceCam();await w(900);const gs=[...V3U.map.values()].filter(g=>g.userData.sp.material.map);
         res[n]={m:+V3U.m.toFixed(2),zlo:V3U.zlo,w:gs[0]&&+gs[0].userData.sp.scale.x.toFixed(5),z:gs.every(g=>/\|z$/.test(g.userData.face)===(n==='far')),n:gs.length};}
       V3.view.dist=d0;v3PlaceCam();await w(500);return res;});
-    ok(o.far.zlo&&o.far.m<.7&&o.far.z&&!o.near.zlo&&o.near.m>1.3&&o.near.z&&o.far.w<o.near.w,'棋子隨鏡頭距離：遠看縮小且只留符號（m='+o.far.m+'）、近看正常大小有文字（m='+o.near.m+'）');await p.close();}
+    ok(o.far.zlo&&o.far.m<.7&&o.far.z&&!o.near.zlo&&o.near.m>1.3&&o.near.z&&o.far.w<o.near.w,'棋子隨鏡頭距離：遠看縮小且只留符號（m='+o.far.m+'）、近看正常大小有文字（m='+o.near.m+'）');
+    const oc=await p.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),c=TER[SPOT.tcport],st=()=>({hid:[...V3U.map.values()].filter(g=>g.userData.occ).length,bad:[...V3U.map.values()].filter(g=>g.userData.occ===g.userData.sp.visible).length,
+        pk:[...V3U.map.values()].filter(g=>g.userData.occ&&v3UnitAtScreen(...(()=>{const s=v3ScreenOf(g.position.x,g.position.y+.8+8,g.position.z);return s||[-9,-9];})())===g.userData.u).length});
+      window.__v3.focus(K(c.c,c.r),200);V3.view.pitch=.14;V3.view.yaw=0;v3PlaceCam();await w(900);const lo=st();V3.view.pitch=1.3;v3PlaceCam();await w(900);const hi=st();return {lo,hi};});
+    ok(oc.lo.hid>0&&oc.lo.bad===0&&oc.lo.pk===0&&oc.hi.hid===0&&oc.hi.bad===0,'低視角：被山擋住的棋子不畫也不能點（'+oc.lo.hid+' 個）；高視角全部看得到（'+oc.hi.hid+' 個被擋）');
+    await p.close();}
   { // PR 1-4：3D 下持續卡頓 → 提示切回 2D（不影響 2D 的動畫提示）
     const q=await L.open(b,url,'?debug=1',{fast:false,wait:1500,jank:true});
     await q.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});await L.startGame(q).catch(()=>{});
