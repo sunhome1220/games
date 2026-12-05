@@ -156,6 +156,29 @@ add('手勢縮放（傾斜視角）：縮放後錨點不跑掉（不會跳到南
   r.push([o<.003,'傾斜 40° 下縮放提交後，錨點內容位置最大偏移 '+o.toFixed(4)+'（<0.003）']);
   r.push(...noErr(p,'傾斜手勢縮放'));await p.close();return r;});
 
+add('被包圍斷補：四周被占或在敵軍控制區內，第 2 個階段起每階段 −1 步；有出口／攻方在海邊不算','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true});const r=[];await L.startGame(p);
+  const o=await p.evaluate(()=>{
+    const h=Object.values(TER).find(h=>h.isl==='TW'&&h.t!=='sea'&&!h.coastal&&nbrs(h.c,h.r).length===6&&nbrs(h.c,h.r).every(n=>n.t!=='sea')&&!unitsAt(h.k).length&&nbrs(h.c,h.r).every(n=>!unitsAt(n.k).length&&nbrs(n.c,n.r).every(m=>!unitsAt(m.k).length)));
+    if(!h)return {none:1};
+    const dt=S.units.find(u=>u.side==='def'&&!isShip(u)&&!isFixT(u)&&!isMsl(u)).type,at=S.units.find(u=>u.side==='atk'&&!isShip(u)&&!isAirT(u)&&!isMsl(u)&&u.type!=='aas').type;
+    const d=mkUnit('def',dt,h.k);d.hp=TYPES[dt].hp;S.units.push(d);const ns=nbrs(h.c,h.r),as=ns.map(n=>{const a=mkUnit('atk',at,n.k);S.units.push(a);return a;});
+    const out={hp0:d.hp,enc:isEncircled(d)};
+    encircleTurn('def');out.e1={encl:d.encl,hp:d.hp};encircleTurn('def');out.e2={encl:d.encl,hp:d.hp};
+    // 留一個出口（拿掉一格的敵軍，且該格不在其他敵軍 ZOC 內：把剩下的敵軍都移走一格以外太遠不可行，改為檢查移走後仍被其他鄰格 ZOC 擋住時的行為）
+    const keep=as.slice(0,3);as.slice(3).forEach(a=>{S.units.splice(S.units.indexOf(a),1);});out.partialEnc=isEncircled(d);
+    as.forEach(a=>{const i=S.units.indexOf(a);if(i>=0)S.units.splice(i,1);});out.open=isEncircled(d);encircleTurn('def');out.reset=d.encl;
+    // 攻方在海邊：不算被包圍
+    const cs=Object.values(TER).find(x=>x.isl==='TW'&&x.t!=='sea'&&x.coastal&&nbrs(x.c,x.r).some(n=>n.t==='sea')&&!unitsAt(x.k).length);
+    const u2=mkUnit('atk',at,cs.k);S.units.push(u2);out.coast=isEncircled(u2);
+    S.units.splice(S.units.indexOf(u2),1);S.units.splice(S.units.indexOf(d),1);return out;});
+  if(o.none){r.push([false,'找不到測試用的內陸格']);}
+  else{
+    r.push([o.enc===true,'守方單位六鄰格都被攻方占住：判定為被包圍']);
+    r.push([o.e1.encl===1&&o.e1.hp===o.hp0&&o.e2.encl===2&&o.e2.hp<o.hp0,'第 1 個階段只警告（戰力 '+o.e1.hp+'），第 2 個階段起損失 1 步（'+o.e2.hp+'／'+o.hp0+'）']);
+    r.push([o.open===false&&o.reset===0,'敵軍離開後有出口，不算被包圍，計數歸零']);
+    r.push([o.coast===false,'攻方在海邊：有海路出口，不算被包圍']);}
+  r.push(...noErr(p,'被包圍斷補'));await p.close();return r;});
+
 add('「攻擊」鈕：循環顯示反艦／對地火力的攻擊範圍，同類合併外框','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true});const r=[];await L.startGame(p);
   const st=()=>p.evaluate(()=>({n:document.querySelectorAll('#map .rr').length,masks:document.querySelectorAll('#map mask').length,leg:[...document.querySelectorAll('#rngLeg span')].map(x=>x.textContent).join('|'),on:document.getElementById('btnRngA').getAttribute('aria-pressed'),lab:document.querySelector('#btnRngA .bl').textContent,ls:localStorage.getItem('tsl-rnga')}));
   const n0=await st();await p.click('#btnRngA');await p.waitForTimeout(300);const a=await st();
