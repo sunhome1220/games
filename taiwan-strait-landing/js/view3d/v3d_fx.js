@@ -124,11 +124,11 @@ const V3A={ALT:12,HALT:3.5,JET:32,BM:44,HEL:44,FORM:[[7,0],[-5,-9],[-5,9]]};
 function v3FxPlaneTex(kind,col,stealth,glow){
   const key='pl|'+kind+'|'+col+(stealth?'s':'')+(glow?'g':'');let t=V3F.tex[key];if(t)return t;
   const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
-  x.translate(48,48);const k=kind==='bm'?2.9:3.3;x.scale(k,k);
-  const p=new Path2D(AIRG[kind]||AIRG.f4);x.fillStyle=col;x.strokeStyle='#fff';x.lineWidth=1.5;x.lineJoin='round';
+  const M=AIRM[kind];x.translate(48,48);const k=kind==='bm'||(M&&M.big)?2.9:3.3;x.scale(k,k);
+  const p=new Path2D(M?M.d:AIRG[kind]||AIRG.f4);x.fillStyle=col;x.strokeStyle='#fff';x.lineWidth=1.5;x.lineJoin='round';
   if(stealth)x.setLineDash([2,1.5]);x.fill(p);x.stroke(p);x.setLineDash([]);
-  x.fillStyle='#cfeaff';x.fill(new Path2D(kind==='bm'?'M6,-1.2 L10,0 L6,1.2Z':'M5,-1.1 L9,0 L5,1.1Z'));
-  if(glow){x.fillStyle='rgba(255,179,71,.9)';const n=kind==='bm'?2:1;for(let i=0;i<n;i++){x.beginPath();x.arc(-11.5,n===1?0:(i?5.5:-5.5),1.8,0,Math.PI*2);x.fill();}}
+  x.fillStyle='#cfeaff';x.fill(new Path2D(M?M.cp:kind==='bm'?'M6,-1.2 L10,0 L6,1.2Z':'M5,-1.1 L9,0 L5,1.1Z'));
+  if(glow){x.fillStyle='rgba(255,179,71,.9)';const en=M?M.eng:(kind==='bm'?[[-11.5,-5.5],[-11.5,5.5]]:[[-11.5,0]]);for(const [ex,ey] of en){x.beginPath();x.arc(ex,ey,1.8,0,Math.PI*2);x.fill();}}
   t=new V3.T.CanvasTexture(c);t.colorSpace=V3.T.SRGBColorSpace;V3F.tex[key]=t;return t;
 }
 function v3FxHeliTex(col,rotor){
@@ -148,11 +148,11 @@ function v3FxParse(s){ // 'translate(x y) rotate(度) scale(sx[ sy])'
   return {x:t?t[0]:0,y:t?t[1]:0,r:r?r[0]:0,s:k?k[0]:1};
 }
 function v3FxGlyph(type,kind,col,opt){
-  const heli=type==='heli',stealth=!!(opt&&opt.stealth),big=kind==='bm',f=heli?1:FXS();
+  const kinds=Array.isArray(kind)?kind:[kind],heli=type==='heli',stealth=!!(opt&&opt.stealth),big=kinds[0]==='bm'||!!(AIRM[kinds[0]]&&AIRM[kinds[0]].big),f=heli?1:FXS();
   const G={x:0,z:0,ang:0,sc:1,op:heli?0:(stealth?.28:1),dead:false,jets:[],rotor:null,_pl:[]};
   const offs=heli||(opt&&opt.one)?[[0,0]]:V3A.FORM.map(([x,y])=>[x*f,y*f]);
   for(const [dx,dy] of offs){
-    const sp=v3FxSprite(heli?v3FxHeliTex(col||'#3f7fd0'):v3FxPlaneTex(kind,col,stealth,!opt||opt.glow!==false),'#fff',1),sh=v3FxSprite(v3FxTex('glow'),'#000',.25);
+    const sp=v3FxSprite(heli?v3FxHeliTex(col||'#3f7fd0'):v3FxPlaneTex(kinds[G.jets.length%kinds.length],col,stealth,!opt||opt.glow!==false),'#fff',1),sh=v3FxSprite(v3FxTex('glow'),'#000',.25);
     sp.renderOrder=4;sh.renderOrder=2;const J={dx,dy,r:0,s:1,op:1,alive:true,sp,sh};G.jets.push(J);
     G._pl.unshift({dx,dy,el:{setAttribute(n,v){if(!J.alive)return;if(n==='transform'){const q=v3FxParse(v);J.dx=q.x;J.dy=q.y;J.r=q.r;J.s=q.s/(.5*FXS());}else if(n==='opacity')J.op=+v;v3FxGlyphUpdate(G);},remove(){v3FxJetKill(J);}}});
   }

@@ -194,7 +194,7 @@ function fxFlight(a,b,k,end,opt){
       });});
   }else{ // 'bomb'：飛機低空飛過、投下炸彈
     const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),rel=[a[0]+(b[0]-a[0])*.72,a[1]+(b[1]-a[1])*.72-14];
-    const pl=airGlyph('bm','#e9edf0',{glow:true});pl.querySelectorAll('path[stroke]').forEach(q=>q.setAttribute('stroke','#555'));pl.setAttribute('data-sc','1');
+    const pl=airGlyph('h6','#e9edf0',{glow:true});pl.querySelectorAll('path[stroke]').forEach(q=>q.setAttribute('stroke','#555'));pl.setAttribute('data-sc','1');
     tween(fxDur('plane',dd*.72),t=>{const x=a[0]+(rel[0]-a[0])*t,y=a[1]+(rel[1]-a[1])*t;pl.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(ang*180/Math.PI).toFixed(0)+') scale(.85)');},()=>{
       fxShot(rel,b,{arc:-4,dur:fxDur('bomb',Math.hypot(b[0]-rel[0],b[1]-rel[1])),color:'#4a4a4a',trail:'#9aa0a6',w:.8,r:2.4,style:'mis',shape:'bomb',end});
       // 投彈後調頭，飛回出發的航艦或機場，快到時才淡出（降落）
@@ -243,15 +243,40 @@ const AIRG={
   f4:'M13,0 L6,-1.6 L3.5,-8 L-0.5,-8 L1.5,-1.6 L-6,-2 L-8.5,-5 L-11,-5 L-9,0 L-11,5 L-8.5,5 L-6,2 L1.5,1.6 L-0.5,8 L3.5,8 L6,1.6Z',
   st:'M14,0 L5,-2.4 L-0.5,-9 L-5,-9 L-3.8,-2.8 L-9,-4 L-11,-1.6 L-9,0 L-11,1.6 L-9,4 L-3.8,2.8 L-5,9 L-0.5,9 L5,2.4Z',
   bm:'M15,0 L5,-2.2 L2.5,-15 L-1,-15 L-1.5,-2.4 L-8,-3 L-9.5,-6 L-12,-6 L-10.5,0 L-12,6 L-9.5,6 L-8,3 L-1.5,2.4 L-1,15 L2.5,15 L5,2.2Z'};
+// 各機型的俯視機影（機頭朝 +x；只列上半邊輪廓，由機頭沿前緣到機尾，下半邊自動鏡射）：外形特徵依真機（翼形、鴨翼、尾翼、雙垂尾），不是實測比例
+const airSym=pts=>'M'+pts[0][0]+',0 '+pts.slice(1).map(([x,y])=>'L'+x+','+y).join(' ')+' L'+pts[pts.length-1][0]+',0 '+pts.slice(1).reverse().map(([x,y])=>'L'+x+','+(-y)).join(' ')+'Z';
+const AIRM={
+  f16:{pts:[[14,0],[10,-1],[6,-1.8],[2,-2],[-1,-8.5],[-3.5,-8.5],[-5,-2.2],[-8,-2.6],[-11,-5.5],[-13,-5.5],[-12.5,-1.5],[-13.5,0]],eng:[[-13.8,0]]}, // F-16V／Block 70：翼身融合、單垂尾、全動平尾
+  idf:{pts:[[14,0],[10,-1],[5,-1.8],[2,-2],[-2,-7],[-4.5,-7],[-5,-2.4],[-8,-2.6],[-10.5,-4.5],[-12.5,-4.5],[-12,-1.6],[-13,0]],eng:[[-13.8,1.2],[-13.8,-1.2]]}, // 經國號：雙發、梯形小翼
+  m2k:{pts:[[14,0],[8,-1.2],[4,-2],[-6,-8.5],[-11,-8.5],[-11,-1.6],[-12.5,0]],eng:[[-13,0]]}, // 幻象 2000：無尾三角翼
+  j20:{pts:[[14.5,0],[10,-1],[8.5,-1.5],[7.5,-1.5],[5,-4.8],[3,-4.8],[4.5,-1.9],[2,-2.3],[-3,-8.5],[-9,-8.5],[-8,-2.5],[-10.5,-3.8],[-13.5,-3.8],[-12.5,-1.2],[-14,0]],eng:[[-14.8,1.3],[-14.8,-1.3]]}, // 殲-20：鴨翼加三角翼、雙斜垂尾
+  j16:{pts:[[14,0],[11,-1.3],[7,-2],[4,-2.6],[-1,-9],[-4,-9],[-5,-3.2],[-8,-4],[-10.5,-6],[-12.5,-6],[-12.5,-3.4],[-14.5,-3],[-14.5,-1],[-13.5,0]],eng:[[-15.2,1.4],[-15.2,-1.4]]}, // 殲-16（Flanker 系）：大後掠翼、雙垂尾、長尾椎
+  j10:{pts:[[14,0],[10,-1],[7,-1.4],[6.5,-1.4],[4.5,-4.2],[3,-4.2],[3.5,-2],[0,-2.4],[-6,-8],[-10,-8],[-10.5,-1.8],[-12.5,0]],eng:[[-13.2,0]]}, // 殲-10C：鴨翼加三角翼、單發
+  j15:{pts:[[14,0],[11,-1.3],[8,-1.5],[6.5,-1.5],[5,-4.4],[3.2,-4.4],[4,-2.2],[1,-2.8],[-2,-9],[-5,-9],[-5.5,-3.2],[-8,-4],[-10.5,-6],[-12.5,-6],[-12.5,-3.4],[-14.5,-3],[-14.5,-1],[-13.5,0]],eng:[[-15.2,1.4],[-15.2,-1.4]]}, // 殲-15（艦載 Flanker）：加鴨翼
+  f18:{pts:[[14,0],[10,-1.2],[5,-2],[3,-3],[1,-3],[-2,-9.5],[-5,-9.5],[-5.5,-2.6],[-8,-2.8],[-11,-5.5],[-13,-5.5],[-12.5,-2],[-13.5,0]],eng:[[-14,1.3],[-14,-1.3]]}, // F/A-18E：梯形翼加前緣延伸面、雙垂尾
+  f35:{pts:[[14,0],[10,-1],[5,-1.8],[2,-2.2],[-4,-8.5],[-8,-8.5],[-7.5,-2.6],[-9,-3],[-12,-5],[-13.5,-5],[-12.5,-1],[-13.5,0]],eng:[[-14,0]]}, // F-35：菱形翼、單發、雙垂尾
+  h6:{pts:[[15,0],[12,-1.3],[6,-1.8],[0,-2],[-5,-14],[-8,-14],[-7,-2.2],[-10,-2.4],[-12,-5],[-13.5,-5],[-13,-1.4],[-14.5,0]],eng:[[-7.2,3.6],[-7.2,-3.6]],big:1}, // 轟-6：大後掠翼、翼根雙發
+  y20:{pts:[[14,0],[11,-1.8],[5,-2.2],[3,-2.2],[-3,-14],[-6,-14],[-6,-2.3],[-11,-2.5],[-13,-6.5],[-14.5,-6.5],[-14.5,-2],[-15,0]],eng:[[-6.6,5],[-6.6,10],[-6.6,-5],[-6.6,-10]],big:1}}; // 運-20：高翼、四發
+for(const k in AIRM){const m=AIRM[k],n=m.pts[0][0];m.d=airSym(m.pts);m.cp='M'+(n-5)+',-1.1 L'+(n-1)+',0 L'+(n-5)+',1.1Z';}
+// 依陣營、年代、隱形與否，選一個三機編隊的機型（長機、兩僚機各一型）。台灣：F-16、經國號、幻象 2000 依 airwar.js 的架數比例（F-16 Block 70 自 2028 年起加入）；
+// 共軍殲-16／殲-10C 各半（★推估，公開資料沒有各型確切架數）；隱形機＝殲-20（共軍）、F-35（盟軍）；艦載機：共軍殲-15、美軍 F/A-18E
+function airKinds(side,stealth,role){
+  const pick=ws=>{let r=NR()*ws.reduce((a,w)=>a+w[1],0);for(const [k,w] of ws){if((r-=w)<0)return k;}return ws[0][0];};
+  if(role==='cva')return side==='atk'?['j15','j15','j15']:['f18','f18','f18'];
+  if(stealth)return side==='atk'?['j20','j20','j20']:['f35','f35','f35'];
+  const ws=side==='atk'?[['j16',1],['j10',1]]:[['f16',140+((+S.era||2026)>=2028?66:0)],['idf',129],['m2k',52]];
+  return [pick(ws),pick(ws),pick(ws)];
+}
 function airGlyph(kind,col,opt,parent){ // 回傳一個 <g>：三機楔形編隊（長機在前、僚機左右後方），單機縮小；opt:{stealth:半透明虛線, glow:尾焰, one:只畫單機}
   if(FX3()&&!parent)return v3FxGlyph('air',kind,col,opt); // 3D：回傳假元素（見 v3d_fx.js），2D 程式照舊設定位置與透明度
   const g=el('g',{opacity:opt&&opt.stealth?.28:1},parent);
   const f=FXS(),SC=.5*f,off=(opt&&opt.one?[[0,0]]:[[7,0],[-5,-9],[-5,9]]).map(([x,y])=>[x*f,y*f]);g._pl=[];
   off.forEach(([dx,dy])=>{
     const s1=el('g',{transform:'translate('+dx+' '+dy+') scale('+SC+')'},g);g._pl.unshift({el:s1,dx,dy});
-    el('path',{d:AIRG[kind],fill:col,stroke:'#fff','stroke-width':1.3,'stroke-linejoin':'round','stroke-dasharray':opt&&opt.stealth?'2 1.5':'0'},s1);
-    el('path',{d:kind==='bm'?'M6,-1.2 L10,0 L6,1.2Z':'M5,-1.1 L9,0 L5,1.1Z',fill:'#cfeaff',opacity:.85},s1); // 座艙
-    if(!opt||opt.glow!==false){const n=kind==='bm'?2:1;for(let i=0;i<n;i++)el('circle',{cx:-11.5,cy:n===1?0:(i?5.5:-5.5),r:1.8,fill:'#ffb347',opacity:.9},s1);}
+    const kd=Array.isArray(kind)?kind[(g._pl.length-1)%kind.length]:kind,M=AIRM[kd];
+    el('path',{d:M?M.d:AIRG[kd],fill:col,stroke:'#fff','stroke-width':1.3,'stroke-linejoin':'round','stroke-dasharray':opt&&opt.stealth?'2 1.5':'0'},s1);
+    el('path',{d:M?M.cp:kd==='bm'?'M6,-1.2 L10,0 L6,1.2Z':'M5,-1.1 L9,0 L5,1.1Z',fill:'#cfeaff',opacity:.85},s1); // 座艙
+    if(!opt||opt.glow!==false){const en=M?M.eng:(kd==='bm'?[[-11.5,-5.5],[-11.5,5.5]]:[[-11.5,0]]);for(const [ex,ey] of en)el('circle',{cx:ex,cy:ey,r:1.8,fill:'#ffb347',opacity:.9},s1);}
   });
   return g;
 }
@@ -261,7 +286,7 @@ function fxDog(o){
   const pla=[[2,2],[2,4],[2,6],[2,8]].map(PO);
   if(!bases.length){fxText(lerp0(pla[0],pla[0],0),'守方機場全數失效，空軍無法起飛','def',1600);return;}
   const N=LITE?2:Math.max(2,Math.min(4,Math.max(o.na,o.nd))),sh=o.ctl==='atk'?.62:o.ctl==='def'?.38:.5;
-  const allJets=[],jet=(col,stealth)=>{const g=airGlyph(stealth?'st':'f4',col,{stealth});allJets.push(g);return g;};
+  const allJets=[],jet=(col,stealth,side)=>{const g=airGlyph(airKinds(side,stealth),col,{stealth});allJets.push(g);return g;};
   setTimeout(()=>allJets.forEach(g=>{try{g.remove();}catch(e){}}),(Math.max(2,Math.min(4,Math.max(o.na||2,o.nd||2)))*220+6500)*fxK()); // 保險：任何殘留的機群一定清掉
   const place=(g,p,ang,sc)=>g.setAttribute('transform','translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+') rotate('+(ang*180/Math.PI).toFixed(0)+') scale('+(.95*(sc||1))+')');
   const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
@@ -302,7 +327,7 @@ function fxDog(o){
     const pm=lerp(a,m,.55),rm=lerp(b,m,.55); // 交戰點：雙方在遠處互射，彼此不靠近
     const sg=NR()<.5?1:-1,pp=mkPath(a,pm,sg),rp=mkPath(b,rm,-sg);
     const pst=NR()<o.pst,rst=NR()<o.dst; // 這一對裡是否為隱形機
-    const gp=jet('#d9534a',pst),gr=jet('#3f7fd0',rst);
+    const gp=jet('#d9534a',pst,'atk'),gr=jet('#3f7fd0',rst,'def');
     const pd=i<o.al,rd=i<o.dl,d0=i*220*fxK();
     const T=3300*fxK(),tp=T*pp.L1/pp.S,tr=T*rp.L1/rp.S; // 各自抵達交戰點的時間
     const at=(P,ms)=>P.pos(Math.min(1,ms/T)*P.S); // 某時刻的位置與航向
@@ -353,7 +378,7 @@ function cvaGeo(o){
 }
 function fxCarrierAir(o){
   if(reduce())return;const G=cvaGeo(o),col=o.side==='atk'?'#d9534a':'#3f7fd0',cls=o.side==='atk'?'atk':'def';
-  const g=airGlyph('f4',col,{glow:true}),ang=Math.atan2(G.u[1],G.u[0]),place=(p,an,op)=>{g.setAttribute('transform','translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+') rotate('+(an*180/Math.PI).toFixed(0)+') scale(1)');g.setAttribute('opacity',op);};
+  const g=airGlyph(airKinds(o.side,false,'cva'),col,{glow:true}),ang=Math.atan2(G.u[1],G.u[0]),place=(p,an,op)=>{g.setAttribute('transform','translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+') rotate('+(an*180/Math.PI).toFixed(0)+') scale(1)');g.setAttribute('opacity',op);};
   const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];place(G.a,ang,0);
   setTimeout(()=>{try{g.remove();}catch(e){}},(G.tP*2+G.tot+1500)*fxK()); // 保險：殘留的戰機一定清掉
   fxFlash(G.a,3,12,'#fff',240);
@@ -455,7 +480,7 @@ function runFx(o){
 }
 function fxDrop(o){ // 空降：運輸機群從大陸飛到落點；被擊落的半路爆炸，其餘在落點降下傘花
   const PO=fxPos,a=PO(o.from),b=PO(o.at),dd=Math.hypot(b[0]-a[0],b[1]-a[1]),T=fxDur('plane',dd),ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
-  const pl=airGlyph('bm','#dfe4e8',{glow:true});pl.setAttribute('data-sc','1');const kx=o.fail?.6:1;
+  const pl=airGlyph('y20','#dfe4e8',{glow:true});pl.setAttribute('data-sc','1');const kx=o.fail?.6:1;
   tween(T*kx,t=>{const x=a[0]+(b[0]-a[0])*t*kx,y=a[1]+(b[1]-a[1])*t*kx-10;pl.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(ang*180/Math.PI).toFixed(0)+') scale(.9)');},()=>{
     if(o.fail){const p=[a[0]+(b[0]-a[0])*.6,a[1]+(b[1]-a[1])*.6-10];pl.remove();fxFlash(p,4,30,'#ff9a3c',520);fxSparks(p,10,30,'#ffd45a',520);fxText(p,'運輸機群被擊落','dead',1200);return;}
     if(FX3())v3FxChutes(b,5);else for(let i=0;i<5;i++){const q=[b[0]+(i-2)*7*FXS(),b[1]-26*FXS()],c=el('path',{d:'',fill:'#fff',stroke:'#7a8a96','stroke-width':.8,opacity:.95},document.getElementById('gF'));
