@@ -134,7 +134,7 @@ function computeFire(){
   S.fireNote=(rs<1||as<1?'大陸基地受損：火箭軍旅可用 '+Math.round(rs*100)+'%、機場可用 '+Math.round(as*100)+'%。':'')+'短程彈道飛彈 '+sP+' 波（每波 4 枚，存量 '+S.msl.srbm+' 枚）＋長程火箭 '+rP+' 波（每波 8 枚，只打得到台灣西半部，存量 '+
       S.msl.rkt+' 枚）'+(hs?'＋東風-17 '+hs:'')+(cm?'＋巡弋飛彈 '+cm:'')+'＋空軍 '+air+(sd?'＋防空壓制 1':'')+'（守方攔截彈 '+adTot()+' 枚，每回合最多接戰 '+(S.sam?samCap():MSL.adCap)+' 枚）'+(S.weather.fire?'－天候 '+(-S.weather.fire):'')+
       (add?(add>0?'＋':'－')+'事件 '+Math.abs(add):'');
-  let lam=0;for(const e of S.units.filter(e=>e.side==='atk'&&isEsc(e)&&alive(e)&&e.mag&&e.mag.lam>=LAM.per)){e.mag.lam-=LAM.per;lam++;} // ★每艘 055／052D 每回合發射 4 枚對地巡弋飛彈＝1 點火力
+  let lam=0;if(!lamManual())for(const e of S.units.filter(e=>e.side==='atk'&&isEsc(e)&&alive(e)&&e.mag&&e.mag.lam>=LAM.per)){e.mag.lam-=LAM.per;lam++;} // ★每艘 055／052D 每回合發射 4 枚對地巡弋飛彈＝1 點火力
   if(lam)S.fireNote+='＋艦射對地巡弋飛彈 '+lam;
   const pb=S.owner[MAGONG]==='atk'?1:0; // 澎湖前進基地
   if(pb)S.fireNote+='＋澎湖前進基地 1';

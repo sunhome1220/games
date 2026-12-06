@@ -776,6 +776,25 @@ add('共軍火力打擊：確認面板與多包齊射','full',async c=>{const r=
     await p.evaluate(()=>{S.mode=null;render();});r.push([await p.evaluate(()=>document.getElementById('atkPend').hidden),'離開打擊模式，面板收起']);
   }
   r.push(...noErr(p,'共軍火力齊射'));await p.close();return r;},true);
+add('共軍艦射對地巡弋飛彈：手動選艦、選目標','full',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:4242});
+  await L.startGame(p);
+  for(let i=0;i<100;i++){const x=await L.modalClick(p);if(x===2&&await p.evaluate(()=>humanTurn()&&S.phase==='atk'&&document.querySelector('#modal').hidden))break;await p.waitForTimeout(150);}
+  const a=await p.evaluate(()=>{const sh=S.units.filter(e=>e.side==='atk'&&isEsc(e)&&alive(e));sh.slice(0,3).forEach(e=>{e.mag=e.mag||{};e.mag.lam=8;e.lamT=null;});
+    return {n:sh.length,manual:lamManual(),sh:lamShooters().length};});
+  r.push([a.manual&&a.sh>=1,'人類攻方：護航艦的巡弋飛彈留給手動（可發射 '+a.sh+' 艘）']);
+  await p.evaluate(()=>{S.sel=lamShooters()[0];render();});await p.waitForTimeout(100);
+  const b=await p.evaluate(()=>{const bt=document.getElementById('btnLam');const ok=!!bt&&!bt.disabled;if(bt)bt.click();
+    const u=S.units.find(x=>x.side==='def'&&alive(x)&&strikeable(x)&&!atSea(x));S.atkPend={u:u.id,n:1,wp:'g',lam:true};render();
+    const q=s=>document.querySelector(s),I=atkInfo(S.atkPend);return {ok,lamOn:S.lamOn,mode:S.mode,shown:!q('#atkPend').hidden,wpBtn:!!q('#atkPendWp'),txt:/艦射巡弋飛彈/.test(q('#atkPend').textContent),mx:I.mx,fire:S.fire,fpk:JSON.stringify(S.fpk)};});
+  r.push([b.ok&&b.lamOn&&b.mode==='strike'&&b.shown&&!b.wpBtn&&b.txt,'艦艇資訊卡有「發射對地巡弋飛彈」，按下進入選目標，面板寫艦射巡弋飛彈、沒有火力切換']);
+  r.push([b.mx>=1,'最多齊射 '+b.mx+' 艘']);
+  const s0=await p.evaluate(()=>({fire:S.fire,fpk:JSON.stringify(S.fpk),lam:S.units.filter(e=>e.side==='atk'&&isEsc(e)&&e.mag).map(e=>e.mag.lam).join(','),n:S.stats.fire}));
+  await p.evaluate(()=>{S.atkPend.n=Math.min(2,atkInfo(S.atkPend).mx);render();document.querySelector('#atkPendGo').click();});await p.waitForTimeout(300);
+  const s1=await p.evaluate(()=>({fire:S.fire,fpk:JSON.stringify(S.fpk),lam:S.units.filter(e=>e.side==='atk'&&isEsc(e)&&e.mag).map(e=>e.mag.lam).join(','),n:S.stats.fire,left:lamShooters().length,pend:!!S.atkPend,log:S.log.slice(0,8).map(l=>l.msg).join('｜')}));
+  r.push([s1.fire===s0.fire&&s1.fpk===s0.fpk,'艦射不動真正的火力點與火力包（'+s0.fire+'→'+s1.fire+'）']);
+  r.push([s1.lam!==s0.lam&&/艦射對地巡弋飛彈/.test(s1.log)&&!s1.pend,'發射後艦艇彈藥減少（'+s0.lam+' → '+s1.lam+'）、戰報有紀錄、面板關閉']);
+  r.push(...noErr(p,'艦射巡弋飛彈'));await p.close();return r;},true);
 add('設定頁選項文字不超出格子（手機窄螢幕）','medium',async c=>{const r=[];
   for(const w of [360,390]){const p=await L.open(c.b,c.url,'?debug=1',{fast:true,wait:600,nostart:true});await p.setViewportSize({width:w,height:844});await p.waitForTimeout(400);
     const bad=[];for(let pg=0;pg<8;pg++){
