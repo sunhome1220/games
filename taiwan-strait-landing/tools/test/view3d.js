@@ -241,6 +241,14 @@ const OUT=process.env.SHOTS||'/tmp';
       out.top=top.ht;return out;});
     for(const kind of ['cm','asm']){const o=cr[kind];ok(o.ends&&o.minClr>=0&&o.maxClr<cr.top+8&&o.mxD<=o.st*.65,'3D 巡弋飛彈軌跡（'+(kind==='cm'?'對地':'反艦')+'）：起點終點正確、全程高於地形（最低 '+o.minClr.toFixed(2)+'）、相鄰節點高度變化 ≤ '+(o.st*.65).toFixed(2)+'（實測 '+o.mxD.toFixed(2)+'，平順不抖動）、最高 '+o.peak.toFixed(1));}
     await p.close();}
+  { // 低角度遠景：遠的棋子較小、較淡、較糊（俯視則不變）
+    const p=await L.open(b,url,'?debug=1',{fast:false,wait:1500});
+    await p.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});
+    await L.startGame(p).catch(()=>{});await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3&&window.__v3.on,null,{timeout:60000});await p.waitForTimeout(1500);
+    const r=await p.evaluate(()=>{const f=()=>{const a=[...V3U.map.values()].map(g=>v3UFar(g));return {smin:Math.min(...a.map(x=>x.s)),hmax:Math.max(...a.map(x=>x.h))};};
+      V3.view.pitch=1.5;const top=f();V3.view.pitch=.25;V3.view.dist*=.6;const low=f();return {top,low};});
+    ok(r.low.smin<.75&&r.low.hmax>.1&&r.top.smin>r.low.smin&&r.top.hmax<=r.low.hmax,'3D 低角度：遠處棋子縮小並變淡（最小比例 '+r.low.smin.toFixed(2)+'，霞光 '+r.low.hmax.toFixed(2)+'；俯視 '+r.top.smin.toFixed(2)+'）');
+    await p.close();}
   { // 單位移動在 3D：要滑過去（和 2D 一樣），不是瞬間移動
     const p=await L.open(b,url,'?debug=1',{fast:false,wait:1500});
     await p.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});

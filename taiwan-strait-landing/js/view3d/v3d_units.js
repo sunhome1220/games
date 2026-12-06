@@ -58,9 +58,12 @@ function v3Occ(x,y,z){ // 鏡頭到 (x,y,z) 的視線是否被地形擋住（沿
 function v3UOcc(){ // 被地形擋住的棋子不畫、不能點（立牌本來不看深度，會穿過山顯示）
   for(const g of V3U.map.values()){const o=v3Occ(g.position.x,g.position.y+4,g.position.z);g.userData.occ=o;}
 }
-function v3UVis(g){ // 兩層立牌：下層「只留符號」常在，上層「完整（有文字）」依 tf 淡出；被地形擋住就都不畫
+V3U.far=true;V3U.f1={s:1,h:0};
+function v3UVis(g,f){ // 兩層立牌：下層「只留符號」常在，上層「完整（有文字）」依 tf 淡出；被地形擋住就都不畫
   const d=g.userData,o=!!d.occ,tf=V3U.tf,gh=d.u&&d.u.ghostFleet?.5:1;
-  d.sp.visible=!o&&tf>.01;d.sp.material.opacity=gh*tf;d.sp2.visible=!o&&tf<.99;d.sp2.material.opacity=gh;
+  f=f||V3U.f1;const hz=gh*(1-.6*f.h);
+  d.sp.visible=!o&&tf>.01;d.sp.material.opacity=hz*tf;d.sp2.visible=!o&&tf<.99;d.sp2.material.opacity=hz;
+  v3UBias(d.sp.material).value=v3UBias(d.sp2.material).value=f.h*2.5;
 }
 function v3USlideAt(g,now){ // 滑動中的棋子位置（先加速再減速；開火等待期間留在原地）
   const D=g.userData,m=D.slide;if(!m)return false;const t=Math.min(1,Math.max(0,(now-m.t0)/m.dur)),e=easeIO(t),x=m.fx+(m.tx-m.fx)*e,z=m.fz+(m.tz-m.fz)*e;
@@ -69,7 +72,17 @@ function v3USlideAt(g,now){ // 滑動中的棋子位置（先加速再減速；�
 function v3USlides(){let on=false;const now=performance.now();for(const g of V3U.map.values())if(g.userData.slide&&v3USlideAt(g,now))on=true;if(on&&V3.on){V3.dirty=Math.max(V3.dirty,2);V3.idle=0;}}
 function v3UFrame(){ v3USlides();v3UOcc(); // 每個畫出的畫面：鏡頭拉遠拉近時更新立牌大小與文字濃淡
   v3UCalc();const ks=v3UScale(),cw=V3U_CROP[2]*V3U.m*ks,ch=V3U_CROP[3]*V3U.m*ks;
-  for(const g of V3U.map.values()){g.userData.sp.scale.set(cw,ch,1);g.userData.sp2.scale.set(cw,ch,1);v3UVis(g);}
+  for(const g of V3U.map.values()){const f=v3UFar(g),k=f.s;g.userData.sp.scale.set(cw*k,ch*k,1);g.userData.sp2.scale.set(cw*k,ch*k,1);v3UVis(g,f);}
+}
+function v3UFar(g){ // 近大遠小＋遠處霞光：以鏡頭到棋子的距離對照「鏡頭到畫面中心」的距離（俯視時各棋子差不多遠，幾乎沒有變化；低角度看遠方才縮小、變淡、變模糊）
+  const o=V3U.far;if(!o||!V3.cam||!V3.view)return V3U.f1;const c=V3.cam.position,p=g.position,d=Math.max(1,Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z)),r=V3.view.dist/d;
+  const s=r>=1?Math.min(1.15,Math.pow(r,.5)):Math.max(.4,Math.pow(r,.8)),h=Math.max(0,Math.min(1,(1/r-1.4)/2.2));
+  return {s,h};
+}
+function v3UBias(m){ // 貼圖取樣時加 LOD 偏移（mipmap 越高階越糊），遠處的棋子才會模糊
+  if(m.userData.bias)return m.userData.bias;const u={value:0};m.userData.bias=u;
+  m.onBeforeCompile=sh=>{sh.uniforms.uBias=u;sh.fragmentShader='uniform float uBias;\n'+sh.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\ndiffuseColor *= texture2D( map, vMapUv, uBias );\n#endif');};
+  return u;
 }
 function v3UScale(){ // 立牌固定螢幕大小：sizeAttenuation:false 時，scale＝像素×2tan(視角/2)÷畫布高
   if(!V3.cam||!V3.cv)return 0;const h=Math.max(1,V3.cv.clientHeight);return 2*Math.tan(V3.cam.fov*Math.PI/360)/h;
