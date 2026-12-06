@@ -124,14 +124,23 @@ function coordStrike(k,t,nb,co){
   else txt='協同攻擊 '+uname(t)+'：'+(parts.join('、')||'沒有可用的兵力')+'，沒有飛彈發射'+(L?'（戰機被擊落 '+L+' 架）':'');
   log(txt);fxToast(txt,4500);checkInstant();return true;
 }
+// 電腦的空射反艦飛彈每階段限額（庫存的 8%，至少 1 批）：避免前幾回合就把小庫存全花光，岸置飛彈與艦射才是主力
+function afAsmQ(){const key=S.turn+S.phase;if(!S.afAsmQ||S.afAsmQ.t!==key)S.afAsmQ={t:key,u:{}};return S.afAsmQ;}
+const afAsmRoom=pool=>Math.max(0,AFS.pk*Math.max(1,Math.round(poolMax(pool)*.08/AFS.pk))-(afAsmQ().u[pool]||0));
+const afAsmUse=(pool,n)=>{const q=afAsmQ();q.u[pool]=(q.u[pool]||0)+Math.max(0,n);};
 // 電腦自動出擊（電腦守方、電腦代打、或玩家沒用完的份額）：船團 → 島上高價值目標 → 大陸沿岸集結區與基地
 function afAuto(){
   if(S.over||!S.pools)return;const AS=(S.intent||{}).asm,HV=['arm','tank','amph','mar','abn','aas'];
   const shipV=t=>tgtVal(t)+(AS==='tr'&&(t.type==='ro'||t.type==='lst'||t.type==='cvy')?3:AS==='esc'&&(isEsc(t)||t.type==='dd')?3:0);
   for(const h of afUsable()){let guard=20;
     while(afBudget(h.k)>0&&guard-->0&&!S.over){
-      const sh=afShipT(h.k).filter(t=>!cvOOA(t)); // 已依機種檢查有沒有反艦飛彈；已失去戰力的航艦不再浪費飛彈
-      if(sh.length){afStrike(h.k,{u:pickBest(sh,shipV)},true);continue;}
+      let sh=afShipT(h.k).filter(t=>!cvOOA(t)); // 已依機種檢查有沒有反艦飛彈；已失去戰力的航艦不再浪費飛彈
+      const A=afAsm(h.k),room=A?afAsmRoom(A.pool):0;
+      if(A&&sh.length&&(S.pools[A.pool]||0)<poolMax(A.pool)*.5)sh=sh.filter(t=>shipV(t)>=3||isEsc(t)||t.type==='cv'); // 空射庫存過半用掉後，只留給高價值船（運輸船、護航艦、航艦）
+      if(sh.length&&room>=AFS.pk){const t=pickBest(sh,shipV),co=S.units.filter(m=>m.side==='def'&&m.type==='ssm'&&alive(m)&&m.shots>0&&targets(m).includes(t)).map(m=>m.id),b0=S.pools[A.pool]||0;
+        if(co.length)coordStrike(h.k,t,1,co); // 射程內的岸置飛彈跟空射同一波到達，一起突破防空
+        else afStrike(h.k,{u:t},true);
+        afAsmUse(A.pool,b0-(S.pools[A.pool]||0));continue;}
       const ld=afLandT(h.k).filter(t=>HV.includes(t.type)||t.type==='fob');
       if(ld.length){afStrike(h.k,{u:pickBest(ld,t=>tgtVal(t)*10+t.hp)},true);continue;}
       const st=afStgT(h.k);if(st.length){afStrike(h.k,{stg:pickBest(st,u=>cnValue({u}))},true);continue;}
