@@ -73,6 +73,7 @@ function render(){focusOwnOnce();coachUpdate();
   textZoomFix();
   cnPendSync();
   afPendSync();
+  if(typeof atkPendSync==='function')atkPendSync();
   if(FXQ.length)playFx(FXQ.splice(0));
   }const rb=$('#btnRestart');
   if(rb)rb.hidden=!(S.started&&!S.over&&!S.video);

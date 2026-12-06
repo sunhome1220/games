@@ -370,9 +370,9 @@ function facSVG(){
       '<text x="'+x.toFixed(1)+'" y="'+(y+16).toFixed(1)+'" text-anchor="middle" font-size="6.5" font-weight="600" fill="'+col+'" stroke="var(--panel,#fff)" stroke-width="2" paint-order="stroke" pointer-events="none">'+FAC[id].n+'</text></g>';} // 字小一點、不擋棋子；失效只看紅色斜線
   return o;
 }
-function strikeAirfield(k){ // 火力打擊機場：命中則切斷 1 條跑道；可用跑道剩一半以下時地面上的戰機也會損失
+function strikeAirfield(k,wp){ // 火力打擊機場：命中則切斷 1 條跑道；可用跑道剩一半以下時地面上的戰機也會損失
   const h=TER[k];if(!h||S.fire<=0)return false;if(afCap(k)<=0)return false;
-  const pk=fireTake(h,false);if(!pk)return false;S.stats.fire++;S.afDmg=S.afDmg||{};
+  const pk=fireTake(h,false,false,wp);if(!pk)return false;S.stats.fire++;S.afDmg=S.afDmg||{};
   const PM=pkgMod(pk,h,null),need=S.sead?4:5,ok=hitP(pNeed(need)*PM.m,'strikeAirfield:'+pk.k); // 跑道容易被打出彈坑；防空被壓制時更容易
   fxq({t:'air',at:[h.c,h.r],hit:ok,tsea:false,org:orgPick('pla'),k:pk.k!=='g'?'bm':'cm'});
   if(ok){S.afDmg[k]=afCut(k)+1;let more='';if(afCap(k)<=.5&&S.pools.rocAir>0&&gndMul()>0&&hitP(.5,'strikeAirfield')){more='，地面戰機 −'+airLoseAt(k,4*gndMul(),'ground')+' 架（推估：強化機堡外）';}

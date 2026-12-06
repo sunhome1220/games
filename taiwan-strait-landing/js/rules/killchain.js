@@ -95,9 +95,9 @@ function fireMissile(m,t){
   else log('反艦飛彈未命中（'+lastTxt()+'）');
   checkInstant();
 }
-function strike(t){
+function strike(t,wp){ // wp：玩家在確認面板指定的火力（電腦與其他呼叫端不傳＝自動）
   if(window.__st)window.__st.push(t.type);
-  const h=hexOf(t),soft=!covered(h)&&!(t.type==='ssm'||t.type==='hmr'||t.type==='mlrs')||atSea(t),pk=fireTake(h,soft);if(!pk)return false;S.stats.fire++;civHit('TW',h,'strike');
+  const h=hexOf(t),soft=!covered(h)&&!(t.type==='ssm'||t.type==='hmr'||t.type==='mlrs')||atSea(t),pk=fireTake(h,soft,false,wp);if(!pk)return false;S.stats.fire++;civHit('TW',h,'strike');
   const mob=isLch(t); // 機動發射車：先過殺傷鏈（定位與時效）
   const need=Math.min(6,Math.max(2,5+terrCover(h)-((S.mods.strikeEase&&S.mods.strikeEase[S.turn])||0)));
   if(mob&&lchFound(t,pk.k==='g'?'cm':'bm')<=0){
