@@ -251,7 +251,7 @@ const OUT=process.env.SHOTS||'/tmp';
       const click=async(wx,wz,dist)=>{v.tx=wx;v.tz=wz;v.dist=dist;v.pitch=1.25;v3PlaceCam();await w(900);got=null;const y=v3Height(wx,wz)+.8,sc=v3ScreenOf(wx,y,wz);if(sc)v3Click(sc[0],sc[1]);return got;};
       const ci=V3O.items.find(i=>i.d.pick&&i.d.pick.cn);res.gotCn=ci?(await click(ci.d.wx,ci.d.wz,160)||{}).cn===ci.d.pick.cn:false;
       const bi=V3O.items.find(i=>i.d.pick&&i.d.pick.b);res.gotB=bi?(await click(bi.d.wx,bi.d.wz,160)||{}).b===bi.d.pick.b:false;
-      const fk=[...v3FarKeys().entries()][0],fh=OFINE.get(fk[0]);res.far=fk[1];res.gotFar=(await click(fh.x*V3K,fh.y*V3K,150)||{}).far===fk[1];
+      const fk=[...v3FarKeys().entries()].find(e=>e[1]==='伊特巴雅特'),fh=OFINE.get(fk[0]); /* 選沒有基地標記壓在上面的地點（黃山、梅州、舟山有大陸基地標記，點到的是標記） */res.far=fk[1];res.gotFar=(await click(fh.x*V3K,fh.y*V3K,150)||{}).far===fk[1];
       window.mapClickAt=orig;v.tx=p0[0];v.tz=p0[1];v.dist=d0;v.pitch=p0[2];v3PlaceCam();return res;});
     ok(om.cn[0]===om.cn[1]&&om.cn[0]>=10&&om.b[0]===om.b[1]&&om.b[0]>=3&&om.lbl[0]>=30&&om.lbl[1]===om.lbl[0],'3D 外圍標記：大陸基地 '+om.cn[0]+'／'+om.cn[1]+'、美日基地 '+om.b[0]+'／'+om.b[1]+'、地名與城市看板 '+om.lbl[1]+'／'+om.lbl[0]);
     ok(om.gotCn&&om.gotB&&om.gotFar,'3D 點外圍：點大陸基地得到 cn、點美日基地得到 b、點外圍地點（'+om.far+'）得到 far');
