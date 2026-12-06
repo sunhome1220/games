@@ -231,6 +231,16 @@ const OUT=process.env.SHOTS||'/tmp';
     const st=await q.evaluate(()=>({on:window.__v3.on,t:document.getElementById('toast').textContent,v:localStorage.getItem('tsl-view')}));
     ok(!st.on&&/不支援 WebGL/.test(st.t)&&!got&&st.v==='2d','不支援 WebGL：維持 2D、提示、沒有下載 Three.js（'+st.t+'）');
     ok(qe.length===0,'不支援 WebGL：無頁面錯誤'+(qe.length?'：'+qe[0]:''));await q.close();}
+  { // 巡弋飛彈 3D 軌跡：貼地低飛、翻山脊前先抬升、末端俯衝；不再是高高的拋物線，也不逐點跟著山形抖動
+    const p=await L.open(b,url,'?debug=1',{fast:true,wait:1500});await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3.on,null,{timeout:60000});
+    const cr=await p.evaluate(()=>{const hs=Object.values(TER).filter(h=>h.isl==='TW'),top=hs.map(h=>{const w=v3W(h.c,h.r);return {h,ht:v3Height(w[0],w[1])};}).sort((a,b)=>b.ht-a.ht)[0],c=cen(top.h.c,top.h.r);
+      const A=[(c[0]-160)*V3K,(c[1]-50)*V3K],B=[(c[0]+160)*V3K,(c[1]+50)*V3K],hA=v3Height(A[0],A[1])+.4,hB=v3Height(B[0],B[1])+.4,out={};
+      for(const kind of ['cm','asm']){const pr=v3FxCruise(A,B,kind,hA,hB),N=pr.length-1;let mxD=0,minClr=1e9,maxClr=-1e9,sea=0;
+        for(let i=0;i<=N;i++){const k=i/N,x=A[0]+(B[0]-A[0])*k,z=A[1]+(B[1]-A[1])*k,g=v3Height(x,z);if(i>0)mxD=Math.max(mxD,Math.abs(pr[i]-pr[i-1]));if(i>2&&i<N-2){minClr=Math.min(minClr,pr[i]-g);maxClr=Math.max(maxClr,pr[i]-g);}}
+        out[kind]={st:Math.hypot(B[0]-A[0],B[1]-A[1])/N,mxD,minClr,maxClr,ends:Math.abs(pr[0]-hA)<1e-6&&Math.abs(pr[N]-hB)<1e-6,peak:Math.max(...pr)};}
+      out.top=top.ht;return out;});
+    for(const kind of ['cm','asm']){const o=cr[kind];ok(o.ends&&o.minClr>=0&&o.maxClr<cr.top+8&&o.mxD<=o.st*.65,'3D 巡弋飛彈軌跡（'+(kind==='cm'?'對地':'反艦')+'）：起點終點正確、全程高於地形（最低 '+o.minClr.toFixed(2)+'）、相鄰節點高度變化 ≤ '+(o.st*.65).toFixed(2)+'（實測 '+o.mxD.toFixed(2)+'，平順不抖動）、最高 '+o.peak.toFixed(1));}
+    await p.close();}
   { // 影片模式在 3D：能播、能跳格、有變動的格子畫黃色強調圈（2D：.vfocus）
     const p=await L.open(b,url,'?debug=1',{fast:true,wait:1500});
     await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3.on,null,{timeout:60000});
