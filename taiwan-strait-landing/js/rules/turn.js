@@ -106,6 +106,7 @@ async function beginPhase(side){
   if(window.TSL_RUMBLE&&humanTurn())TSL_RUMBLE('turn'); // 輪到自己操作時短震一下
   render();if(side==='atk'&&S.turn>1)captureHL('t'+(S.turn-1));await runEvents(side);if(S.over)return;
   await truceEval(side);if(S.over)return;
+  await penghuEval();if(S.over)return;
   if(side==='def')await portEval();if(S.over)return;
   if(side==='def'){await uscTurn();if(S.over)return;}
   if(side==='atk'){subDetect();updateBeachheads();await convoyEval();if(S.over)return;}

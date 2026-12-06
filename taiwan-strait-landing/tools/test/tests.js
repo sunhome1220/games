@@ -776,6 +776,28 @@ add('共軍火力打擊：確認面板與多包齊射','full',async c=>{const r=
     await p.evaluate(()=>{S.mode=null;render();});r.push([await p.evaluate(()=>document.getElementById('atkPend').hidden),'離開打擊模式，面板收起']);
   }
   r.push(...noErr(p,'共軍火力齊射'));await p.close();return r;},true);
+add('澎湖：階段性小目標（獨立於本島條件）','full',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:4242});
+  await L.startGame(p);
+  for(let i=0;i<100;i++){const x=await L.modalClick(p);if(x===2&&await p.evaluate(()=>humanTurn()&&S.phase==='atk'&&document.querySelector('#modal').hidden))break;await p.waitForTimeout(150);}
+  const a=await p.evaluate(()=>{const v0=S.mods.resBonus||0;const hold0=phHeld();S.units=S.units.filter(u=>!(u.side==='def'&&!isShip(u)&&hexOf(u).isl==='PH'));S.owner[MAGONG]='atk';
+    const tv=truceVerdict('declare'),ok0=phHeld();window.__pe=penghuEval();render();return {hold0,ok0,tv:tv.t,v0,vc:/階段性目標：澎湖/.test(document.querySelector('#vcs').textContent)};});
+  r.push([!a.hold0&&a.ok0,'守軍未肅清時不算陷落；肅清並占領馬公後算（'+a.hold0+'→'+a.ok0+'）']);
+  await p.waitForTimeout(300);
+  const m=await p.evaluate(()=>({show:!document.querySelector('#modal').hidden,txt:document.querySelector('#modal').textContent.slice(0,80),t:S.stats.penghuT,rb:S.mods.resBonus,big:(S.bigNews||[]).some(b=>b.title==='澎湖陷落')}));
+  r.push([m.show&&/澎湖陷落/.test(m.txt)&&m.t===1&&m.big,'澎湖陷落：重大消息、記下回合，人類攻方跳出決策（'+m.txt+'）']);
+  r.push([a.vc,'勝負頁有「階段性目標：澎湖」']);
+  await p.evaluate(()=>{document.querySelector('#modal .opt').click();});await p.waitForTimeout(200);
+  const e=await p.evaluate(async()=>{await window.__pe;const f=await new Promise(r=>r(truceVerdict('declare')));return {t:f.t,ltd:phLimited(),rb:S.mods.resBonus,over:S.over,v:verdict(0,true).t,tg:strategicTag({s:'def'},false).text};});
+  r.push([e.ltd&&/有限戰果：奪取澎湖/.test(e.t)&&/有限戰果/.test(e.v)&&/取得澎湖/.test(e.tg)&&e.rb===a.v0-1&&!e.over,'本島條件 0 項時結算為「'+e.t+'」，戰略評價註記澎湖，守方韌性 −1，選「繼續進攻」遊戲照常']);
+  { // 第二種選擇：宣布達成目標 → 戰事結束，結果為有限戰果
+    const q=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:4243});await L.startGame(q);
+    for(let i=0;i<100;i++){const x=await L.modalClick(q);if(x===2&&await q.evaluate(()=>humanTurn()&&S.phase==='atk'&&document.querySelector('#modal').hidden))break;await q.waitForTimeout(150);}
+    await q.evaluate(()=>{S.units=S.units.filter(u=>!(u.side==='def'&&!isShip(u)&&hexOf(u).isl==='PH'));S.owner[MAGONG]='atk';window.__pe=penghuEval();});await q.waitForTimeout(300);
+    await q.evaluate(()=>{document.querySelectorAll('#modal .opt')[1].click();});await q.waitForTimeout(600);
+    const z=await q.evaluate(()=>({over:S.over,res:S.result&&S.result.side,log:S.log.slice(0,6).map(l=>l.msg).join('｜')}));
+    r.push([z.over&&z.res==='def'&&/宣布達成目標/.test(z.log),'選「宣布達成目標」：戰事結束，守方勝（有限戰果）']);r.push(...noErr(q,'澎湖宣布達成目標'));await q.close();}
+  r.push(...noErr(p,'澎湖小目標'));await p.close();return r;},true);
 add('共軍航行目的地：設定一次、自動逐回合前進到登陸範圍','full',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:4242});
   await L.startGame(p);
