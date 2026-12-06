@@ -231,6 +231,17 @@ const OUT=process.env.SHOTS||'/tmp';
     const st=await q.evaluate(()=>({on:window.__v3.on,t:document.getElementById('toast').textContent,v:localStorage.getItem('tsl-view')}));
     ok(!st.on&&/不支援 WebGL/.test(st.t)&&!got&&st.v==='2d','不支援 WebGL：維持 2D、提示、沒有下載 Three.js（'+st.t+'）');
     ok(qe.length===0,'不支援 WebGL：無頁面錯誤'+(qe.length?'：'+qe[0]:''));await q.close();}
+  { // 手把：3D 時右搖桿平移鏡頭、L2／R2 縮放
+    const p=await L.open(b,url,'?debug=1',{fast:true,wait:1500,pad:true});
+    await p.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});await L.startGame(p).catch(()=>{});
+    await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3.on,null,{timeout:60000});await p.waitForTimeout(1500);
+    const hold=async(f,ms)=>{await p.evaluate(f,1);await p.waitForTimeout(ms);await p.evaluate(f,0);await p.waitForTimeout(150);};
+    const st=()=>p.evaluate(()=>({tx:V3.view.tx,tz:V3.view.tz,d:V3.view.dist}));
+    const s0=await st();await hold(v=>{__pad.axes[2]=v;},500);const s1=await st();await hold(v=>{__pad.axes[3]=v;},500);const s2=await st();
+    await hold(v=>{__pad.buttons[7].value=v;__pad.buttons[7].pressed=!!v;},500);const s3=await st();await hold(v=>{__pad.buttons[6].value=v;__pad.buttons[6].pressed=!!v;},500);const s4=await st();
+    ok(Math.abs(s1.tx-s0.tx)+Math.abs(s1.tz-s0.tz)>5&&Math.abs(s2.tx-s1.tx)+Math.abs(s2.tz-s1.tz)>5,'3D 手把：右搖桿左右、上下都能平移鏡頭（'+Math.round(Math.hypot(s1.tx-s0.tx,s1.tz-s0.tz))+'、'+Math.round(Math.hypot(s2.tx-s1.tx,s2.tz-s1.tz))+'）');
+    ok(s3.d<s2.d*.9&&s4.d>s3.d*1.1,'3D 手把：R2 拉近、L2 拉遠（'+Math.round(s2.d)+' → '+Math.round(s3.d)+' → '+Math.round(s4.d)+'）');
+    await p.close();}
   { // 棋子大小跟著鏡頭距離（和 2D 一樣：遠看縮小、只留兵種符號；近看才有文字）
     const p=await L.open(b,url,'?debug=1',{fast:true,wait:1500});
     await p.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});await L.startGame(p).catch(()=>{});

@@ -192,15 +192,18 @@
     const el=navEl||(hexOn?(mapEl(x,y)||document.elementFromPoint(x,y)):document.elementFromPoint(x,y)); // 六角格模式：點的是地圖上那一格（不是蓋在上面的卡片）
     const onPick=tgtPick&&(Math.hypot(x-tgtPick.x,y-tgtPick.y)<6||(hh&&hh.c+','+hh.r===tgtPick.k));
     if(el&&el!==lastEl&&!onPick){lastEl=el;el.dispatchEvent(new MouseEvent('mouseover',{bubbles:true,clientX:x,clientY:y}));}
+    if(typeof v3On==='function'&&v3On()&&el&&el.id==='map3d'&&typeof v3Hover==='function')v3Hover(x,y); // 3D 游標：和滑鼠移動一樣反查（節流在 v3Hover 內）
     const b=i=>!!(pad.buttons[i]&&pad.buttons[i].pressed),press=i=>b(i)&&!prev[i];
     const ev=t=>new MouseEvent(t,{bubbles:true,cancelable:true,clientX:x,clientY:y,view:window});
     // 右搖桿：平移地圖
-    const mw=document.querySelector('.mapwrap');const ax=pad.axes;
+    const mw=document.querySelector('.mapwrap'),v3m=typeof v3On==='function'&&v3On()&&typeof V3!=='undefined'&&!!V3.cv;const ax=pad.axes;
     if(modalEl){const mb=modalEl.querySelector('.fin-body')||modalEl.querySelector('.mbox');if(mb&&dz(ax[3]||0)){mb.scrollTop+=dz(ax[3]||0)*14;if(navEl&&Math.abs(ax[3])>.5)navT=Date.now();}} // 彈窗：右搖桿捲動內容
+    else if(v3m&&(dz(ax[2]||0)||dz(ax[3]||0))){V3.glide=null;v3Pan(-dz(ax[2]||0)*14,-dz(ax[3]||0)*14);v3PlaceCam();} // 3D：右搖桿平移鏡頭（方向同 2D 捲動：右推＝看右邊）
     else if(mw&&(dz(ax[2]||0)||dz(ax[3]||0))){mw.scrollLeft+=dz(ax[2]||0)*14;mw.scrollTop+=dz(ax[3]||0)*14;}
     // L2／R2：縮放（送出與 Ctrl＋滾輪相同的事件）
     const tv=i=>(pad.buttons[i]&&pad.buttons[i].value)||0;
-    if(mw&&(tv(6)>.1||tv(7)>.1)&&(!zt||Date.now()-zt>140)){zt=Date.now();mw.dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY:tv(7)>tv(6)?-100:100,bubbles:true,cancelable:true}));}
+    if(v3m&&(tv(6)>.1||tv(7)>.1)&&(!zt||Date.now()-zt>140)){zt=Date.now();V3.glide=null;V3.view.dist*=Math.exp((tv(7)>tv(6)?-100:100)*.0012);v3PlaceCam();} // 3D：R2 拉近、L2 拉遠（和滑鼠滾輪同一個公式）
+    else if(mw&&(tv(6)>.1||tv(7)>.1)&&(!zt||Date.now()-zt>140)){zt=Date.now();mw.dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY:tv(7)>tv(6)?-100:100,bubbles:true,cancelable:true}));}
     // 按住 ✕ 拖曳天候膠囊或單位卡（天候膠囊放開時吸附到邊緣；沒移動就當作點一下）
     if(press(0)&&el&&!drag){
       const wx=el.closest('#wxWin'),uc=el.closest('#ucard');
@@ -225,6 +228,7 @@
       else if(tgtPick&&(Math.hypot(x-tgtPick.x,y-tgtPick.y)<6||(hh&&hh.c+','+hh.r===tgtPick.k))&&TMODES.includes(S&&S.mode)&&document.querySelector('#map .u[data-id="'+tgtPick.id+'"]')){
         const g=document.querySelector('#map .u[data-id="'+tgtPick.id+'"]'),t=g.querySelector('.body')||g;tgtPick=null;
         t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y,view:window}));} // 資訊卡的按鈕按下後回到地圖游標（例如接著要在地圖上選目標）
+      else if(v3m&&el&&el.id==='map3d'&&typeof v3Click==='function')v3Click(x,y); // 3D 畫布只認按下／放開，不認合成的 click：直接走 3D 的點選流程
       else el.dispatchEvent(ev('click'));
       window.TSL_RUMBLE&&TSL_RUMBLE('tap');}
     dragStarted=b(0)&&!!drag;
