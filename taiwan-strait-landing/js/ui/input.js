@@ -20,7 +20,7 @@ async function mapClickAt(pick){
     if(humanTurn()&&S.phase==='atk'&&S.mode==='strike'&&S.fire>0&&baseTargets(b).length){const w=escalationText(b);if(w&&!(await confirmBox(w)))return;strikeBase(b);if(S.fire<=0)S.mode=null;render();return;}
     return;}
   if(pick.base!=null){const k=pick.base;FARSEL=null; // 基地標籤：直接選機場（就算機場上有部隊）
-    if(humanTurn()&&S.phase==='atk'&&S.mode==='strike'&&S.fire>0&&TER[k]&&afCap(k)>0&&(S.atkPend={af:k,n:ATKPREF.n,wp:ATKPREF.wp})){if(S.fire<=0)S.mode=null;render();return;}
+    if(humanTurn()&&S.phase==='atk'&&S.mode==='strike'&&(S.fire>0||S.lamOn)&&TER[k]&&afCap(k)>0&&(S.atkPend={af:k,n:ATKPREF.n,wp:S.lamOn?'g':ATKPREF.wp,lam:S.lamOn})){if(S.fire<=0&&!S.lamOn)S.mode=null;render();return;}
     S.sel=null;S.hover=k;S.hoverId=null;S.baseSel=k;UC.closedKey=null;render();return;}
   if(pick.far!=null){FARSEL=pick.far;S.sel=null;S.hover=null;renderInfo();return;}
   const k=pick.k;if(!k)return;FARSEL=null;S.baseSel=null;
@@ -46,7 +46,7 @@ async function mapClickAt(pick){
     S.mode=null;render();return;
   }
   if(S.mode==='strike'){
-    if(S.phase==='atk'&&u&&u.side==='def'&&strikeable(u)&&S.fire>0){S.atkPend={u:u.id,n:ATKPREF.n,wp:ATKPREF.wp};} // 先出確認面板（包數、火力、預覽），按「確認打擊」才發射
+    if(S.phase==='atk'&&u&&u.side==='def'&&strikeable(u)&&(S.fire>0||S.lamOn)){S.atkPend={u:u.id,n:ATKPREF.n,wp:S.lamOn?'g':ATKPREF.wp,lam:S.lamOn};} // 先出確認面板（包數、火力、預覽），按「確認打擊」才發射
     else if(S.phase==='def'&&u&&u.side==='atk'&&hexOf(u).isl==='CN'&&S.dfire>0&&lrOK()){if(stgFound(u)>0){S.cnPend={u:u.id,n:S.cnPend&&S.cnPend.n,wp:S.cnPend&&S.cnPend.wp};}else toast('這個集結中的單位本階段沒有被找到（或找到的部分都打過了），打不到',3200);}
     else if(S.phase==='def'&&u&&u.side==='atk'&&hexOf(u).isl==='CN')toast('本階段已沒有可發射的長程飛彈（發射車或存量用完）',3200);
     else if(S.phase==='atk'&&u&&u.side==='def'&&isLch(u)&&canHitSub(u))toast('本階段尚未偵獲此發射陣地的真實發射車（誘餌不計），或已偵獲者均已打擊，無法攻擊',3200);
