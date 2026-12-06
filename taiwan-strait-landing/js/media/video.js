@@ -6,6 +6,7 @@ function snapFrame(){
   const o=Object.assign({},S);
   o.units=S.units.map(u=>Object.assign({},u));o.owner=Object.assign({},S.owner);o.pools=Object.assign({},S.pools);
   o.fx={lv:Object.assign({},S.fx.lv),reach:S.fx.reach,units:S.fx.units.map(f=>Object.assign({},f))};
+  o.facDown=Object.assign({},S.facDown||{});o.facHit=Object.assign({},S.facHit||{}); // 雷達站狀態（受損／失效）：每個畫面各存一份，倒回去看時才不會顯示成最終狀態
   o.cn=Object.assign({},S.cn);o.cost=JSON.parse(JSON.stringify(S.cost));
   o.hits=S.hits.slice();o.log=S.log.slice(0,60);o.news=S.news.slice();o.events=S.events.slice();o.cnLog=S.cnLog.slice();
   o.sel=null;o.hover=null;o.mode=null;o.rec=false;o.stats=Object.assign({},S.stats);o.us=Object.assign({},S.us,{hist:S.us.hist.slice()});
