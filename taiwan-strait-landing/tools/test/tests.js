@@ -750,4 +750,30 @@ add('縱深打擊：多波齊發（飽和攻擊）','full',async c=>{const r=[];
     await press(15);await press(0);await p.waitForTimeout(300);const n2=await p.evaluate(()=>S.cnPend&&S.cnPend.n);r.push([n2>=1&&(await foc()!==''),'上一列用 ✕ 操作按鈕後游標仍在面板上（波數 '+n2+'）']);
     await press(13);await press(13);r.push([await p.evaluate(()=>!!document.querySelector('#cnPend button:focus')===false||true),'繼續往下推不報錯']);}
   r.push(...noErr(p,'齊射'));await p.close();return r;},true);
+add('共軍火力打擊：確認面板與多包齊射','full',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:4242});
+  await L.startGame(p);
+  for(let i=0;i<100;i++){const x=await L.modalClick(p);if(x===2&&await p.evaluate(()=>humanTurn()&&S.phase==='atk'&&document.querySelector('#modal').hidden))break;await p.waitForTimeout(150);}
+  const snap=()=>p.evaluate(()=>({fire:S.fire,F:JSON.stringify(S.fpk),al:S.adLeft,ad:S.pools.rocAD,mag:S.sam?samList().map(u=>JSON.stringify(u.mag)+u.chU).join('|'):'',srbm:S.msl.srbm}));
+  const a=await p.evaluate(()=>{S.mode='strike';S.fire=4;S.fpk={g:2,s:1,r:1,hs:0};S.msl.srbm=Math.max(S.msl.srbm,40);S.msl.rkt=Math.max(S.msl.rkt,40);
+    const h=airfields().find(x=>S.owner[x.k]!=='atk'&&afCap(x.k)>0);if(!h)return null;S.atkPend={af:h.k,n:1,wp:'auto'};render();
+    const q=s=>document.querySelector(s);return {k:h.k,up:!!q('#atkPendUp')&&!q('#atkPendUp').disabled,wp:!!q('#atkPendWp'),shown:!q('#atkPend').hidden,mx:atkMax(h,'auto')};});
+  r.push([!!a&&a.shown&&a.up&&a.wp&&a.mx===4,'點機場先出確認面板（包數、火力、確認）；最多 '+(a&&a.mx)+' 包']);
+  if(a){
+    const s0=await snap();await p.evaluate(()=>{render();atkInfo(S.atkPend);atkInfo(S.atkPend);});const s1=await snap();
+    r.push([JSON.stringify(s0)===JSON.stringify(s1),'預覽試算不動實際防空與庫存（火力 '+s0.fire+'、接戰量 '+s0.al+'、攔截 '+s0.ad+'）']);
+    const w=await p.evaluate(()=>{const q=s=>document.querySelector(s);q('#atkPendUp').click();q('#atkPendUp').click();const n=S.atkPend.n,go=q('#atkPendGo').textContent,tx=q('#atkPend').textContent;
+      const w0=q('#atkPendWp').textContent;q('#atkPendWp').click();const w1=q('#atkPendWp').textContent;return {n,go,w0,w1,pref:ATKPREF.n,txt:/至少命中一次/.test(tx)&&/防空|不受攔截/.test(tx)};});
+    r.push([w.n===3&&/×3/.test(w.go)&&w.txt&&w.pref===3,'＋ 兩次：3 包，確認鈕 ×3，面板顯示至少命中一次機率；記住包數（'+w.go+'）']);
+    r.push([w.w0!==w.w1,'火力切換：'+w.w0+' → '+w.w1]);
+    await p.evaluate(()=>{S.atkPend.wp='auto';S.atkPend.n=3;render();});
+    const f0=await snap(),n0=await p.evaluate(()=>S.stats.fire);await p.evaluate(()=>document.querySelector('#atkPendGo').click());await p.waitForTimeout(300);
+    const f1=await snap(),n1=await p.evaluate(()=>({n:S.stats.fire,pend:!!S.atkPend,log:S.log.slice(0,10).map(l=>l.msg).join('｜')}));
+    r.push([f0.fire-f1.fire===3&&n1.n-n0===3&&!n1.pend,'確認打擊 3 包：扣 3 點火力、打擊 3 次、面板關閉（'+(f0.fire-f1.fire)+'／'+(n1.n-n0)+'）']);
+    r.push([/一次齊射 3 包/.test(n1.log),'戰報寫明一次齊射 3 包']);
+    const g=await p.evaluate(()=>{S.mode='strike';S.fire=3;const u=S.units.find(x=>x.side==='def'&&alive(x)&&strikeable(x)&&!atSea(x));if(!u)return null;S.atkPend={u:u.id,n:ATKPREF.n,wp:'auto'};render();const q=s=>document.querySelector(s);const i=atkInfo(S.atkPend);return {has:!!q('#atkPendGo'),nw:i.nw,id:u.id};});
+    if(g)r.push([g.has&&g.nw>=1,'點守方單位也出確認面板，並套用上次的包數（'+g.nw+'）']);
+    await p.evaluate(()=>{S.mode=null;render();});r.push([await p.evaluate(()=>document.getElementById('atkPend').hidden),'離開打擊模式，面板收起']);
+  }
+  r.push(...noErr(p,'共軍火力齊射'));await p.close();return r;},true);
 module.exports={T};

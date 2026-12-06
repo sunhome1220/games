@@ -51,12 +51,15 @@ const covered=h=>h&&(h.isl==='TW'||h.isl==='PH')&&(h.t==='air'||h.t==='port'||h.
 let CNCOAST=null;
 const rktOK=h=>{if(!CNCOAST)CNCOAST=Object.values(TER).filter(x=>x.isl==='CN'&&x.coastal);return CNCOAST.some(c=>rd(c,h)<=MSL.rktR);};
 // 取一點火力：回傳 {k:'g'|'s'|'r',n}（g＝空軍、巡弋飛彈等其他來源；s＝短程彈道飛彈；r＝長程火箭）
-function fireTake(h,soft,noRkt){
-  const F=S.fpk||(S.fpk={g:S.fire,s:0,r:0});const canR=!noRkt&&F.r>0&&rktOK(h);
-  const ord=soft?['g',canR?'r':null,'s']:[canR?'r':null,'s','g'];let k=ord.find(x=>x&&F[x]>0);if(!k)k=['g','s','r'].find(x=>F[x]>0&&(x!=='r'||canR));if(!k)return null;
-  F[k]--;S.fire=Math.max(0,S.fire-1);
-  if(k==='s'){S.msl.srbm=Math.max(0,S.msl.srbm-MSL.srbmPer);mslSync(true);return {k,n:MSL.srbmPer};}
-  if(k==='r'){S.msl.rkt=Math.max(0,S.msl.rkt-MSL.rktPer);return {k,n:MSL.rktPer};}
+function fireTake(h,soft,noRkt,wp,dry){ // wp：指定火力（'g'｜'s'｜'r'；不指定＝自動）；dry：{F,fire} 試算用的存量副本，只改副本、不扣實際庫存（確認面板預覽）
+  const F=dry?dry.F:(S.fpk||(S.fpk={g:S.fire,s:0,r:0})),canR=!noRkt&&F.r>0&&rktOK(h),pref=wp&&wp!=='auto'?wp:null;
+  let k;
+  if(pref){if(F[pref]>0&&(pref!=='r'||canR))k=pref;}
+  else{const ord=soft?['g',canR?'r':null,'s']:[canR?'r':null,'s','g'];k=ord.find(x=>x&&F[x]>0);if(!k)k=['g','s','r'].find(x=>F[x]>0&&(x!=='r'||canR));}
+  if(!k)return null;
+  F[k]--;if(dry)dry.fire--;else S.fire=Math.max(0,S.fire-1);
+  if(k==='s'){if(!dry){S.msl.srbm=Math.max(0,S.msl.srbm-MSL.srbmPer);mslSync(true);}return {k,n:MSL.srbmPer};}
+  if(k==='r'){if(!dry)S.msl.rkt=Math.max(0,S.msl.rkt-MSL.rktPer);return {k,n:MSL.rktPer};}
   if((F.hs||0)>0){F.hs--;return {k,n:0,hs:true};} // 東風-17：不受守方攔截，特效畫成高超音速滑翔體
   return {k,n:0};
 }

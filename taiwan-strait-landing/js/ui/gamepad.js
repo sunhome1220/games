@@ -41,10 +41,10 @@
   const PRIMARY='#evRoll,#evGo,#itGo,#evOk,#cfY,#modal .mbox button:not(.ghost):not(.opt):not(.mnew)';
   // 按鈕導覽：游標「吸」在某個按鈕上（navEl），像 Tab／方向鍵一樣在選項之間跳；彈窗開著時一律用這個模式，資訊卡則用十字鍵上下進入
   let navEl=null,navT=0,navN=0,lastBase=null,pendWas=false,pendFree=false,pendPick='';
-  const pendOn=()=>!!(navEl&&navEl.closest&&navEl.closest('#cnPend,#afPend'));
-  function pendMove(d){const row=navEl.closest('.cpb'),bs=[...(row||navEl.closest('#cnPend,#afPend')).querySelectorAll('button')].filter(e=>shown(e)&&!e.disabled),i=bs.indexOf(navEl);if(bs.length<2)return;toEl(bs[((i<0?0:i)+d+bs.length)%bs.length]);pendPick=navEl.id;window.TSL_RUMBLE&&TSL_RUMBLE('step');}
+  const pendOn=()=>!!(navEl&&navEl.closest&&navEl.closest('#cnPend,#afPend,#atkPend'));
+  function pendMove(d){const row=navEl.closest('.cpb'),bs=[...(row||navEl.closest('#cnPend,#afPend,#atkPend')).querySelectorAll('button')].filter(e=>shown(e)&&!e.disabled),i=bs.indexOf(navEl);if(bs.length<2)return;toEl(bs[((i<0?0:i)+d+bs.length)%bs.length]);pendPick=navEl.id;window.TSL_RUMBLE&&TSL_RUMBLE('step');}
   function pendRow(d){ // 面板有好幾列按鈕（波數／火力在上、取消／確認在下）：上下換列，最上或最下再推＝放開回到地圖游標
-    const pd=navEl.closest('#cnPend,#afPend'),rows=[...pd.querySelectorAll('.cpb')].filter(r=>[...r.querySelectorAll('button')].some(e=>shown(e)&&!e.disabled)),ri=rows.indexOf(navEl.closest('.cpb')),nr=rows[ri+d];
+    const pd=navEl.closest('#cnPend,#afPend,#atkPend'),rows=[...pd.querySelectorAll('.cpb')].filter(r=>[...r.querySelectorAll('button')].some(e=>shown(e)&&!e.disabled)),ri=rows.indexOf(navEl.closest('.cpb')),nr=rows[ri+d];
     if(!nr){if(d>0||rows.length<2){navEl=null;pendFree=true;}return;}
     const cx=navEl.getBoundingClientRect().left,bs=[...nr.querySelectorAll('button')].filter(e=>shown(e)&&!e.disabled);let b=bs[0],bd=1e9;for(const e of bs){const dd=Math.abs(e.getBoundingClientRect().left-cx);if(dd<bd){bd=dd;b=e;}}
     toEl(b);pendPick=b.id;window.TSL_RUMBLE&&TSL_RUMBLE('step');}
@@ -153,11 +153,11 @@
     const lx=dz(pad.axes[0]||0),ly=dz(pad.axes[1]||0),vis=document.body.classList.contains('playing')||!!document.querySelector('#modal:not([hidden])')||setupOn();
     // 按鈕導覽模式：彈窗開著（自動吸到目前選項或第一個選項），或已用十字鍵跳到資訊卡的按鈕上
     const modalEl=document.querySelector('#modal:not([hidden])');
-    if(navEl&&(!shown(navEl)||(!!modalEl)!==!!navEl.closest('#modal')||(!modalEl&&!navEl.closest('.ucard,.cpb,#info,#cnPend,#afPend')&&!setupOn())))navEl=null;
+    if(navEl&&(!shown(navEl)||(!!modalEl)!==!!navEl.closest('#modal')||(!modalEl&&!navEl.closest('.ucard,.cpb,#info,#cnPend,#afPend,#atkPend')&&!setupOn())))navEl=null;
     if(modalEl&&!navEl){const d0=navDefault();if(d0)toEl(d0);}
     const setup=!modalEl&&setupOn();
     { // 打擊／出擊確認面板出現：游標自動吸到「確認」（不能按就吸「取消」）；左右切換、✕ 按下、○ 取消；搖桿上下推＝放開回到地圖游標，面板收起前不再自動吸回
-      const pd=!modalEl&&!setup?document.querySelector('#cnPend:not([hidden]),#afPend:not([hidden])'):null,pb=pd?[...pd.querySelectorAll('.cpb button')].filter(shown):[];
+      const pd=!modalEl&&!setup?document.querySelector('#cnPend:not([hidden]),#afPend:not([hidden]),#atkPend:not([hidden])'):null,pb=pd?[...pd.querySelectorAll('.cpb button')].filter(shown):[];
       if(!pb.length){pendWas=false;pendFree=false;pendPick='';}
       else if(!pendFree&&!(navEl&&pb.includes(navEl))&&(!pendWas||navEl===null)){const go=(pendPick&&pb.find(e=>e.id===pendPick&&!e.disabled))||pb.find(e=>/Go$/.test(e.id)&&!e.disabled)||pb.find(e=>/No$/.test(e.id))||pb[0];toEl(go);pendWas=true;}
     }
@@ -262,7 +262,7 @@
       if(document.querySelector('#modal.fin-on:not([hidden])'))clickIf('#btnClose'); // 結算頁：○＝檢視地圖
       else if(modal)clickIf('#modal .ghost,#modal button#cfN');
       else if(homeOn()){clickIf('#homeFab');} // 首頁：○＝從子頁（任務挑戰、設定）回首頁
-      else if(clickIf('#afPend:not([hidden]) #afPendNo,#cnPend:not([hidden]) #cnPendNo')){} // 空軍出擊／縱深打擊的確認面板：○＝取消已選的目標（面板不是彈窗，原本要移游標到「取消」才按得到）
+      else if(clickIf('#afPend:not([hidden]) #afPendNo,#cnPend:not([hidden]) #cnPendNo,#atkPend:not([hidden]) #atkPendNo')){} // 空軍出擊／縱深打擊的確認面板：○＝取消已選的目標（面板不是彈窗，原本要移游標到「取消」才按得到）
       else if(typeof S!=='undefined'&&S&&(S.mode==='strike'||S.mode==='afS'||S.mode==='afL'||S.mode==='afC'||S.mode==='hlS'||S.mode==='hlL'))clickIf('#mbStrike,#fsStrike,#btnStrike',true);
       else if(typeof S!=='undefined'&&S&&S.sel&&!S.mode){S.sel=null;tgtPick=null;if(typeof render==='function')render();} // 取消選取單位（之後十字鍵左右＝換單位）
       else clickIf('#ucard:not([hidden]) #ucClose');
