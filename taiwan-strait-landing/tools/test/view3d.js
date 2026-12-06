@@ -150,7 +150,7 @@ const OUT=process.env.SHOTS||'/tmp';
         const hu=S.units.find(u=>alive(u)&&u.side==='def');let heli=null;if(hu){S.mode='helo';S.heloU=hu.id;render();heli=RR3.some(x=>x.circles[0][0]===hu.c&&x.circles[0][1]===hu.r&&x.R===ASW.R+.5);S.mode=null;}
         a.heli=heli;a.hu=!!hu;
         S.owner[af.k]=sv.owner;if(sv.pd)S.portDown[port]=sv.pd;else delete S.portDown[port];S.ctrl=sv.ctrl;S.mode=sv.mode;S.sel=sv.sel;render();
-        setTimeout(()=>{a.after=V3O.items.length;a.nodesAfter=document.getElementById('gD').querySelectorAll(V3O_SEL).length;a.pdAfter=document.getElementById('gD').querySelectorAll('.fxt.dead').length;res(a);},600);},700);}));
+        setTimeout(()=>{a.after=V3O.items.length;a.nodesAfter=document.getElementById('gD').querySelectorAll(V3O_SEL).length;a.pdAfter=document.getElementById('gD').querySelectorAll('.fxt.dead').length;a.pdWant=Object.keys(S.portDown||{}).filter(k=>S.portDown[k]&&TER[k]).length;res(a);},600);},700);}));
     ok(r.nodes>0&&r.spr===r.nodes&&r.vis===r.nodes&&r.dead===0,'2D 小圖示轉成 3D 看板（含 2-3）：節點 '+r.nodes+'、看板 '+r.spr+'、已載入 '+r.vis+'、失敗 '+r.dead);
     ok(r.mport>=5&&r.btag>=3&&r.af3>=1&&r.pdown>=1,'次要港口 '+r.mport+'、基地標籤 '+r.btag+'、機場損毀 '+r.af3+'、港口損毀 '+r.pdown);
     ok(r.site>0&&r.site===r.siteWant&&r.siteVis===r.site&&r.siteAir>0,'機場跑道、港口碼頭貼在地面：'+r.siteVis+'／'+r.siteWant+' 處（機場 '+r.siteAir+' 座）');
@@ -159,7 +159,7 @@ const OUT=process.env.SHOTS||'/tmp';
     ok(r.btagSpr===r.btag&&r.hit===r.afk,'基地標籤可點：點 3D 看板中心 → 選到該機場（'+r.hit+'／'+r.afk+'）');
     ok(r.facSpr>0&&r.fh===r.facWant,'設施圖示可點：點看板中心得到設施（'+r.fh+'／'+r.facWant+'）');
     ok(!r.hu||r.heli,'直升機範圍圈：3D 射程圈清單有它（'+(r.hu?r.heli:'沒有直升機，略過')+'）');
-    ok(r.after===r.nodesAfter&&r.pdAfter===0,'還原後：看板跟著節點更新（節點 '+r.nodesAfter+'、看板 '+r.after+'）、港口損毀標記消失');}
+    ok(r.after===r.nodesAfter&&r.pdAfter===r.pdWant,'還原後：看板跟著節點更新（節點 '+r.nodesAfter+'、看板 '+r.after+'）、港口損毀標記數＝目前損毀的港口數（'+r.pdAfter+'／'+r.pdWant+'）');}
   { // PR 1-4：沒有東西在動就不重畫
     await p.waitForTimeout(1500);const f0=await p.evaluate(()=>window.__v3.frames);await p.waitForTimeout(800);
     const a=await p.evaluate(()=>({f:window.__v3.frames,loop:window.__v3.loop}));ok(a.f===f0&&!a.loop,'靜止時停止重畫（0.8 秒內重畫 '+(a.f-f0)+' 次，繪製迴圈 '+(a.loop?'仍在跑':'已停')+'）');
@@ -231,6 +231,17 @@ const OUT=process.env.SHOTS||'/tmp';
     const st=await q.evaluate(()=>({on:window.__v3.on,t:document.getElementById('toast').textContent,v:localStorage.getItem('tsl-view')}));
     ok(!st.on&&/不支援 WebGL/.test(st.t)&&!got&&st.v==='2d','不支援 WebGL：維持 2D、提示、沒有下載 Three.js（'+st.t+'）');
     ok(qe.length===0,'不支援 WebGL：無頁面錯誤'+(qe.length?'：'+qe[0]:''));await q.close();}
+  { // 手把：3D 時右搖桿平移鏡頭、L2／R2 縮放
+    const p=await L.open(b,url,'?debug=1',{fast:true,wait:1500,pad:true});
+    await p.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});await L.startGame(p).catch(()=>{});
+    await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3.on,null,{timeout:60000});await p.waitForTimeout(1500);
+    const hold=async(f,ms)=>{await p.evaluate(f,1);await p.waitForTimeout(ms);await p.evaluate(f,0);await p.waitForTimeout(150);};
+    const st=()=>p.evaluate(()=>({tx:V3.view.tx,tz:V3.view.tz,d:V3.view.dist}));
+    const s0=await st();await hold(v=>{__pad.axes[2]=v;},500);const s1=await st();await hold(v=>{__pad.axes[3]=v;},500);const s2=await st();
+    await hold(v=>{__pad.buttons[7].value=v;__pad.buttons[7].pressed=!!v;},500);const s3=await st();await hold(v=>{__pad.buttons[6].value=v;__pad.buttons[6].pressed=!!v;},500);const s4=await st();
+    ok(Math.abs(s1.tx-s0.tx)+Math.abs(s1.tz-s0.tz)>5&&Math.abs(s2.tx-s1.tx)+Math.abs(s2.tz-s1.tz)>5,'3D 手把：右搖桿左右、上下都能平移鏡頭（'+Math.round(Math.hypot(s1.tx-s0.tx,s1.tz-s0.tz))+'、'+Math.round(Math.hypot(s2.tx-s1.tx,s2.tz-s1.tz))+'）');
+    ok(s3.d<s2.d*.9&&s4.d>s3.d*1.1,'3D 手把：R2 拉近、L2 拉遠（'+Math.round(s2.d)+' → '+Math.round(s3.d)+' → '+Math.round(s4.d)+'）');
+    await p.close();}
   { // 棋子大小跟著鏡頭距離（和 2D 一樣：遠看縮小、只留兵種符號；近看才有文字）
     const p=await L.open(b,url,'?debug=1',{fast:true,wait:1500});
     await p.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});await L.startGame(p).catch(()=>{});
