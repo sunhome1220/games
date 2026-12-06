@@ -36,7 +36,7 @@ function homeMissions(){
   const f=document.querySelector('#homeIn a.hm-card');if(f)f.focus();
 }
 function homeOpen(){document.body.classList.add('onhome');$('#home').hidden=false;homeMain();$('#modal').hidden=true;}
-$('#btnHome').onclick=()=>{ // 標題列的「回首頁」：還沒開局＝直接顯示首頁（設定精靈的內容保留）；對局中＝確認後重新載入（對局結束）
+$('#btnHome').onclick=()=>{ // 標題列的「回首頁」：還沒開局＝直接顯示首頁（設定精靈的內容保留）；推演中＝確認後重新載入（推演中斷）
   if(!S.started||S.over){homeOpen();return;}
   if(confirm('回首頁會結束目前這一局，確定嗎？'))homeAgain();};
 function homeAgain(){homeSess('tsl-home','0');location.href=location.pathname+'?home=1';} // 設定視窗的「回首頁」：重新載入並顯示首頁
