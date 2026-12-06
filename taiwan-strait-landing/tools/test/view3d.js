@@ -16,7 +16,7 @@ const OUT=process.env.SHOTS||'/tmp';
   const pr=await p.evaluate(()=>{const k=SPOT.tcport,xy=window.__v3.projectHex(k);return {k,xy};});ok(!!pr.xy,'projectHex 回傳螢幕座標 '+JSON.stringify(pr.xy));
   const chkUnits=async(tag)=>{const r=await p.evaluate(()=>{render(); // 先重畫：可見狀態（例如潛艦被發現）可能在上次重畫後才變，2D 與 3D 都要等下一次 render 才更新
       const us=window.__v3.units(),vis=visUnits().concat(typeof ghostFleetUnits==='function'?ghostFleetUnits():[]),byId=new Map(us.map(u=>[u.id,u]));let bad=0;
-      vis.forEach((u,i)=>{const g=byId.get(v3UKey(u,i));if(!g){bad++;return;}const sp=stackPos(u),w=v3W(u.c,u.r);if(Math.abs(g.x-(w[0]+sp[0]*V3K))>1e-3||Math.abs(g.z-(w[1]+sp[1]*V3K))>1e-3)bad++;});
+      vis.forEach((u,i)=>{const g=byId.get(v3UKey(u,i));if(!g){bad++;return;}const q=v3UXZ(u);if(Math.abs(g.x-q[0])>1e-3||Math.abs(g.z-q[1])>1e-3)bad++;});
       const ids=vis.map(u=>u.id),dup=ids.filter((x,i)=>ids.indexOf(x)!==i);
       const miss=vis.filter((u,i)=>!byId.get(v3UKey(u,i))).map(u=>({id:u.id,type:u.type,side:u.side,ghost:!!u.ghost,in2d:!!document.querySelector('#map g.u[data-id="'+u.id+'"]'),dropHide:!!u.dropHide}));
       return {n3:us.length,nv:vis.length,bad,dup:dup.join(','),gh:vis.filter(u=>u.ghost).length,miss:JSON.stringify(miss),n2d:document.querySelectorAll('#map g.u[data-id]').length};});

@@ -22,7 +22,7 @@ function v3MRing(i,r0,r1,col,op){ // 第 i 個光圈（物件池，重用）
   m.geometry=V3M.geo[key];m.material.color.copy(col);m.material.opacity=op;m.visible=true;return m;
 }
 function v3UPos(u){ // 棋子在 3D 的位置（和 v3Sync 相同算法）
-  const sp=stackPos(u),w=v3W(u.c,u.r),x=w[0]+sp[0]*V3K,z=w[1]+sp[1]*V3K;return [x,atSea(u)?0:v3Height(x,z),z];
+  const [x,z]=v3UXZ(u);return [x,atSea(u)?0:v3Height(x,z),z];
 }
 function v3MarksSync(){
   if(!V3.ready||!S||!S.started){if(V3M.hex)V3M.hex.count=0;V3M.rings.forEach(m=>m.visible=false);v3RClear();if(typeof v3OFree==='function')v3OFree();return;}

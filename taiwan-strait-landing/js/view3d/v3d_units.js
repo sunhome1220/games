@@ -80,10 +80,10 @@ function v3UBase(side){ // 底座材質（陣營色的深色，和 2D 棋子側�
   m=new T.MeshStandardMaterial({color:c,roughness:.6});V3U.mats.set(key,m);return m;
 }
 function v3UBuild(u){
-  const T=V3.T,g=new T.Group();if(!V3U.geo)V3U.geo=new T.CylinderGeometry(1.6,1.8,.7,32);
-  const base=new T.Mesh(V3U.geo,v3UBase(u.side));base.position.y=.4;g.add(base);g.userData.base=base;
-  const sp=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp.position.y=.8;sp.renderOrder=3;g.add(sp);g.userData.sp=sp;
-  const sp2=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp2.position.y=.8;sp2.renderOrder=2;g.add(sp2);g.userData.sp2=sp2;
+  const T=V3.T,g=new T.Group();if(!V3U.geo)V3U.geo=new T.CylinderGeometry(1.2,1.35,.55,32);
+  const base=new T.Mesh(V3U.geo,v3UBase(u.side));base.position.y=.28;g.add(base);g.userData.base=base;
+  const sp=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp.position.y=.6;sp.renderOrder=3;g.add(sp);g.userData.sp=sp;
+  const sp2=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp2.position.y=.6;sp2.renderOrder=2;g.add(sp2);g.userData.sp2=sp2;
   g.userData.id=u.id;return g;
 }
 function v3UMap(g,s,key,tx){ // 換貼圖：新貼圖還沒載入完成就先保留舊的（不閃空白），載入後再換
@@ -96,13 +96,26 @@ function v3USel(on,x,y,z){ // 選取光圈（貼地）
   V3U.ring.visible=on;if(on)V3U.ring.position.set(x,y,z);
 }
 const v3UKey=(u,i)=>u.ghost?'g'+u.id:u.id!=null?u.id:'n'+i; // 殘影（GHOSTS，被殲滅單位）用獨立的 key：可能和同 id 的單位同時出現，不能共用一個棋子
+// 棋子的 3D 位置：陸地單位一定站在陸地、船艦與潛艦一定在海面。格子中心剛好是海（澎湖、小島、海岸格）時，在格內找最近的陸地（反之找最近的水面）；
+// 找不到就維持格子中心。依格子＋陸海＋疊放偏移快取（地形載入後才快取）。
+const V3SNAP=new Map();
+function v3UXZ(u){
+  const sp=stackPos(u),w=v3W(u.c,u.r),x0=w[0]+sp[0]*V3K,z0=w[1]+sp[1]*V3K;
+  if(typeof V3T==='undefined'||!V3T.hv)return [x0,z0];
+  const water=atSea(u)||isShip(u)||(typeof isSubT==='function'&&isSubT(u)),key=K(u.c,u.r)+(water?'w':'l')+sp[0].toFixed(1)+','+sp[1].toFixed(1),c=V3SNAP.get(key);if(c)return c;
+  const Rw=R*V3K,m=1.3,sc=(x,z)=>{let n=0;for(const [a,b] of [[0,0],[m,0],[-m,0],[0,m],[0,-m]]){const h=v3Height(x+a,z+b);if(water?h<=.001:h>.001)n++;}return n;};
+  let best=[x0,z0],bs=sc(x0,z0),bd=0;
+  if(bs<5)for(let ri=1;ri<=10&&bs<5;ri++){const r=Rw*ri*.09;for(let a=0;a<14;a++){const t=a/14*Math.PI*2,x=x0+Math.cos(t)*r,z=z0+Math.sin(t)*r;if(Math.hypot(x-w[0],z-w[1])>Rw*.9)continue;const q=sc(x,z);if(q>bs||(q===bs&&r<bd)){bs=q;best=[x,z];bd=r;if(q===5)break;}}}
+  if(bs<3)best=[x0,z0]; // 附近根本沒有對的地面（整格都是另一種地面）：維持原位
+  V3SNAP.set(key,best);return best;
+}
 function v3Sync(){try{v3SyncUnits();v3Wake();}catch(e){v3Fail(e);}} // render() 每次呼叫；出錯時切回 2D，不讓錯誤中斷 2D 的重畫
 function v3SyncUnits(){ // 只更新動態層（棋子、選取光圈），不重建地形
   if(!V3.ready||!S||!S.units)return;
   const vis=visUnits().concat(typeof ghostFleetUnits==='function'?ghostFleetUnits():[]),seen=new Set(),ks=(v3UCalc(),v3UScale()),cw=V3U_CROP[2]*V3U.m*ks,ch=V3U_CROP[3]*V3U.m*ks,cy=(V3U_CROP[3]+V3U_CROP[1]-19)/V3U_CROP[3];let selPos=null;
   vis.forEach((u,i)=>{
     const id=v3UKey(u,i);seen.add(id);
-    const sel=S.sel===u||!!(u.boundTo&&S.sel&&S.sel.id===u.boundTo),sp=stackPos(u),w=v3W(u.c,u.r),x=w[0]+sp[0]*V3K,z=w[1]+sp[1]*V3K;
+    const sel=S.sel===u||!!(u.boundTo&&S.sel&&S.sel.id===u.boundTo),[x,z]=v3UXZ(u);
     let g=V3U.map.get(id);if(!g){g=v3UBuild(u);V3.scene.add(g);V3U.map.set(id,g);}
     if(g.userData.side!==u.side){g.userData.base.material=v3UBase(u.side);g.userData.side=u.side;}
     const f=v3UFaceSvg(u),s=g.userData.sp,s2=g.userData.sp2;if(f&&g.userData.face!==f.s){v3UMap(g,s,'t1',v3UTex(f,false));v3UMap(g,s2,'t2',v3UTex(f,true));g.userData.face=f.s;}
