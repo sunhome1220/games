@@ -231,6 +231,19 @@ const OUT=process.env.SHOTS||'/tmp';
     const st=await q.evaluate(()=>({on:window.__v3.on,t:document.getElementById('toast').textContent,v:localStorage.getItem('tsl-view')}));
     ok(!st.on&&/不支援 WebGL/.test(st.t)&&!got&&st.v==='2d','不支援 WebGL：維持 2D、提示、沒有下載 Three.js（'+st.t+'）');
     ok(qe.length===0,'不支援 WebGL：無頁面錯誤'+(qe.length?'：'+qe[0]:''));await q.close();}
+  { // 影片模式在 3D：能播、能跳格、有變動的格子畫黃色強調圈（2D：.vfocus）
+    const p=await L.open(b,url,'?debug=1',{fast:true,wait:1500});
+    await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3.on,null,{timeout:60000});
+    await p.evaluate(()=>{const e=document.getElementById('optMode');e.value='video';e.dispatchEvent(new Event('change'));for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});
+    await p.waitForFunction(()=>V.fr&&V.fr.length>10,null,{timeout:240000}).catch(()=>{});await p.waitForTimeout(1500);
+    const vo=await p.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),res={on:V3.on,frames:V.fr.length,units0:V3U.map.size};
+      const fi=V.fr.findIndex(f=>f.S.focus&&f.S.focus.length>0&&f.S.units.length>20);res.fi=fi;
+      if(fi>=0){vShow(fi,true,false);await w(1200);const nodes=document.querySelectorAll('#gD .vfocus').length;res.foc=[V3O.items.filter(i=>i.d.pulse).length,nodes];res.units=[V3U.map.size,S.units.length];
+        res.op=V3O.items.filter(i=>i.d.pulse).every(i=>i.sp.visible&&i.sp.material.opacity>0);}
+      vShow(Math.floor(V.fr.length*.7),true,false);await w(800);res.units2=[V3U.map.size,S.units.filter(u=>u.hp>0).length>0];res.ok=true;return res;});
+    ok(vo.on&&vo.frames>10&&vo.fi>=0&&vo.foc&&vo.foc[0]===vo.foc[1]&&vo.foc[0]>0&&vo.op&&vo.units2[0]>0,'3D 影片模式：播放 '+vo.frames+' 格、跳格後強調圈 3D '+(vo.foc&&vo.foc[0])+'／2D '+(vo.foc&&vo.foc[1])+'、棋子 '+(vo.units2&&vo.units2[0]));
+    const ve=await p.evaluate(()=>(window.__errs||[]).length);ok(!p.errs.length,'3D 影片模式：沒有頁面錯誤'+(p.errs.length?'：'+p.errs[0]:''));
+    await p.close();}
   { // 手把：3D 時右搖桿平移鏡頭、L2／R2 縮放
     const p=await L.open(b,url,'?debug=1',{fast:true,wait:1500,pad:true});
     await p.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});await L.startGame(p).catch(()=>{});
