@@ -38,6 +38,7 @@ function defLedgerBars(){
   return '<div class="eyebrow" style="margin-top:6px">'+TX('守方彈藥存量（全軍共用，單位：枚）')+'</div><div class="ammo">'+row(TX('雄二（岸置、艦射）'),'rocAS',100)+row(TX('雄三（岸置、艦射）'),'rocAS3',100)+row(TX('魚叉岸防'),'rocHCD',100)+row(TX('空射魚叉（F-16）'),'rocAAsh')+row(TX('空射雄二（經國號）'),'rocHf2A')+
     row(TX('萬劍彈（空射對地）'),'rocWC')+row(TX('SLAM-ER（空射對地）'),'rocSlam')+row(TX('長程飛彈（雲峰、雄二E）'),'rocMsl',25)+
     row(TX('陸軍戰術飛彈（ATACMS）'),'rocAtc')+row(TX('海馬士火箭（莢艙）'),'rocGml')+row(TX('雷霆2000（發）'),'rocRkt')+row(TX('防空（點，相對規模）'),'rocAD')+'</div>'+
+    (()=>{const n=(S.units||[]).filter(u=>u.side==='def'&&u.type==='ssm'&&alive(u)).length;return n?'<div class="adcap">'+TX('岸置反艦飛彈發射能力')+' <b>'+n+'</b> '+TX('個單位，每回合每單位約 1～2 次，每次')+' '+SSM_N+' '+TX('枚')+'<small>（'+TX('庫存多半用不完：瓶頸是發射車數量與射程（雄二／雄三約 160 km、魚叉岸防約 120 km），不是彈藥；空射飛彈庫存小，電腦每階段最多用 8%（至少 1 批）')+'）</small></div>':'';})()+
     '<div class="adcap">'+TX('陸上防空每回合最多接戰')+' <b>'+(S.sam?samCap():MSL.adCap)+'</b> '+TX('枚來襲')+'<small>（'+TX(S.sam?'各防空營的連數 × 8 枚；只保護各營彈道飛彈防禦範圍內的機場、港口、城市；★推估':'21 個連 × 8 枚，只保護機場、港口、城市；★推估')+'）</small></div>';
 }
 function renderInfoSide(){
