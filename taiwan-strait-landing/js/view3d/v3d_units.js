@@ -113,7 +113,7 @@ function v3SyncUnits(){ // 只更新動態層（棋子、選取光圈），不�
     D.tx=x;D.tz=z;
     if(D.slide)v3USlideAt(g,performance.now());else g.position.set(x,atSea(u)?0:v3Height(x,z),z);
     g.userData.k=K(u.c,u.r);g.userData.u=u;
-    if(sel&&!selPos)selPos=[x,y+.15,z];
+    if(sel&&!selPos)selPos=[x,(atSea(u)?0:v3Height(x,z))+.15,z];
   });
   for(const [id,g] of V3U.map)if(!seen.has(id)){V3.scene.remove(g);g.userData.sp.material.dispose();g.userData.sp2.material.dispose();V3U.map.delete(id);}
   v3USel(!!selPos,selPos?selPos[0]:0,selPos?selPos[1]:0,selPos?selPos[2]:0);
