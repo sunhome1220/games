@@ -38,6 +38,7 @@ function verdict(n,final){
   if(n===1)return (b.as>=6&&b.ports>=1)
     ?{s:'draw',t:'灘頭堡僵持',d:'攻方雖未達成兩項條件，但在島上站穩了'+cpTxt(b.as)+'並控制 '+b.ports+' 個港口，守方一時無法將其逐出；戰局陷入拉鋸，尚未分出勝負。'}
     :{s:'def',t:'守方勝利',d:'攻方雖有斬獲，但未能同時達成兩項條件，攻勢頓挫。'};
+  if(phLimited())return {s:'def',t:PH_LTD.t,d:PH_LTD.d()};
   return b.as<=0
     ?{s:'def',t:'守方決定性勝利',d:'攻方三項條件全部落空，島上沒有留下部隊，登陸作戰失敗。'}
     :{s:'def',t:'守方勝利',d:'攻方三項條件全部落空；雖有少數部隊上岸，但無法站穩，登陸作戰失敗。'};
@@ -47,6 +48,7 @@ function strategicTag(v,lim){
   const c=costSummary(),civ=c.civ.TW,milA=c.mil.atk.n,mkt=c.mkt,pd=Object.keys(S.portDown||{}).length;
   const lines=[];let tag='';
   if(v.s==='def'){
+    if(phLimited())lines.push('攻方取得澎湖，但未能登上本島。');
     if(civ>=30000||pd>=2){tag='（慘勝）';lines.push('守方雖然守住，但台灣平民傷亡約 '+ppl(civ)+(pd?'、'+pd+' 個港口遭自行破壞':'')+'，戰後重建與經濟復原代價沉重。');}
     else lines.push('守方在可承受的代價下守住台灣。');
   }else if(v.s==='atk'){

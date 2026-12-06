@@ -85,11 +85,13 @@ function truceVerdict(kind){
   if(kind==='declare'){ // 攻方單方面宣布達成目標、停止攻勢（不向守方請求停火，守方沒有接受或拒絕的步驟）
     if(n>=2)return {s:'atk',t:'宣布達成目標：攻方保有戰果',d:'攻方宣布目標已達成並停止攻勢；實際達成 '+n+' 項條件，實質控制了關鍵位置，守方無力反擊，被迫接受現況。'};
     if(n===1)return {s:'draw',t:'宣布達成目標：僵局',d:'攻方宣布目標已達成並停止攻勢，但只達成 1 項條件，既沒有站穩也沒有撤出；實質上陷入僵局，後續取決於談判。'};
+    if(phLimited())return {s:'def',t:PH_LTD.t,d:'攻方宣布目標已達成並停止攻勢：'+PH_LTD.d()};
     return {s:'def',t:'宣布達成目標：實質撤出',d:'攻方宣布「階段性目標已達成」並停止攻勢，但沒有達成任何條件，等同登陸失敗；守方守住主權與主要城市。'};}
   if(kind==='retreat')return {s:'def',t:'攻方撤退',d:'攻方在攻勢受挫後有限撤退、保存實力；登陸未能達成目標，守方守住台灣。'};
   const lab={truce:'停戰',talks:'談判停火',mediated:'國際斡旋停火'}[kind]||'停火';
   if(n>=2)return {s:'atk',t:lab+'：攻方保有戰果',d:'雙方依現況停火；攻方達成 '+n+' 項條件，實質控制了關鍵位置，守方被迫在不利條件下接受。'};
   if(n===1)return {s:'draw',t:lab+'：僵局',d:'雙方停火，攻方只達成 1 項條件，既沒有站穩也沒有撤出；實質上陷入僵局，後續取決於談判。'};
+  if(phLimited())return {s:'def',t:PH_LTD.t,d:'雙方停火：'+PH_LTD.d()};
   return {s:'def',t:lab+'：守方守住',d:'雙方停火時攻方沒有達成任何條件，守方守住主權與主要城市。'};
 }
 function truceOptions(side){

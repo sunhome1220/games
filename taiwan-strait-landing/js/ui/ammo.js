@@ -97,6 +97,7 @@ function verdictNote(n){
 function renderVC(){
   const cs=conditions();const n=cs.filter(c=>c.atk).length;
   $('#vcs').innerHTML=cs.map((c,i)=>'<div class="vc"><span class="n">'+(i+1)+'</span><div><div class="t">'+c.title+'</div><div class="d">'+c.desc+'<br>'+c.now+'</div></div><span class="pill '+(c.atk?'atk':'def')+'">'+(c.atk?'攻方':'守方')+'</span></div>').join('')+
+    '<div class="vc"><span class="n">★</span><div><div class="t">階段性目標：澎湖（不計入上面三項）</div><div class="d">攻方控制馬公並肅清澎湖守軍。效果：火力 +1、補給容量 +2、守方社會韌性 −1。取得澎湖不等於取得本島；沒達成本島條件就結算，標題為「有限戰果：奪取澎湖」。<br>'+(phLimited()?'已由攻方占領（第 '+S.stats.penghuT+' 回合）':S.stats.penghuT?'曾被攻方占領（第 '+S.stats.penghuT+' 回合），已被守方收復':'目前由守方控制')+'</div></div><span class="pill '+(phLimited()?'atk':'def')+'">'+(phLimited()?'攻方':'守方')+'</span></div>'+
     '<div class="dd" style="margin-top:8px">攻方控制本島領土 '+Math.round(twControl()*100)+'%（達 80% 立即判攻方勝利）；渡海船團全滅、登陸部隊耗盡則守方獲勝；灘頭補給線未建立時，島上部隊會逐回合損耗。</div>'+
     '<div class="proj">'+verdictNote(n)+'</div>';
   $('#miniGoal').innerHTML=verdictNote(n)+'（詳見「勝負」頁）';
