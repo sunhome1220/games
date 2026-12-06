@@ -222,6 +222,7 @@ function claim(side,h){
 }
 // 復原與防呆：人類操作的普通移動／出航可以撤銷（在做任何其他動作前）；結束階段時若還有沒用的火力或可行動單位，需再按一次確認
 function humanMove(u,k,kind){
+  if(u.dest!=null)u.dest=null; // 手動下令：取消這個旅的航行目的地
   const keep=(kind==='move'||kind==='sail')?{id:u.id,turn:S.turn,phase:S.phase,c:u.c,r:u.r,acted:u.acted,hp:u.hp,owner:Object.assign({},S.owner),logN:S.log.length?S.log[0].n:0}:null;
   doMove(u,k,kind);
   S.undo=keep&&alive(u)&&u.hp===keep.hp?Object.assign(keep,{stamp:LOGN}):null;

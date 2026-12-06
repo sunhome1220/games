@@ -4,7 +4,7 @@
    讀檔後接著同一條亂數序列，所以和沒中斷直接玩的結果完全相同。
    SAVE_VER 是「存檔格式版本」，和畫面上的遊戲版本分開：畫面、文字、一般規則的小改版不用動它，舊存檔照常能讀（新增的欄位以預設值補上）；
    只有 S 的結構改了、舊檔補預設值也讀不對時才加 1（舊存檔會提示無法讀取）。 */
-const SAVE_VER=1,SAVE_SLOTS=['auto','1','2','3'],SAVE_SKIP=new Set(['sel','mode','busy','hover','hoverId','baseSel','cnSel','thSel','cnPend','heloU','afPend','atkPend']);
+const SAVE_VER=1,SAVE_SLOTS=['auto','1','2','3'],SAVE_SKIP=new Set(['sel','mode','busy','hover','hoverId','baseSel','cnSel','thSel','cnPend','heloU','afPend','atkPend','destAll','lamOn']);
 const saveKey=id=>'tsl-save-'+id;
 function saveCan(){return !!(S&&S.started&&!S.over&&!S.sim&&!S.video&&!(typeof MISSION!=='undefined'&&MISSION));}
 function saveMeta(o){return o?{turn:o.S.turn,phase:o.S.phase,era:o.S.era,side:o.S.ctrl&&o.S.ctrl.atk==='human'?(o.S.ctrl.def==='human'?'雙方':'攻方'):'守方',t:o.t}:null;}

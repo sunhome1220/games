@@ -275,7 +275,7 @@ add('平潭島 3 格＋兩座橋（只畫圖）','medium',async c=>{const p=awai
   const o=await p.evaluate(()=>{const pt=Object.values(TER).filter(h=>h.pt);const ll=pt.map(h=>rcToLL(h.c,h.r));const span=[Math.max(...ll.map(x=>x[1]))-Math.min(...ll.map(x=>x[1])),Math.max(...ll.map(x=>x[0]))-Math.min(...ll.map(x=>x[0]))];
     return {n:pt.length,land:pt.every(h=>h.isl==='CN'&&h.t!=='sea'),port:pt.some(h=>h.name==='平潭'&&h.t==='port'),span,brg:document.querySelectorAll('#gS .brg .bk').length,lbl:[...document.querySelectorAll('#gS .brg text')].map(e=>e.textContent).join(),conn:(()=>{const k=Object.values(TER).filter(h=>h.pt)[0];return nbrs(k.c,k.r).some(n=>n&&n.pt);})()};});
   r.push([o.n===3&&o.land&&o.port&&o.span[0]>=.14&&o.conn,'平潭島 '+o.n+' 格（南北 '+(o.span[0]*111).toFixed(0)+' km 的格中心跨度，彼此相鄰，含港口格）']);
-  r.push([o.brg===2&&o.lbl==='公鐵大橋,跨海大橋','地圖上畫了兩座橋：'+o.lbl]);
+  r.push([o.brg===4&&o.lbl==='公鐵大橋,跨海大橋,澎湖跨海大橋,中正橋','地圖上畫了四座橋（平潭 2、澎湖 2）：'+o.lbl]);
   r.push([await p.evaluate(()=>{const t=document.querySelector('#gS .brg .brgl');if(!t)return false;const lo=(setZoom(3,true),getComputedStyle(t).display==='none'),hi=(setZoom(10,true),getComputedStyle(t).display!=='none'),fs=+t.getAttribute('font-size');setZoom(3,true);return lo&&hi&&fs<5;}),'橋的名稱字很小，只在放到最大（≥900%）時才顯示']);
   r.push(...noErr(p,'平潭'));await p.close();return r;});
 
@@ -776,6 +776,29 @@ add('共軍火力打擊：確認面板與多包齊射','full',async c=>{const r=
     await p.evaluate(()=>{S.mode=null;render();});r.push([await p.evaluate(()=>document.getElementById('atkPend').hidden),'離開打擊模式，面板收起']);
   }
   r.push(...noErr(p,'共軍火力齊射'));await p.close();return r;},true);
+add('共軍航行目的地：設定一次、自動逐回合前進到登陸範圍','full',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:4242});
+  await L.startGame(p);
+  for(let i=0;i<100;i++){const x=await L.modalClick(p);if(x===2&&await p.evaluate(()=>humanTurn()&&S.phase==='atk'&&document.querySelector('#modal').hidden))break;await p.waitForTimeout(150);}
+  await p.evaluate(()=>{S.sel=S.units.find(x=>destOK(x)&&x.type!=='arm');render();});await p.waitForTimeout(100);
+  const a=await p.evaluate(()=>{const ui=!!document.getElementById('btnDest')&&!!document.getElementById('btnDestAll');
+    const u=S.sel,bs=S.units.filter(x=>destOK(x));const beach=Object.values(TER).filter(h=>h.isl==='TW'&&destValid(h.k)&&validLanding(u,h)).sort((x,y)=>hd(hexOf(u),x)-hd(hexOf(u),y))[0];
+    S.mode='dest';S.destAll=false;const d0=hd(hexOf(u),beach);destPick(beach.k);
+    return {ui,id:u.id,dest:u.dest,k:beach.k,d0,d1:hd(hexOf(u),beach),moved:u.moved,ship:!!u.ship,n:bs.length};});
+  r.push([a.ui,'旅的資訊卡有「設定航行目的地」「全部待命旅同往」']);
+  r.push([a.d1<a.d0&&a.moved&&a.ship,'設定目的地後馬上出航並前進（距離 '+a.d0+' → '+a.d1+'）']);
+  const b=await p.evaluate(id=>{const u=S.units.find(x=>x.id===id);const ds=[hd(hexOf(u),TER[u.dest])];let res='';
+    for(let i=0;i<14&&u.dest!=null;i++){S.units.forEach(x=>{if(x.side==='atk'){x.moved=false;x.acted=false;}});destRun();if(u.dest!=null)ds.push(hd(hexOf(u),TER[u.dest]));}
+    const rc=reach(u);return {ds,dest:u.dest,sel:S.sel===u,log:S.log.slice(0,6).map(l=>l.msg).join('｜'),landOpt:[...rc.values()].some(v=>v.kind==='land')};},a.id);
+  r.push([b.ds.every((x,i)=>i===0||x<=b.ds[i-1])&&b.ds.length>1,'每個階段自動往目的地前進（距離 '+b.ds.join('→')+'）']);
+  r.push([b.dest==null&&b.sel&&b.landOpt&&/登陸範圍|已到達目的地/.test(b.log),'進入登陸範圍後停下、選取該旅、有可登陸格（'+b.log.slice(0,60)+'）']);
+  const m=await p.evaluate(()=>{S.units.forEach(x=>{if(x.side==='atk'){x.dest=null;x.moved=false;x.acted=false;}});const u=S.units.find(x=>destOK(x)&&x.type!=='arm'),n0=S.units.filter(x=>destOK(x)&&!x.moved&&!x.acted).length;
+    const beach=Object.values(TER).filter(h=>h.isl==='TW'&&destValid(h.k)&&validLanding(u,h))[0];S.sel=u;S.mode='dest';S.destAll=true;destPick(beach.k);
+    return {n0,n:S.units.filter(x=>x.side==='atk'&&(x.dest!=null||x.moved)&&isBde(x)).length};});
+  r.push([m.n>=Math.min(2,m.n0),'「全部待命旅同往」：'+m.n0+' 個待命旅，'+m.n+' 個一起出發']);
+  const g=await p.evaluate(()=>{const u=S.units.find(x=>destOK(x)&&!x.ship&&hexOf(x).isl==='CN');if(!u)return {none:1};const h=Object.values(TER).find(x=>x.t==='sea'&&x.c<12);u.dest=h.k;u.dhp=99;const r=destStep(u);return {r,dest:u.dest};});
+  r.push([g.none||(g.r==='hit'&&g.dest==null),'遇襲（戰力下降）：自動停下、取消目的地']);
+  r.push(...noErr(p,'航行目的地'));await p.close();return r;},true);
 add('共軍艦射對地巡弋飛彈：手動選艦、選目標','full',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:4242});
   await L.startGame(p);
