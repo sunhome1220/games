@@ -206,7 +206,7 @@ function afPendSync(){
   const on=S.afPend&&humanTurn()&&S.phase==='def'&&(S.mode==='afS'||S.mode==='afL'||S.mode==='afC')&&!S.over,I=on?afPendInfo():null;
   if(!I){if(el)el.hidden=true;if(S.afPend&&!on)S.afPend=null;return;}
   if(!el){el=document.createElement('div');el.id='afPend';document.body.appendChild(el);pendDrag(el);}
-  el.innerHTML=I.html+'<div class="cpb"><button class="ghost" id="afPendNo">取消</button><button id="afPendGo"'+(I.ok?'':' disabled')+'>確認出擊</button></div>';el.hidden=false;
+  el.innerHTML=I.html+'<div class="padh">◀ ▶ 選擇　✕ 按下　○ 取消</div><div class="cpb"><button class="ghost" id="afPendNo">取消</button><button id="afPendGo"'+(I.ok?'':' disabled')+'>確認出擊</button></div>';el.hidden=false;
   document.getElementById('afPendNo').onclick=()=>{S.afPend=null;render();};
   el.querySelectorAll('[data-nb]').forEach(b=>b.onclick=()=>{S.afPend.nb=(S.afPend.nb==null?1:S.afPend.nb)+(+b.dataset.nb);afPendSync();});
   el.querySelectorAll('[data-co]').forEach(c=>c.onchange=()=>{const id=+c.dataset.co,a=S.afPend.co=S.afPend.co||[];const i=a.indexOf(id);if(c.checked&&i<0)a.push(id);if(!c.checked&&i>=0)a.splice(i,1);afPendSync();});

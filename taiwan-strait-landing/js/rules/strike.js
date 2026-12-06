@@ -107,7 +107,7 @@ function cnPendSync(){ // 每次重繪時更新面板
   const on=S.cnPend&&humanTurn()&&S.phase==='def'&&S.mode==='strike'&&!S.over,I=on?cnPendInfo():null;
   if(!I){if(el)el.hidden=true;if(S.cnPend&&!on)S.cnPend=null;return;}
   if(!el){el=document.createElement('div');el.id='cnPend';document.body.appendChild(el);pendDrag(el);}
-  el.innerHTML=I.html+'<div class="cpb"><button class="ghost" id="cnPendNo">取消</button><button id="cnPendGo"'+(I.ok?'':' disabled')+'>確認發射</button></div>';el.hidden=false;
+  el.innerHTML=I.html+'<div class="padh">◀ ▶ 選擇　✕ 按下　○ 取消</div><div class="cpb"><button class="ghost" id="cnPendNo">取消</button><button id="cnPendGo"'+(I.ok?'':' disabled')+'>確認發射</button></div>';el.hidden=false;
   document.getElementById('cnPendNo').onclick=()=>{S.cnPend=null;render();};
   document.getElementById('cnPendGo').onclick=()=>{const P=S.cnPend;if(!P||S.dfire<=0||!lrOK())return;
     if(P.id){S.dfire--;strikeCN(P.id,'roc');}else{const u=S.units.find(x=>x.id===P.u);if(!u||stgFound(u)<=0){toast('這個集結中的單位本階段沒有被找到，打不到',3000);return;}S.dfire--;strikeStage(u,'roc');}
