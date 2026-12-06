@@ -122,7 +122,7 @@ function v3FxShake(id,hit){ // 被打中的棋子：左右抖動，命中時閃�
    fxanim.js 的 airGlyph／heliGlyph 在 3D 時回傳這裡的「假元素」：2D 程式照舊對它 setAttribute('transform','translate(x y) rotate(度) scale(s)')、
    setAttribute('opacity',…)、remove()，這裡把這些設定轉成 3D：飛機是固定螢幕大小的圖示（從上往下看的機影，朝飛行方向轉），
    飛在地面上方，地面有影子；三機編隊各一個圖示。所以編隊、返航轉彎、墜落、艦載機、空降、直升機的時間點與 2D 完全相同，不用複製動畫程式。 */
-const V3A={ALT:12,HALT:3.5,JET:32,BM:44,HEL:44,FORM:[[7,0],[-5,-9],[-5,9]]};
+const V3A={ALT:12,HALT:3.5,JET:26,BM:36,HEL:44};
 function v3FxPlaneTex(kind,col,stealth,glow){
   const key='pl|'+kind+'|'+col+(stealth?'s':'')+(glow?'g':'');let t=V3F.tex[key];if(t)return t;
   const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
@@ -152,11 +152,11 @@ function v3FxParse(s){ // 'translate(x y) rotate(度) scale(sx[ sy])'
 function v3FxGlyph(type,kind,col,opt){
   const kinds=Array.isArray(kind)?kind:[kind],heli=type==='heli',stealth=!!(opt&&opt.stealth),big=kinds[0]==='bm'||!!(AIRM[kinds[0]]&&AIRM[kinds[0]].big),f=heli?1:FXS();
   const G={x:0,z:0,ang:0,sc:1,op:heli?0:(stealth?.28:1),dead:false,jets:[],rotor:null,_pl:[]};
-  const offs=heli||(opt&&opt.one)?[[0,0]]:V3A.FORM.map(([x,y])=>[x*f,y*f]);
+  const offs=heli||(opt&&opt.one)?[[0,0]]:airFormOffs(f);
   for(const [dx,dy] of offs){
     const sp=v3FxSprite(heli?v3FxHeliTex(col||'#3f7fd0'):v3FxPlaneTex(kinds[G.jets.length%kinds.length],col,stealth,!opt||opt.glow!==false),'#fff',1),sh=v3FxSprite(v3FxTex('glow'),'#000',.25);
     sp.renderOrder=4;sh.renderOrder=2;const J={dx,dy,r:0,s:1,op:1,alive:true,sp,sh};G.jets.push(J);
-    G._pl.unshift({dx,dy,el:{setAttribute(n,v){if(!J.alive)return;if(n==='transform'){const q=v3FxParse(v);J.dx=q.x;J.dy=q.y;J.r=q.r;J.s=q.s/(.5*FXS());}else if(n==='opacity')J.op=+v;v3FxGlyphUpdate(G);},remove(){v3FxJetKill(J);}}});
+    G._pl.unshift({dx,dy,el:{setAttribute(n,v){if(!J.alive)return;if(n==='transform'){const q=v3FxParse(v);J.dx=q.x;J.dy=q.y;J.r=q.r;J.s=q.s/(AIRSC*FXS());}else if(n==='opacity')J.op=+v;v3FxGlyphUpdate(G);},remove(){v3FxJetKill(J);}}});
   }
   if(heli){G.rotor=v3FxSprite(v3FxHeliTex('#fff',true),'#fff',1);G.rotor.renderOrder=5;}
   G.base=heli?V3A.HEL:big?V3A.BM:V3A.JET;G.heli=heli;

@@ -271,10 +271,13 @@ function airKinds(side,stealth,role){
   const ws=side==='atk'?[['j16',1],['j10',1]]:[['f16',140+((+S.era||2026)>=2028?66:0)],['idf',129],['m2k',52]];
   return [pick(ws),pick(ws),pick(ws)];
 }
+// 三機編隊：機身比例縮小（AIRSC），間距加大，每個編隊各機位置再加一點隨機偏移（只是畫面效果，用 Math.random，不動遊戲亂數），看起來是三架飛機而不是一架大飛機
+const AIRSC=.4,AIRFORM=[[9,0],[-8,-14],[-8,14]];
+const airFormOffs=f=>AIRFORM.map(([x,y])=>[(x+(Math.random()-.5)*5)*f,(y+(Math.random()-.5)*5)*f]);
 function airGlyph(kind,col,opt,parent){ // 回傳一個 <g>：三機楔形編隊（長機在前、僚機左右後方），單機縮小；opt:{stealth:半透明虛線, glow:尾焰, one:只畫單機}
   if(FX3()&&!parent)return v3FxGlyph('air',kind,col,opt); // 3D：回傳假元素（見 v3d_fx.js），2D 程式照舊設定位置與透明度
   const g=el('g',{opacity:opt&&opt.stealth?.28:1},parent);
-  const f=FXS(),SC=.5*f,off=(opt&&opt.one?[[0,0]]:[[7,0],[-5,-9],[-5,9]]).map(([x,y])=>[x*f,y*f]);g._pl=[];
+  const f=FXS(),SC=AIRSC*f,off=opt&&opt.one?[[0,0]]:airFormOffs(f);g._pl=[];
   off.forEach(([dx,dy])=>{
     const s1=el('g',{transform:'translate('+dx+' '+dy+') scale('+SC+')'},g);g._pl.unshift({el:s1,dx,dy});
     const kd=Array.isArray(kind)?kind[(g._pl.length-1)%kind.length]:kind,M=AIRM[kd];
@@ -308,7 +311,7 @@ function fxDog(o){
     const v=g._pl&&g._pl.length>1?g._pl.shift():null;
     fxText(p,txt,cls,1100);
     if(!v){tween(760,k=>{place(g,[p[0]+26*k,p[1]+44*k*k+10*k],ang+k*9,1-.35*k);g.setAttribute('opacity',1-k*k);},()=>g.remove());return;}
-    tween(760,k=>{v.el.setAttribute('transform','translate('+(v.dx+10*k)+' '+(v.dy+28*k*k+6*k)+') rotate('+(k*160).toFixed(0)+') scale('+(.5*FXS()*(1-.4*k))+')');v.el.setAttribute('opacity',1-k*k);if(!LITE&&NR()<.4)fxPuff([p[0]+10*k+v.dx,p[1]+28*k*k+v.dy],2,5,'#4a4a4a',.7,560);},()=>{v.el.remove();
+    tween(760,k=>{v.el.setAttribute('transform','translate('+(v.dx+10*k)+' '+(v.dy+28*k*k+6*k)+') rotate('+(k*160).toFixed(0)+') scale('+(AIRSC*FXS()*(1-.4*k))+')');v.el.setAttribute('opacity',1-k*k);if(!LITE&&NR()<.4)fxPuff([p[0]+10*k+v.dx,p[1]+28*k*k+v.dy],2,5,'#4a4a4a',.7,560);},()=>{v.el.remove();
       // 被擊落一架後，剩下的編隊朝自己的基地脫離（不用航向反轉：返航途中被擊中時，反轉會變成朝敵方飛）
       const q=g._p||p,a0=g._a!=null?g._a:ang,hm=home||[q[0]-Math.cos(a0)*300,q[1]-Math.sin(a0)*300];
       flyBack(q,a0,hm,(pp,an,k,sc,bk)=>{g.setAttribute('transform','translate('+pp[0].toFixed(1)+' '+pp[1].toFixed(1)+') rotate('+(an*180/Math.PI).toFixed(0)+') scale('+(.95*sc).toFixed(3)+' '+(.95*sc*(1-.28*bk)).toFixed(3)+')');
