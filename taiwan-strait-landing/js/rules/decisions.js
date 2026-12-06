@@ -41,7 +41,7 @@ const DEFEV=[
   // 統計摘要：依類別歸納這回合攻方階段的戰報（火力打擊、海軍、部隊、空降、戰機），每類一行，沒發生的不列
   const T=S.log.filter(l=>l.t===S.turn&&l.p==='atk').map(l=>l.msg),H=S.hits.filter(h=>h.t===S.turn&&h.side==='def'),B=[];
   const fx=r?(r.effects||[]).filter(Boolean):[];
-  if(r&&(r.choice||fx.length))B.push((r.choice?SIDE[r.who]+'選擇「'+r.choice+'」':'攻方打擊')+(fx.length?'，結果：'+fx.join('、'):''));
+  if(r&&(r.choice||fx.length))B.push((r.choice?SIDE[r.who]+'選擇「'+r.choice+'」':'攻方打擊')+fx.map(x=>'<span class="sub">'+x+'</span>').join('')); // 效果每項一行（縮排），不再擠成一長串
   const sk=T.filter(m=>/^火力打擊/.test(m)),skHit=sk.filter(m=>/^火力打擊命中|^火力打擊機場 \S+：(?:受損|嚴重受損|跑道癱瘓)|^火力打擊 .*? 命中 /.test(m));
   const af=[...new Set(T.map(m=>(m.match(/^火力打擊機場 (\S+)：(?:受損|嚴重受損|跑道癱瘓)/)||[])[1]).filter(Boolean))];
   if(sk.length)B.push('火力打擊 '+sk.length+' 次，命中 '+skHit.length+' 次'+(af.length?'；機場受損：'+af.slice(0,4).join('、')+(af.length>4?' 等':''):''));
@@ -50,8 +50,11 @@ const DEFEV=[
   const gnd=H.filter(h=>h.type!=='ff'&&h.type!=='hk').reduce((a,h)=>a+h.n,0);if(gnd>0)B.push('守方部隊與飛彈車損失 '+stpN(gnd));
   const ab=[...new Set(T.map(m=>(m.match(/^空降旅（攻方） 空降 ([^，]+)/)||[])[1]).filter(Boolean))];if(ab.length)B.push('空降：'+ab.slice(0,3).join('、'));
   const ac=T.reduce((a,m)=>a+((m.match(/(?:守方戰機|地面戰機) −(\d+) 架/)||[])[1]|0),0);if(ac>0)B.push('守方地面戰機損失 '+ac+' 架');
-  const what=B.length?B.map(x=>'<br>・'+x).join(''):'戰報上目前沒有明確的打擊損失紀錄';
-  return base+"<br><b>被打了什麼：</b>"+what+"<br><b>目前守方：</b>空軍 "+P.rocAir+"・防空 "+P.rocAD+"・反艦飛彈 雄二 "+Math.round((P.rocAS||0)*100)+" 枚、雄三 "+Math.round((P.rocAS3||0)*100)+" 枚、魚叉岸防 "+Math.round((P.rocHCD||0)*100)+" 枚、空射魚叉 "+Math.round(P.rocAAsh||0)+" 枚・長程飛彈 "+Math.round((P.rocMsl||0)*25)+" 枚"+((P.rocAtc||0)+(P.rocGml||0)>0?"・陸軍戰術飛彈 "+Math.round(P.rocAtc||0)+" 枚・火箭彈 "+Math.round(P.rocGml||0)+" 莢艙":"")+(S.mods.c2Strong?"；指揮通信受重創":"");},
+  const what=B.length?B.map(x=>'<br>・'+x).join('').replace(/<\/span><br>/g,'</span>'):'戰報上目前沒有明確的打擊損失紀錄';
+  const q=x=>Math.round(x||0),cur=['空軍 '+P.rocAir+'・防空 '+P.rocAD+(S.mods.c2Strong?'・<b>指揮通信受重創</b>':''),
+    '反艦飛彈（枚）：雄二 '+q((P.rocAS||0)*100)+'、雄三 '+q((P.rocAS3||0)*100)+'、魚叉岸防 '+q((P.rocHCD||0)*100)+'、空射魚叉 '+q(P.rocAAsh),
+    '長程火力：長程飛彈 '+q((P.rocMsl||0)*25)+' 枚'+((P.rocAtc||0)+(P.rocGml||0)>0?'、陸軍戰術飛彈 '+q(P.rocAtc)+' 枚、火箭彈 '+q(P.rocGml)+' 莢艙':'')];
+  return base+"<br><b>被打了什麼</b>"+what+"<br><b>目前守方</b>"+cur.map(x=>'<br>・'+x).join('');},
   choice:{who:'def',options:[
    {id:"disperse",label:"分散疏散並搶修機場",desc:"工兵搶修跑道：受損機場最多 2 座各恢復 1 級；戰機分散到疏散機場與公路跑道，之後機場被打時地面戰機損失減半（推估）；飛彈車分散並加強誘餌，之後被定位的機率 ×0.75（推估）。代價：飛彈車換陣地，本階段岸置飛彈與海馬士各少一次射擊。"},
    {id:"sortie",hide:()=>!!(S.mods&&S.mods.cave),label:"戰機進山洞機堡（躲後續波次）",desc:"第一波的損失已經發生，但攻方之後每回合還會再打機場。戰機轉場躲進佳山、石子山的山洞機堡（約 280 架，非官方估計），到第 2 回合結束：躲進去的戰機不會在地面被炸，機場被打時地面戰機損失依躲藏比例減少。代價：躲藏的戰機不出擊，這段期間空軍出擊架次與空中戰力依比例下降。跑道受損嚴重（起降能量不足一半）就無法轉場，等於沒有效果。"},
