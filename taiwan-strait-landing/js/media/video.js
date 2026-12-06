@@ -98,6 +98,7 @@ function vShow(i,full,fxOk){
   V.i=Math.max(0,Math.min(V.fr.length-1,i));const f=V.fr[V.i];S=f.S;ANIM.ok=!!fxOk;
   if(full||f.cap.length||f.card||V.i%4===0||!V.playing)renderAll();else{renderMap();renderStatus();}
   ANIM.ok=true;if(fxOk&&f.fx&&f.fx.length)playFx(f.fx);
+  if(typeof v3Sync==='function'&&typeof V3!=='undefined'&&V3.on)v3Sync(); // 3D：強調圈等 2D 疊圖在 render 之後才畫好，補同步一次
   $('#vcap').hidden=false;
   $('#vScrub').value=V.i;$('#vTime').textContent=(V.i+1)+' / '+V.fr.length+'　'+vLabel(f);
   const tag=l=>l.p==='atk'?'攻':'守';
