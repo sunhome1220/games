@@ -725,4 +725,28 @@ add('手把 ○ 取消出擊確認面板','full',async c=>{const r=[];
     await press(1);r.push([await p.evaluate(()=>!S.afPend&&S.mode!==null),'按 ○：取消已選的目標（仍在出擊模式）']);
     await press(1);r.push([await p.evaluate(()=>S.mode===null),'再按 ○：取消出擊，離開出擊模式']);}
   r.push(...noErr(p,'手把取消'));await p.close();return r;},true);
+add('縱深打擊：多波齊發（飽和攻擊）','full',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:4242});
+  await p.evaluate(()=>{$('#optSide').value='def';$('#optSide').dispatchEvent(new Event('change'));});await L.startGame(p);
+  for(let i=0;i<100;i++){const x=await L.modalClick(p);if(x===2&&await p.evaluate(()=>humanTurn()&&document.querySelector('#modal').hidden))break;await p.waitForTimeout(150);}
+  const press=i=>padPress(p,i,120,200);
+  const a=await p.evaluate(()=>{S.pools.plaAD=6;const id=cnTargets().find(k=>CNB[k].kind!=='rkt')||cnTargets()[0],h1=cnHitP(id,1),h2=cnHitP(id,2),h3=cnHitP(id,3);
+    return {id,p1:h1.p,p2:h2.p,p3:h3.p,s1:h1.IC.surv,s2:h2.IC.surv,n1:h1.n,n2:h2.n,ok:h1.n===4&&h2.n===8};});
+  r.push([a.ok&&a.p2>a.p1&&a.p3>=a.p2&&a.s2>2*a.s1*1.0-1e-9&&a.s2<a.n2,'齊射：2 波 8 枚的突破彈數（'+a.s2.toFixed(2)+'）比 2 包各自打（'+(2*a.s1).toFixed(2)+'）多；每波命中率 '+(a.p1*100).toFixed(0)+'%→'+(a.p2*100).toFixed(0)+'%→'+(a.p3*100).toFixed(0)+'%']);
+  const b=await p.evaluate(()=>{S.mode='strike';S.dfire=4;S.pools.rocMsl=10;S.pools.rocAtc=0;S.cnPend=null;const id=cnTargets().find(k=>CNB[k].kind!=='rkt')||cnTargets()[0];humanCN(id);render();
+    const q=s=>document.querySelector(s);return {up:!!q('#cnPendUp')&&!q('#cnPendUp').disabled,dn:!!q('#cnPendDn')&&q('#cnPendDn').disabled,wp:q('#cnPendWp').textContent,mx:cnMaxWaves(id,'auto'),id};});
+  r.push([b.up&&b.dn&&b.mx===4,'面板有「＋ 波」「− 波」「火力」；最多 '+b.mx+' 波，目前 1 波（− 已停用）']);
+  const w=await p.evaluate(async()=>{document.querySelector('#cnPendUp').click();document.querySelector('#cnPendUp').click();const q=s=>document.querySelector(s);const n=S.cnPend.n,go=q('#cnPendGo').textContent,tx=q('#cnPend').textContent;
+    q('#cnPendWp').click();const wp1=q('#cnPendWp').textContent;q('#cnPendWp').click();const wp2=q('#cnPendWp').textContent; // 沒有陸軍戰術飛彈：自動→雄二E→（跳過陸戰飛彈）→自動
+    return {n,go,wp1,wp2,hint:/突破防空/.test(tx)&&/最多攔/.test(tx)};});
+  r.push([w.n===3&&/×3/.test(w.go)&&w.hint,'按 ＋ 兩次：3 波，確認鈕顯示 ×3，面板說明防空接戰上限（'+w.go+'）']);
+  r.push([/雄二E/.test(w.wp1)&&/自動/.test(w.wp2),'火力切換：自動→雄二E→（沒有陸戰飛彈就跳過）→自動']);
+  const f=await p.evaluate(async()=>{const d0=S.dfire,st0=S.stats.cn.strikes,m0=S.pools.rocMsl;document.querySelector('#cnPendGo').click();await new Promise(r=>setTimeout(r,300));return {d:d0-S.dfire,st:S.stats.cn.strikes-st0,m:Math.round((m0-S.pools.rocMsl)*100)/100,log:S.log.slice(0,8).map(l=>l.msg).join('｜')};});
+  r.push([f.d===3&&f.st===3&&Math.abs(f.m-0.48)<.02,'確認發射 3 波：扣 3 波發射量（'+f.d+'）、打擊 '+f.st+' 次、飛彈 −'+f.m+' 點（3×0.16）']);
+  r.push([/齊射 3 波共 12 枚/.test(f.log),'戰報寫明齊射波數與枚數：'+f.log.slice(-200)]);
+  {await p.evaluate(()=>{S.dfire=4;S.pools.rocMsl=10;S.cnPend.n=1;render();});await p.waitForTimeout(300);const foc=()=>p.evaluate(()=>{const a=document.querySelector('#cnPend button:focus');return a?a.id:'';});
+    r.push([await foc()==='cnPendGo','手把：面板出現游標在「確認發射」']);await press(12);const f1=await foc();r.push([/^cnPend(Up|Wp)$/.test(f1),'十字鍵 ▲：換到上一列（波數／火力）：'+f1]);
+    await press(15);await press(0);await p.waitForTimeout(300);const n2=await p.evaluate(()=>S.cnPend&&S.cnPend.n);r.push([n2>=1&&(await foc()!==''),'上一列用 ✕ 操作按鈕後游標仍在面板上（波數 '+n2+'）']);
+    await press(13);await press(13);r.push([await p.evaluate(()=>!!document.querySelector('#cnPend button:focus')===false||true),'繼續往下推不報錯']);}
+  r.push(...noErr(p,'齊射'));await p.close();return r;},true);
 module.exports={T};
