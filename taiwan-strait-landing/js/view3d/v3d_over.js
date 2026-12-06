@@ -5,7 +5,7 @@
    貼在對應位置做成固定螢幕大小的看板（Sprite）。節點內容沒變就不重做（貼圖依節點內容快取）。
    颱風的暴風圈、路徑、預測線是地面上的圓環與折線，由 v3d_marks.js 的 v3RRSync 畫（這裡的 v3OExtra 提供清單，條件照 wxMapSVG）。 */
 const V3O={tex:new Map(),items:[],lines:[],sig:'',meas:null,K:1.1};
-const V3O_SEL='.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab,.mport,.btag,.fxt,.ltg';
+const V3O_SEL='.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab,.mport,.btag,.fxt,.ltg,.mcg,.mbg';
 const V3O_PROPS=['fill','fill-opacity','stroke','stroke-opacity','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','font-size','font-weight','font-family','paint-order','text-anchor'];
 function v3OExtra(){ // 颱風：中心、暴風圈（R）與 2 倍圈、走過的路徑、下一回合預測線（條件照 allies.js wxMapSVG）
   const W=S.weather;if(!S.started||!W||W.base==null||!W.ty)return [];
@@ -25,6 +25,9 @@ function v3ODesc(n){ // 節點 → 3D 位置：hex（放在該格地面）或 wx
     if(hk&&(cl.contains('mport')||cl.contains('btag')||cl.contains('fxt')||cl.contains('ltg'))){const h=TER[hk];if(!h)return null;const [x,y]=cen(h.c,h.r);
       if(cl.contains('btag'))return {hex:h,ax:num('data-x'),ay:num('data-y'),s:1,strip:true,pick:{base:n.getAttribute('data-base')},mv:true};
       return {hex:h,ax:x,ay:y,s:1,strip:true};}}
+  if(cl.contains('mcg')||cl.contains('mbg')){ // 階段 4-2：大陸基地（可點）、美日基地（可點）——位置在 2D 同一座標系（basePx），畫在外圍陸地或遊戲格上
+    const cn=cl.contains('mcg'),id=n.getAttribute(cn?'data-cn':'data-b'),pt=basePx()[(cn?'c':'b')+id];if(!pt)return null;
+    return {wx:pt[0]*V3K,wz:pt[1]*V3K,ax:0,ay:0,s:1,strip:true,pick:cn?{cn:id}:{b:id}};}
   if(cl.contains('mine')||cl.contains('lastk')||cl.contains('gflab')){const h=TER[k];if(!h)return null;const [x,y]=cen(h.c,h.r);return {hex:h,ax:x,ay:y,s:1};}
   if(cl.contains('lastseen')){const h=TER[k];if(!h)return null;const m=/scale\(\s*([-\d.e]+)/.exec(n.getAttribute('transform')||'');return {hex:h,ax:0,ay:0,s:m?+m[1]:1,strip:true};}
   if(cl.contains('wxl'))return {wx:num('data-x')*V3K,wz:num('data-y')*V3K,ax:num('data-x'),ay:num('data-y'),s:1};
@@ -81,6 +84,7 @@ function v3OSync(){
   v3OLines(btl);v3OFrame();v3Wake();
 }
 function v3OFrame(){ // 固定螢幕大小：畫布大小改變時重算
+  if(typeof v3OLFrame==='function')v3OLFrame();
   {const zl0=V3U.zlo;for(const l of V3O.lines)l.visible=!zl0;} // 縮小時連線隱藏（2D：#map.zlo .btl）
   if(!V3O.items.length)return;const q=v3UScale()*V3U.m*(V3O.K*V3F.S/V3U.px),zl=V3U.zlo,mv=!!document.querySelector('#map.mvsel');
   for(const it of V3O.items)if(it.sp.visible){const s=q*(it.d.s||1),p=it.sp.position;it.sp.scale.set(it.e.bw*s,it.e.bh*s,1);it.sp.material.opacity=v3Occ(p.x,p.y+2,p.z)||(it.d.mv&&zl)?0:it.d.mv&&mv?.3:1; /* 縮小時基地標籤隱藏（2D：#map.zlo .btag） */} // 被地形擋住就不畫（透明度 0）
