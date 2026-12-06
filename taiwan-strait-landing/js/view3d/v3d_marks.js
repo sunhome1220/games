@@ -26,7 +26,7 @@ function v3UPos(u){ // 棋子在 3D 的位置（和 v3Sync 相同算法）
 }
 function v3MarksSync(){
   if(!V3.ready||!S||!S.started){if(V3M.hex)V3M.hex.count=0;V3M.rings.forEach(m=>m.visible=false);v3RClear();if(typeof v3OFree==='function')v3OFree();return;}
-  const T=V3.T;v3ROwn();v3RBeach();v3RRSync();if(typeof v3OSync==='function')v3OSync();if(typeof v3SiteSync==='function')v3SiteSync();
+  const T=V3.T;v3ROwn();v3RBeach();v3RRSync();if(typeof v3OSync==='function')v3OSync();if(typeof v3OutSync==='function')v3OutSync();if(typeof v3SiteSync==='function')v3SiteSync();
   // 可移動範圍（條件照 2D mapMarksSVG）
   const list=humanTurn()&&S.sel&&alive(S.sel)&&S.sel.side===S.phase?[...reach(S.sel)]:[];
   const hm=v3MHexMesh(list.length),mt=new T.Matrix4(),cols={move:v3MColor('--hl-move','rgba(47,125,79,.38)'),sail:v3MColor('--hl-move','rgba(47,125,79,.38)'),land:v3MColor('--hl-land','rgba(200,135,16,.5)'),drop:v3MColor('--hl-drop','rgba(110,70,160,.38)')};
