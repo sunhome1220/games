@@ -27,7 +27,11 @@ function v3FxRingTex(lw){ // 圓環：線寬固定 2D 像素，半徑變大時�
 const V3_RLW=[2,3,5,8,13,22,40];
 const v3FxK=()=>Math.max(.15,Math.min(1,V3U.m/V3U.px)); // 遠看時特效圖示、飄字與棋子同比例變小（V3U.m 是棋子目前每單位實際像素，近看＝V3U.px 時為 1）
 const v3FxPx=()=>v3UScale()*V3F.S*v3FxK(); // 1 個 2D 像素 → sprite 縮放（固定螢幕大小，遠看時隨棋子縮小）
-function v3FxW(p,alt){const x=p[0]*V3K,z=p[1]*V3K;return new V3.T.Vector3(x,v3Height(x,z)+.4+(alt||0),z);}
+// 飛行物（飛機、直升機、飛彈弧線）的高度：飛在高山上時若逐點跟著地形起伏，每一幀高度跳動會看起來在抖。
+// 空中（alt>1）改用周圍 5×5 點（半徑約 24 像素）地形的加權平均高度——高度隨位置平滑變化，不再抖動；飛行物圖示不做深度測試，不會被山遮住。地面特效（alt 很小）維持原本逐點貼地。
+const V3FH_W=[1,2,3,2,1];
+function v3FxFlyH(x,z){const D=12*V3K;let sum=0,ws=0;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const w=V3FH_W[i+2]*V3FH_W[j+2];sum+=w*v3Height(x+i*D,z+j*D);ws+=w;}return sum/ws;}
+function v3FxW(p,alt){const x=p[0]*V3K,z=p[1]*V3K,a=alt||0;return new V3.T.Vector3(x,(a>1?v3FxFlyH(x,z):v3Height(x,z))+.4+a,z);}
 function v3FxWpp(v){return V3.cam.position.distanceTo(v)*v3UScale()*V3F.S*v3FxK();} // 該位置 1 個螢幕像素（×S）等於幾個世界單位
 function v3FxSprite(tex,col,op){
   const m=new V3.T.SpriteMaterial({map:tex,color:new V3.T.Color(col||'#fff'),transparent:true,opacity:op==null?1:op,depthTest:false,depthWrite:false,sizeAttenuation:false});
