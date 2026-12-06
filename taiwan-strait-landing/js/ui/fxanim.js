@@ -175,7 +175,7 @@ function fxFlight(a,b,k,end,opt){
     fxShot(a,b,{arc:Math.min(200,dd*.5+60),dur:fxDur('bm',dd),color:'#f2f2f2',trail:'#ff9a3c',w:3.2,r:3.6,style:'mis',shape:'bm',end});
   }else if(k==='cm'||k==='asm'){ // 巡弋飛彈（有翼、對地）／反艦飛彈（短翼、掠海、藍灰尾跡）
     fxFlash(a,2,8,'#fff',200);
-    fxShot(a,b,{arc:k==='asm'?3:8,dur:fxDur(k,dd),color:k==='asm'?'#dbe6ef':'#e8f4ff',trail:k==='asm'?'#8fbfe0':'#ffb45a',w:1.6,r:2.8,style:'mis',shape:k,end}); // 巡弋飛彈貼海面直飛，不再蛇行（蛇行會讓彈體與尾跡看起來一直抖動）
+    fxShot(a,b,{arc:k==='asm'?3:8,dur:fxDur(k,dd),color:k==='asm'?'#dbe6ef':'#e8f4ff',trail:k==='asm'?'#8fbfe0':'#ffb45a',w:1.6,r:2.8,style:'mis',shape:k,low:k,end}); // 巡弋飛彈貼海面直飛（3D：貼地形低飛、末端俯衝，見 v3FxCruise），不再蛇行（蛇行會讓彈體與尾跡看起來一直抖動）
   }else if(k==='torp'){
     fxRing(a,2,10,'#cfeaf5',420,1.5);
     const n=Math.max(4,Math.round(dd/22)),du=fxDur('torp',dd);

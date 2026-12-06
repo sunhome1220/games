@@ -95,11 +95,25 @@ function v3FxRibbonSet(o,pts,wpx,cols){ // pts：世界座標點列；wpx：每�
     const c=cols[i];col.setXYZW(2*i,c[0],c[1],c[2],c[3]);col.setXYZW(2*i+1,c[0],c[1],c[2],c[3]);}
   pos.needsUpdate=true;col.needsUpdate=true;
 }
+// 巡弋飛彈（o.low＝'cm' 對地／'asm' 反艦）的 3D 軌跡：真實的亞音速巡弋飛彈不飛拋物線，而是貼地低飛——
+// 發射後從發射點爬升到巡航高度、沿地形剖面飛行（陸上約 30～100 m、海上掠海約 5～15 m）、末端俯衝命中；反艦型在命中前有一小段拉起再俯衝（pop-up）。
+// 地形跟隨有爬升／下降率限制：先沿航線取 48 個節點（每點取附近地形最高處，翻山脊前就先抬升），再做斜率限制（只能緩慢爬升、緩慢下降），所以軌跡是平順的、不會逐點跟著山形抖動。
+function v3FxCruise(A,B,kind,hA,hB){
+  const N=48,dx=B[0]-A[0],dz=B[1]-A[1],dl=Math.hypot(dx,dz)||1,st=dl/N,C=kind==='asm'?1.0:2.0,R=6*V3K,sm=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
+  const r=[];for(let i=0;i<=N;i++){const k=i/N,x=A[0]+dx*k,z=A[1]+dz*k;let g=v3Height(x,z);for(const [ox,oz] of [[R,0],[-R,0],[0,R],[0,-R]])g=Math.max(g,v3Height(x+ox,z+oz));
+    const clr=C*sm(k/.1)*(1-sm((k-.9)/.1)),pop=kind==='asm'&&k>.78&&k<.9?3*Math.sin(Math.PI*(k-.78)/.12):0;r.push(g+.4+clr+pop);}
+  const up=st*.45,dn=st*.6,p=r.slice();
+  for(let i=1;i<=N;i++)if(i/N<.9)p[i]=Math.max(p[i],p[i-1]-dn);          // 下降率限制
+  for(let i=N-1;i>=0;i--)p[i]=Math.max(p[i],p[i+1]-up);                    // 爬升率限制：提早抬升
+  p[0]=hA;p[N]=hB;return p;
+}
 function v3FxShot(a,b,o){
   const T=V3.T,A=[a[0]*V3K,a[1]*V3K],B=[b[0]*V3K,b[1]*V3K],hA=v3Height(A[0],A[1])+.4,hB=v3Height(B[0],B[1])+.4,H=Math.abs(o.arc||0)*V3K*V3F.ALT;
   const dx=B[0]-A[0],dz=B[1]-A[1],dl=Math.hypot(dx,dz)||1,nx=-dz/dl,nz=dx/dl,wob=(o.wob||0)*V3K;
   const at=(k,v)=>{k=Math.min(1,Math.max(0,k));let x=A[0]+dx*k,z=A[1]+dz*k;if(wob){const w=Math.sin(k*Math.PI*(o.wf||5))*wob*Math.sin(k*Math.PI);x+=nx*w;z+=nz*w;}
+    if(prof){const f=k*(prof.length-1),i=Math.min(prof.length-2,Math.floor(f)),u=f-i;return v.set(x,prof[i]+(prof[i+1]-prof[i])*u,z);}
     const y=Math.max(hA+(hB-hA)*k+4*k*(1-k)*H,v3Height(x,z)+.3);return v.set(x,y,z);};
+  const prof=o.low?v3FxCruise(A,B,o.low,hA,hB):null;
   const mis=o.style==='mis',shape=o.shape&&FXSHAPE[o.shape]?o.shape:'asm',sh=mis?FXSHAPE[shape]:null,trailCol=o.trail||'#ffb347',tcol=new T.Color(trailCol),gray=new T.Color('#e6e6e6');
   const body=mis?v3FxSprite(v3FxMisTex(shape,o.color||'#eee',trailCol,0),'#fff',1):v3FxSprite(v3FxTex('disc'),o.color||'#ffe08a',1);
   const SEG=mis?(LITE?5:(sh.seg||7)):1,big=(o.arc||0)>60,gap=(LITE?95:big?32:42)*fxK(),sz=mis?(o.r||3)/2.8*.9*(sh.s||1)*V3F.MS:(o.r||3)*V3F.MS;
