@@ -241,9 +241,17 @@ function endGame(early,side,label){
 function mboxSet(cls){const b=$('#mbox');b.classList.remove('ev','fin','evfix','hasHome');if(cls)b.classList.add(cls);$('#modal').classList.toggle('fin-on',cls==='fin');return b;}
 function acc(title,sum,html,open){return '<details class="acc"'+(open?' open':'')+'><summary><b>'+title+'</b><span class="sum">'+sum+'</span></summary><div class="accb">'+html+'</div></details>';}
 function accTools(){const tog=o=>document.querySelectorAll('#mbox details.acc').forEach(d=>{d.open=o;});const a=$('#accAll'),n=$('#accNone');if(a)a.onclick=()=>tog(true);if(n)n.onclick=()=>tog(false);}
+function fitFinTitle(){ // 結局標題只差一兩個字就換行（例如「…（慘／勝）」）→ 縮小字級讓它留在同一行；縮到 80% 還放不下就維持原大小（CSS 已平衡斷行）
+  const h=document.querySelector('#mbox .fin-head h3');if(!h||h.offsetParent===null)return;h.style.fontSize='';
+  const base=parseFloat(getComputedStyle(h).fontSize),one=()=>{const r=document.createRange();r.selectNodeContents(h);const rs=[...r.getClientRects()].filter(x=>x.width>1);return new Set(rs.map(x=>Math.round(x.top/(parseFloat(getComputedStyle(h).fontSize)*.6)))).size<=1;};
+  if(one())return;
+  for(let f=Math.floor(base)-1;f>=Math.ceil(base*.8);f--){h.style.fontSize=f+'px';if(one())return;}
+  h.style.fontSize='';
+}
 function showFinal(html){
   captureHL('end',true);
   mboxSet('fin').innerHTML=html;accTools();$('#resume').hidden=true;$('#modal').hidden=false;
+  fitFinTitle();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitFinTitle);
   $('#btnAgain').onclick=()=>{$('#modal').hidden=true;if(S.video)startVideo();else reset();};
   $('#btnClose').onclick=()=>{$('#modal').hidden=true;};
   $('#btnRepExp').onclick=()=>exportReportText();$('#btnRepImg').onclick=()=>exportReportImage();$('#btnRepVid').onclick=()=>exportHighlight();
