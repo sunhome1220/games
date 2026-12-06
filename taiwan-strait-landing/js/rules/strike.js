@@ -6,10 +6,11 @@
 //  共軍防空（紅旗-9、紅旗-16 等）：每枚來襲以 2 枚攔截，★單枚攔截率 0.4（低空次音速巡弋飛彈利用雷達地平線），依攻方防空存量縮放；
 //  通過攔截後命中率依目標硬度（見 CNHARD；機場 33% 同攻方打台灣機場）；命中＝基地受損一級，攻方每 2 回合修復一級（同台灣機場）。
 //  火箭軍飛彈與機動發射車戰時多已疏散，打駐地只削弱發射能量（支援設施、預備陣地），不直接摧毀飛彈。
-const ROCLR={per:25,pk:4,launch:{2:24,3:32,4:40},ipk:.4,ipn:2,cap:6};
-// 齊射（飽和攻擊）：共軍防空一次同時最多接戰 ROCLR.cap 枚（約 1.5 包）；一次發射的彈數超過這個量，多出來的不受攔截——所以多波齊發比分次打更容易突破，但同一目標命中數超過它剩餘的級數／步數就浪費了
-let CNSALVO=1,CNPREF='auto'; // 目前這次齊射的波數與火力偏好（'auto'｜'msl'｜'atc'）；AI 與其他呼叫端維持 1 波、自動
-const cnWith=(nw,pref,f)=>{const a=CNSALVO,b=CNPREF;CNSALVO=nw||1;CNPREF=pref||'auto';try{return f();}finally{CNSALVO=a;CNPREF=b;}};
+const ROCLR={per:25,pk:4,launch:{2:24,3:32,4:40},ipk:.4,ipn:2,adK:1.5};
+// 齊射（飽和攻擊）：共軍防空的接戰能力有限＝剩餘防空（plaAD）×ROCLR.adK 次接戰，本階段已用掉的要扣（cnAdCap）；每枚來襲要穿過 eng 層防空，吃掉 eng 次接戰；能接戰的枚數用完後，多出來的彈不受攔截——防空越弱、越深入（層數多）、這階段已打越多，飽和越快；但同一目標命中數超過它剩餘的級數／步數就浪費了
+let CNSALVO=1,CNPREF='auto',CNCAP=null; // CNCAP：齊射期間凍結的防空接戰量（每波用同一個，不會因為前一波用掉而變）
+ // 目前這次齊射的波數與火力偏好（'auto'｜'msl'｜'atc'）；AI 與其他呼叫端維持 1 波、自動
+const cnWith=(nw,pref,f)=>{const a=CNSALVO,b=CNPREF,c=CNCAP;CNCAP=cnAdCap();CNSALVO=nw||1;CNPREF=pref||'auto';try{return f();}finally{CNSALVO=a;CNPREF=b;CNCAP=c;}};
 const mslUsed=()=>S.mslUse&&S.mslUse.k===S.turn+'def'?S.mslUse.n:0; // 本回合守方已發射的雄二E 包數（「反制先制打擊」的反擊在守方階段前發射，佔用同一批發射車）
 const lrPackets=()=>Math.max(0,Math.min(Math.floor((ROCLR.launch[S.dfireMax||2]||24)/ROCLR.pk)-mslUsed(),Math.floor((S.pools.rocMsl||0)*ROCLR.per/ROCLR.pk+1e-9)))
   +Math.min(Math.floor((S.pools.rocAtc||0)/ROCLR.pk),S.units.filter(u=>u.side==='def'&&u.type==='hmr'&&alive(u)).reduce((a,u)=>a+Math.min(u.shots||0,Math.floor((ssmReady(u)-(u.lu||0))/ROCLR.pk)),0)); // 加上海馬士現在還能發射的陸軍戰術飛彈包數（要有剩餘射擊次數與 4 輛可射車）
@@ -32,7 +33,9 @@ function lrSpend(km,tg){ // 台灣縱深打擊扣彈：回傳 {wp,src}；沒有�
   P.rocMsl=Math.max(0,Math.round((P.rocMsl-ROCLR.pk/ROCLR.per)*100)/100);const k=S.turn+'def';if(!S.mslUse||S.mslUse.k!==k)S.mslUse={k,n:0};S.mslUse.n++;return {wp,src:null};
 }
 const lrWho=L=>L&&L.wp==='atc'?'台灣陸軍戰術飛彈（海馬士）':'台灣長程飛彈（雄二E）';
-function cnIntercept(n,eng){const k=Math.min(1,(S.pools.plaAD||0)/6),pk=ROCLR.ipk*k,kill=1-Math.pow(1-pk,ROCLR.ipn),e=eng||1,m=Math.min(n,ROCLR.cap),surv=m*Math.pow(1-kill,e)+(n-m);return {surv,I:pk>0?Math.round(m*ROCLR.ipn*Math.min(e,1.5)):0};} // 接戰上限 cap 枚；超過的不受攔截（飽和）
+function cnAdCap(){if(CNCAP!==null)return CNCAP;const u=S.cnAD&&S.cnAD.k===S.turn+S.phase?S.cnAD.used:0;return Math.max(0,ROCLR.adK*(S.pools.plaAD||0)-u);} // 這個階段共軍防空還剩多少接戰次數
+function cnAdUse(IC){const k=S.turn+S.phase;if(!S.cnAD||S.cnAD.k!==k)S.cnAD={k,used:0};S.cnAD.used+=(IC.use||0)/(CNSALVO||1);} // 每波各記一份，齊射 nw 波合計正好用掉整個齊射的接戰量
+function cnIntercept(n,eng){const k=Math.min(1,(S.pools.plaAD||0)/6),pk=ROCLR.ipk*k,kill=1-Math.pow(1-pk,ROCLR.ipn),e=eng||1,cm=cnAdCap()/e,m=Math.min(n,cm),surv=m*Math.pow(1-kill,e)+(n-m);return {surv,I:pk>0?Math.round(m*ROCLR.ipn*Math.min(e,1.5)):0,m,cm,use:pk>0?m*e:0};} // 接戰量用完的部分不受攔截（飽和）
 // ── 命中率依目標而不同（★推估）──
 // 距離：從台灣發射，300 km 內只過沿岸一層防空；更深的目標要多穿過防空網，每多 300 km 再多半層接戰（江西、安徽的火箭軍駐地約 500～900 km）；ATACMS 300 km 內可用（與海馬士共用庫存，見 lrWpn），更遠只有雄二E
 // 硬度（突破後命中並造成損傷的機率）：火箭軍駐地有加固掩體與坑道 25%；機場、軍港 33%（同攻方打台灣機場）；指揮中心（地下化）20%；雷達與電子偵察站 40%；碼頭邊的船與集結中的車輛（軟目標、密集）45%
@@ -102,7 +105,7 @@ function cnPendInfo(){ // 回傳 {html,ok,nw,mx,wp,tg} 或 null
     else odds='每波命中率 <b>'+Math.round(H.p*100)+'%</b>・至少命中一次 <b>'+Math.round(q*100)+'%</b>・預期命中 '+fmt1(E)+' 次'+(tg.u?'：'+fx:'：每次打掉一級（'+fx+'）');
     const waste=nw>1&&left>0&&nw-left>0?'<div class="cpm cpw">⚠ 目標只剩 '+left+(tg.u?' 步':' 級')+'，超過的命中會浪費（飽和攻擊用較多的彈換較高的突破率）</div>':'';
     const html='<b>'+nm+'</b><div class="cpm">'+H.km+' km・'+extra+'</div>'+
-      '<div class="cpm">'+(wn?wn+' '+H.n+' 枚'+(nw>1?'（'+nw+' 波齊射）':'')+mix:'射程內沒有可用的飛彈')+'・'+(H.IC.I?'約 '+fmt1(H.IC.surv)+' 枚突破防空'+(nw>1?'（防空一次最多攔 '+ROCLR.cap+' 枚，多的不受攔截）':''):'共軍防空已失效')+'</div>'+
+      '<div class="cpm">'+(wn?wn+' '+H.n+' 枚'+(nw>1?'（'+nw+' 波齊射）':'')+mix:'射程內沒有可用的飛彈')+'・'+(H.IC.I?'約 '+fmt1(H.IC.surv)+' 枚突破防空'+(nw>1?'（共軍防空這階段還能接戰約 '+fmt1(H.IC.cm)+' 枚，超過的不受攔截）':''):'共軍防空已失效')+'</div>'+
       '<div class="cpm">'+odds+'</div>'+waste+
       '<div class="cpm">本階段還能發射 '+S.dfire+' 波</div>';
     return {html,ok,nw,mx,wp:pref,tg};});
@@ -137,7 +140,7 @@ function strikeStage(u,by){ // 縱深打擊集結中的部隊或船隻：同一�
   const hn=x=>{const n=hname(x);return /^大陸 /.test(n)?'大陸沿岸':n;},P=S.pools,sc=by==='roc'?ROCLR.pk/ROCLR.per:1,proxy=by==='US'&&usIdx()<2;let who={roc:'台灣長程飛彈（雄二E）',US:proxy?'美軍（代理打擊）':'美軍',JP:'自衛隊'}[by],h=hexOf(u);
   let L=null;if(air){who='台灣空軍（'+AFS[S._afWp.wp].n+'）';L={src:TER[S._afWp.k]};}else if(by==='roc'){L=lrSpend(cnHitP({u}).km,{u});if(!L){const t='沒有射程到得了 '+hn(h)+' 的長程飛彈（雄二E 已用完，陸軍戰術飛彈只到 300 km）';log(t);if(cnMe(by))toast(t,3500);S.dfire++;return;}who=lrWho(L);}
   S.retal+=((by==='roc'||proxy)?.25:.5)*sc;S.cost.civ.CN+=Math.round(60*sc);S.cost.dmg.CN+=.3*sc;S.stats.cn.strikes++;
-  const HP=cnHitP({u}),IC=HP.IC,hit=stgFound(u)>0&&hitP(HP.p,'strikeStage');
+  const HP=cnHitP({u}),IC=HP.IC;cnAdUse(IC);const hit=stgFound(u)>0&&hitP(HP.p,'strikeStage');
   const itx=(HP.n>ROCLR.pk?'齊射 '+(HP.n/ROCLR.pk)+' 波共 '+HP.n+' 枚（每波按整體攔截結果計）':ROCLR.pk+' 枚')+'，距離約 '+HP.km+' km'+(IC.I?'，共軍防空發射 '+Math.round(IC.I)+' 枚攔截彈，約 '+(Math.round(IC.surv*10)/10)+' 枚突破':'，共軍防空已失效')+'，命中率 '+Math.round(HP.p*100)+'%';
   const src=(L&&L.src)||S.units.find(x=>x.side==='def'&&(x.type==='hmr'||x.type==='ssm')&&alive(x))||TER[TAIPEI];
   fxq(by==='roc'?{t:'air',from:[src.c,src.r],at:[u.c,u.r],hit,tsea:false,k:'cm'}:{t:'air',src:'e',at:[u.c,u.r],hit,tsea:false});
@@ -156,7 +159,7 @@ function strikeCN(id,by){
   S.retal+=((by==='roc'||proxy)?.25:.5)*sc;
   S.cost.civ.CN+=Math.round((B.kind==='stg'?120:B.kind==='navy'?90:B.kind==='air'?50:35)*sc);S.cost.dmg.CN+=(B.kind==='stg'?.5:.3)*sc;
   S.stats.cn.strikes++;
-  const HP=cnHitP(id),IC=HP.IC,hit=hitP(HP.p,'strikeCN');let fx='';
+  const HP=cnHitP(id),IC=HP.IC;cnAdUse(IC);const hit=hitP(HP.p,'strikeCN');let fx='';
   const itx=(HP.n>ROCLR.pk?'齊射 '+(HP.n/ROCLR.pk)+' 波共 '+HP.n+' 枚（每波按整體攔截結果計）':ROCLR.pk+' 枚')+'，距離約 '+HP.km+' km'+(IC.I?'，共軍防空發射 '+Math.round(IC.I)+' 枚攔截彈，約 '+(Math.round(IC.surv*10)/10)+' 枚突破':'，共軍防空已失效')+'，命中率 '+Math.round(HP.p*100)+'%';
   fxq({t:'tfa',a:by==='roc'?'tw':by==='US'?(NR()<.5?'guam':'sea'):'sakishima',b:id,hit});
   if(hit&&S.cn[id]<=0)fx='目標已癱瘓，這一波命中浪費了';
