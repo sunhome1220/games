@@ -67,9 +67,15 @@ function renderInfoSide(){
       if(ts.length||(u.type==='csg'&&S.units.some(e=>e.grp===u.id&&e.mag&&e.mag.lam>0)))o+='<div class="cvord"><button class="ghost" id="btnTom"'+(ts.length?'':' disabled')+
           '>戰斧巡弋飛彈縱深打擊<small class="pn">（可發射 '+ts.length+' 艘、每次 '+LAM.per+' 枚）</small></button></div><div class="hint">按下後點地圖上的大陸基地；會先警告升級後果。</div>';
       }
+    if(destMan()&&destOK(u)){
+      o+='<div class="cvord"><button class="ghost" id="btnDest">'+(S.mode==='dest'&&!S.destAll?'取消選目的地':'🧭 設定航行目的地')+'</button><button class="ghost" id="btnDestAll">'+(S.mode==='dest'&&S.destAll?'取消選目的地':'🧭 全部待命旅同往')+'</button>'+(u.dest!=null?'<button class="ghost" id="btnDestNo">取消航行</button>':'')+'</div>'+
+        (u.dest!=null?'<div class="hint">航行中 → '+hname(TER[u.dest])+'（約還需 '+destEta(u)+' 回合）；每個階段自動前進，遇襲或進入登陸範圍會停下。</div>':'<div class="hint">按下後點遠處的海面或台灣海岸格，之後自動前進；不用每回合重點。</div>');}
     if(humanTurn()&&S.phase==='atk'&&u.side==='atk'&&isEsc(u)&&lamManual()&&u.mag&&u.mag.lam>0){const ok=u.mag.lam>=LAM.per&&u.lamT!==S.turn;
       o+='<div class="cvord"><button class="ghost" id="btnLam"'+(ok?'':' disabled')+'>發射對地巡弋飛彈<small class="pn">（剩 '+u.mag.lam+' 枚、每次 '+LAM.per+' 枚'+(u.lamT===S.turn?'、本回合已發射':'')+'）</small></button></div><div class="hint">按下後點守方單位或台灣機場；出面板可選齊射艘數（一艘一包）。</div>';}
-    setTimeout(()=>{const bl2=document.getElementById('btnLam');if(bl2)bl2.onclick=()=>{S.sel=u;if(S.mode==='strike'&&S.lamOn){S.mode=null;S.lamOn=false;}else{S.mode='strike';S.lamOn=true;S.atkPend=null;}render();};const bt=document.getElementById('btnTom');if(bt)bt.onclick=()=>{S.sel=u;S.mode=S.mode==='tom'?null:'tom';render();};const bv=document.getElementById('btnVolley'),
+    setTimeout(()=>{const bd1=document.getElementById('btnDest'),bd2=document.getElementById('btnDestAll'),bd3=document.getElementById('btnDestNo');
+      const dm=all=>{S.sel=u;if(S.mode==='dest'&&!!S.destAll===all){S.mode=null;S.destAll=false;}else{S.mode='dest';S.destAll=all;S.atkPend=null;}render();};
+      if(bd1)bd1.onclick=()=>dm(false);if(bd2)bd2.onclick=()=>dm(true);if(bd3)bd3.onclick=()=>{destCancel(u);render();};
+      const bl2=document.getElementById('btnLam');if(bl2)bl2.onclick=()=>{S.sel=u;if(S.mode==='strike'&&S.lamOn){S.mode=null;S.lamOn=false;}else{S.mode='strike';S.lamOn=true;S.atkPend=null;}render();};const bt=document.getElementById('btnTom');if(bt)bt.onclick=()=>{S.sel=u;S.mode=S.mode==='tom'?null:'tom';render();};const bv=document.getElementById('btnVolley'),
         bc=document.getElementById('btnCvw'),bl=document.getElementById('btnCvwL');if(bl)bl.onclick=()=>{S.sel=u;S.mode=S.mode==='cvwL'?null:'cvwL';render();};if(bv)bv.onclick=()=>{S.sel=u;S.mode=S.mode==='volley'?null:'volley';render();};if(bc)bc.onclick=()=>{S.sel=u;S.mode=S.mode==='cvw'?null:'cvw';render();};},0);
     if(matchMedia('(hover:none)').matches)o+='<button class="ghost" id="btnDetail" data-id="'+u.id+'">詳細資料（照片、說明、規則）</button>';
   } else if(h.t==='air'&&h.isl==='TW'){const lv=afLevel(h.k);

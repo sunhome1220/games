@@ -9,6 +9,7 @@ function mapPickSVG(e){
     k:el?el.getAttribute('data-k'):sp?seaHexAt(sp,e.clientX,e.clientY):null,id:idEl?+idEl.dataset.id:null};
 }
 async function mapClickAt(pick){
+  if(S.mode==='dest'&&pick.k&&destMan()){destPick(pick.k);return;}
   if(pick.cn!=null){const id=pick.cn;
     if(tomClick(id))return;
     if(humanCN(id))return;
