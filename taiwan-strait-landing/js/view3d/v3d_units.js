@@ -62,7 +62,12 @@ function v3UVis(g){ // 兩層立牌：下層「只留符號」常在，上層「
   const d=g.userData,o=!!d.occ,tf=V3U.tf,gh=d.u&&d.u.ghostFleet?.5:1;
   d.sp.visible=!o&&tf>.01;d.sp.material.opacity=gh*tf;d.sp2.visible=!o&&tf<.99;d.sp2.material.opacity=gh;
 }
-function v3UFrame(){ v3UOcc(); // 每個畫出的畫面：鏡頭拉遠拉近時更新立牌大小與文字濃淡
+function v3USlideAt(g,now){ // 滑動中的棋子位置（先加速再減速；開火等待期間留在原地）
+  const D=g.userData,m=D.slide;if(!m)return false;const t=Math.min(1,Math.max(0,(now-m.t0)/m.dur)),e=easeIO(t),x=m.fx+(m.tx-m.fx)*e,z=m.fz+(m.tz-m.fz)*e;
+  g.position.set(x,m.sea?0:v3Height(x,z),z);if(t>=1)D.slide=null;return true;
+}
+function v3USlides(){let on=false;const now=performance.now();for(const g of V3U.map.values())if(g.userData.slide&&v3USlideAt(g,now))on=true;if(on&&V3.on){V3.dirty=Math.max(V3.dirty,2);V3.idle=0;}}
+function v3UFrame(){ v3USlides();v3UOcc(); // 每個畫出的畫面：鏡頭拉遠拉近時更新立牌大小與文字濃淡
   v3UCalc();const ks=v3UScale(),cw=V3U_CROP[2]*V3U.m*ks,ch=V3U_CROP[3]*V3U.m*ks;
   for(const g of V3U.map.values()){g.userData.sp.scale.set(cw,ch,1);g.userData.sp2.scale.set(cw,ch,1);v3UVis(g);}
 }
@@ -102,8 +107,13 @@ function v3SyncUnits(){ // 只更新動態層（棋子、選取光圈），不�
     if(g.userData.side!==u.side){g.userData.base.material=v3UBase(u.side);g.userData.side=u.side;}
     const f=v3UFaceSvg(u),s=g.userData.sp,s2=g.userData.sp2;if(f&&g.userData.face!==f.s){v3UMap(g,s,'t1',v3UTex(f,false));v3UMap(g,s2,'t2',v3UTex(f,true));g.userData.face=f.s;}
     s.scale.set(cw,ch,1);s2.scale.set(cw,ch,1);g.userData.u=u;g.userData.occ=!!g.userData.occ;v3UVis(g);s.center.set(.5,cy+(sel?.08:0));s2.center.copy(s.center); // 底緣對齊底座；選取中稍微抬高
-    const y=atSea(u)?0:v3Height(x,z);g.position.set(x,y,z);g.userData.k=K(u.c,u.r);g.userData.u=u;
-    if(sel&&!selPos)selPos=[x,y+.15,z];
+    const D=g.userData,a=ANIM.act&&u.id!=null?ANIM.act.get(u.id):null; // 單位移動：從目前看到的位置滑向新位置（時間與 2D 的滑動動畫同一組，火力動畫也等它）
+    if(D.tx!==undefined&&(Math.abs(D.tx-x)>.01||Math.abs(D.tz-z)>.01)){
+      if(a&&!reduce()&&Math.hypot(D.tx-x,D.tz-z)<HPX*20*V3K)D.slide={fx:g.position.x,fz:g.position.z,tx:x,tz:z,t0:a.t0,dur:a.dur,sea:atSea(u)};else D.slide=null;}
+    D.tx=x;D.tz=z;
+    if(D.slide)v3USlideAt(g,performance.now());else g.position.set(x,atSea(u)?0:v3Height(x,z),z);
+    g.userData.k=K(u.c,u.r);g.userData.u=u;
+    if(sel&&!selPos)selPos=[x,(atSea(u)?0:v3Height(x,z))+.15,z];
   });
   for(const [id,g] of V3U.map)if(!seen.has(id)){V3.scene.remove(g);g.userData.sp.material.dispose();g.userData.sp2.material.dispose();V3U.map.delete(id);}
   v3USel(!!selPos,selPos?selPos[0]:0,selPos?selPos[1]:0,selPos?selPos[2]:0);
