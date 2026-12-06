@@ -84,6 +84,7 @@ function mapUnitsSVG(){let o='',smk='';RNG_LEG=[];RR3=[];
    if(S.started){const bk=(S.mode==='afS'||S.mode==='afL'||S.mode==='afC')&&S.afK?S.afK:!iu&&S.baseSel&&S.baseSel===S.hover?S.baseSel:null;if(bk)o+=baseRingsSVG(bk);}
    if(S.started)o+=heliRangeSVG();
    rngLegSync();}
+  if(typeof destSVG==='function')o+=destSVG();
   visUnits().sort((a,b)=>cen(a.c,a.r)[1]-cen(b.c,b.r)[1]).forEach(u=>{const p=unitSVG(u,true).split('\u0001');o+=p[0];if(p[1])smk+=p[1];});
   o+=smk;
   // 潛艦「上次發現點」：目前沒被發現的潛艦，只在地圖上留下最後被發現的位置（淡虛線圈與回合數）
