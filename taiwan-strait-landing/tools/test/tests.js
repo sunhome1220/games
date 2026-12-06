@@ -776,4 +776,12 @@ add('共軍火力打擊：確認面板與多包齊射','full',async c=>{const r=
     await p.evaluate(()=>{S.mode=null;render();});r.push([await p.evaluate(()=>document.getElementById('atkPend').hidden),'離開打擊模式，面板收起']);
   }
   r.push(...noErr(p,'共軍火力齊射'));await p.close();return r;},true);
+add('設定頁選項文字不超出格子（手機窄螢幕）','medium',async c=>{const r=[];
+  for(const w of [360,390]){const p=await L.open(c.b,c.url,'?debug=1',{fast:true,wait:600,nostart:true});await p.setViewportSize({width:w,height:844});await p.waitForTimeout(400);
+    const bad=[];for(let pg=0;pg<8;pg++){
+      bad.push(...await p.evaluate(()=>[...document.querySelectorAll('#wzBody .segb,#wzBody .opt,#wzBody button')].filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).overflowX==='visible').map(e=>e.textContent.trim().slice(0,24)+' '+e.scrollWidth+'>'+e.clientWidth)));
+      if(!await p.evaluate(()=>{const n=document.querySelector('#wzNext');if(n&&!n.disabled){n.click();return true;}return false;}))break;await p.waitForTimeout(120);}
+    r.push([!bad.length,w+' px 寬：設定精靈各頁的選項文字都在格子內'+(bad.length?'：'+bad.slice(0,4).join('；'):'')]);
+    r.push(...noErr(p,'設定頁 '+w));await p.close();}
+  return r;});
 module.exports={T};
