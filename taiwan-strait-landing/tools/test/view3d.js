@@ -241,6 +241,19 @@ const OUT=process.env.SHOTS||'/tmp';
       out.top=top.ht;return out;});
     for(const kind of ['cm','asm']){const o=cr[kind];ok(o.ends&&o.minClr>=0&&o.maxClr<cr.top+8&&o.mxD<=o.st*.65,'3D 巡弋飛彈軌跡（'+(kind==='cm'?'對地':'反艦')+'）：起點終點正確、全程高於地形（最低 '+o.minClr.toFixed(2)+'）、相鄰節點高度變化 ≤ '+(o.st*.65).toFixed(2)+'（實測 '+o.mxD.toFixed(2)+'，平順不抖動）、最高 '+o.peak.toFixed(1));}
     await p.close();}
+  { // 單位移動在 3D：要滑過去（和 2D 一樣），不是瞬間移動
+    const p=await L.open(b,url,'?debug=1',{fast:false,wait:1500});
+    await p.evaluate(()=>{for(let i=0;i<14;i++){const n=document.querySelector('#wzNext');if(n&&!n.disabled)n.click();}document.querySelector('#btnStart').click();});
+    await L.startGame(p).catch(()=>{});await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3&&window.__v3.on,null,{timeout:60000});await p.waitForTimeout(1500);
+    for(let i=0;i<200&&!(await p.evaluate(()=>humanTurn()&&document.querySelector('#modal').hidden));i++){await L.modalClick(p);await p.waitForTimeout(100);}
+    const r=await p.evaluate(()=>{const u=S.units.find(x=>x.side===S.phase&&alive(x)&&!x.moved&&[...reach(x).values()].some(v=>v.kind==='move'||v.kind==='sail'));if(!u)return {none:1};
+      const rc=reach(u);let best=null,bd=0;for(const [k,v] of rc){if(v.kind!=='move'&&v.kind!=='sail')continue;const d=hd(hexOf(u),TER[k]);if(d>bd){bd=d;best=k;}}
+      const id=u.id,g=V3U.map.get(id),from=[g.position.x,g.position.z];humanMove(u,best,rc.get(best).kind);render();
+      const w=v3W(u.c,u.r),tot=Math.hypot(w[0]-from[0],w[1]-from[1]),d0=Math.hypot(g.position.x-from[0],g.position.z-from[1]);return {tot,d0,sl:!!g.userData.slide,bd};});
+    ok(!r.none&&r.bd>=2&&r.sl&&r.d0<r.tot*.3,'3D 單位移動：移動後先留在原位、開始滑動（共 '+(r.tot||0).toFixed(0)+'，剛開始 '+(r.d0||0).toFixed(0)+'）');
+    await p.waitForFunction(()=>{const g=[...V3U.map.values()].filter(x=>x.userData.slide);return !g.length;},null,{timeout:12000}).catch(()=>{});
+    const e=await p.evaluate(()=>{const u=S.units.find(x=>S.undo&&x.id===S.undo.id),g=V3U.map.get(u.id),w=v3W(u.c,u.r),sp=stackPos(u);return Math.hypot(g.position.x-(w[0]+sp[0]*V3K),g.position.z-(w[1]+sp[1]*V3K));});
+    ok(e<1e-3,'3D 單位移動：滑完後停在目標格（誤差 '+e.toFixed(3)+'）');ok(p.errs.length===0,'3D 單位移動：無頁面錯誤');await p.close();}
   { // 影片模式在 3D：能播、能跳格、有變動的格子畫黃色強調圈（2D：.vfocus）
     const p=await L.open(b,url,'?debug=1',{fast:true,wait:1500});
     await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3.on,null,{timeout:60000});
