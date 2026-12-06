@@ -80,7 +80,7 @@ function v3UBase(side){ // 底座材質（陣營色的深色，和 2D 棋子側�
   m=new T.MeshStandardMaterial({color:c,roughness:.6});V3U.mats.set(key,m);return m;
 }
 function v3UBuild(u){
-  const T=V3.T,g=new T.Group();if(!V3U.geo)V3U.geo=new T.CylinderGeometry(2.3,2.6,.8,6);
+  const T=V3.T,g=new T.Group();if(!V3U.geo)V3U.geo=new T.CylinderGeometry(1.6,1.8,.7,32);
   const base=new T.Mesh(V3U.geo,v3UBase(u.side));base.position.y=.4;g.add(base);g.userData.base=base;
   const sp=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp.position.y=.8;sp.renderOrder=3;g.add(sp);g.userData.sp=sp;
   const sp2=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,sizeAttenuation:false}));sp2.position.y=.8;sp2.renderOrder=2;g.add(sp2);g.userData.sp2=sp2;
