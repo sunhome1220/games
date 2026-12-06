@@ -714,6 +714,14 @@ add('手把 ○ 取消出擊確認面板','full',async c=>{const r=[];
     const t=(m==='afS'?afShipT(h.k):m==='afL'?afLandT(h.k):afStgT(h.k))[0];if(!t)return false;S.afPend={k:h.k,x:m==='afC'?{stg:t.id}:{u:t.id}};render();return true;});
   r.push([ok,'準備好出擊確認面板']);if(ok){
     r.push([await p.evaluate(()=>{const e=document.getElementById('afPend');return !!e&&!e.hidden;}),'確認面板顯示中']);
+    await p.waitForTimeout(300);const foc=()=>p.evaluate(()=>{const a=document.querySelector('#afPend .cpb button:focus');return a?a.id:'';});
+    const f0=await foc(),goOk=await p.evaluate(()=>!document.getElementById('afPendGo').disabled);
+    r.push([f0===(goOk?'afPendGo':'afPendNo'),'面板一出現：手把游標自動選到「'+(goOk?'確認出擊':'取消')+'」（'+f0+'）']);
+    if(goOk){await press(14);r.push([await foc()==='afPendNo','十字鍵 ◀：切到「取消」']);await press(15);r.push([await foc()==='afPendGo','十字鍵 ▶：切回「確認出擊」']);
+      await p.evaluate(()=>render());await p.waitForTimeout(300);r.push([await foc()==='afPendGo','面板重畫後游標仍在「確認出擊」']);
+      await press(14);await p.evaluate(()=>render());await p.waitForTimeout(300);r.push([await foc()==='afPendNo','選了「取消」後面板重畫，仍停在「取消」']);
+      await press(0);r.push([await p.evaluate(()=>!S.afPend&&S.mode!==null),'選「取消」按 ✕：取消已選的目標（仍在出擊模式）']);
+      await p.evaluate(()=>{const h=afUsable().find(x=>afBudget(x.k)>0&&afBaseN(x.k)>0),m=S.mode,t=(m==='afS'?afShipT(h.k):m==='afL'?afLandT(h.k):afStgT(h.k))[0];S.afPend={k:h.k,x:m==='afC'?{stg:t.id}:{u:t.id}};render();});await p.waitForTimeout(300);}
     await press(1);r.push([await p.evaluate(()=>!S.afPend&&S.mode!==null),'按 ○：取消已選的目標（仍在出擊模式）']);
     await press(1);r.push([await p.evaluate(()=>S.mode===null),'再按 ○：取消出擊，離開出擊模式']);}
   r.push(...noErr(p,'手把取消'));await p.close();return r;},true);

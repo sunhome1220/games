@@ -40,7 +40,9 @@
     e.click();window.TSL_RUMBLE&&TSL_RUMBLE('tap');return true;};
   const PRIMARY='#evRoll,#evGo,#itGo,#evOk,#cfY,#modal .mbox button:not(.ghost):not(.opt):not(.mnew)';
   // 按鈕導覽：游標「吸」在某個按鈕上（navEl），像 Tab／方向鍵一樣在選項之間跳；彈窗開著時一律用這個模式，資訊卡則用十字鍵上下進入
-  let navEl=null,navT=0,navN=0,lastBase=null;
+  let navEl=null,navT=0,navN=0,lastBase=null,pendWas=false,pendFree=false,pendPick='';
+  const pendOn=()=>!!(navEl&&navEl.closest&&navEl.closest('#cnPend,#afPend'));
+  function pendMove(d){const pd=navEl.closest('#cnPend,#afPend'),bs=[...pd.querySelectorAll('.cpb button')].filter(e=>shown(e)&&!e.disabled),i=bs.indexOf(navEl);if(bs.length<2)return;toEl(bs[((i<0?0:i)+d+bs.length)%bs.length]);pendPick=/No$/.test(navEl.id)?'No':'Go';window.TSL_RUMBLE&&TSL_RUMBLE('step');}
   const setupOn=()=>typeof S!=='undefined'&&S&&!S.started&&!document.body.classList.contains('playing')&&!!document.querySelector('#wzBody')&&document.querySelector('#wzBody').getClientRects().length>0; // 作戰設定頁（開始鈕在看完每一頁前是停用的，所以看設定內容區）
   const NAVSEL='button:not(.mnew),input,select,summary';
   const homeOn=()=>{const h=document.getElementById('home');return !!h&&!h.hidden;}; // 首頁（選戰役模式或關卡挑戰）開著：導覽只在首頁的卡片與核取方塊之間跳，後面的設定精靈先不動
@@ -146,9 +148,14 @@
     const lx=dz(pad.axes[0]||0),ly=dz(pad.axes[1]||0),vis=document.body.classList.contains('playing')||!!document.querySelector('#modal:not([hidden])')||setupOn();
     // 按鈕導覽模式：彈窗開著（自動吸到目前選項或第一個選項），或已用十字鍵跳到資訊卡的按鈕上
     const modalEl=document.querySelector('#modal:not([hidden])');
-    if(navEl&&(!shown(navEl)||(!!modalEl)!==!!navEl.closest('#modal')||(!modalEl&&!navEl.closest('.ucard,.cpb,#info')&&!setupOn())))navEl=null;
+    if(navEl&&(!shown(navEl)||(!!modalEl)!==!!navEl.closest('#modal')||(!modalEl&&!navEl.closest('.ucard,.cpb,#info,#cnPend,#afPend')&&!setupOn())))navEl=null;
     if(modalEl&&!navEl){const d0=navDefault();if(d0)toEl(d0);}
     const setup=!modalEl&&setupOn();
+    { // 打擊／出擊確認面板出現：游標自動吸到「確認」（不能按就吸「取消」）；左右切換、✕ 按下、○ 取消；搖桿上下推＝放開回到地圖游標，面板收起前不再自動吸回
+      const pd=!modalEl&&!setup?document.querySelector('#cnPend:not([hidden]),#afPend:not([hidden])'):null,pb=pd?[...pd.querySelectorAll('.cpb button')].filter(shown):[];
+      if(!pb.length){pendWas=false;pendFree=false;pendPick='';}
+      else if(!pendFree&&!(navEl&&pb.includes(navEl))&&(!pendWas||navEl===null)){const go=(pendPick&&pb.find(e=>e.id.endsWith(pendPick)&&!e.disabled))||pb.find(e=>/Go$/.test(e.id)&&!e.disabled)||pb.find(e=>/No$/.test(e.id))||pb[0];toEl(go);pendWas=true;}
+    }
     if(setup&&!navEl){const l=navList(),d0=l.find(e=>e.classList.contains('on'))||l[0];if(d0)toEl(d0);} // 作戰設定頁：游標吸在選項上
     { // 剛點選基地（出擊卡）：游標直接跳到卡片的第一個按鈕，搖桿上下選、✕ 按下、左右推回到地圖
       const bs=typeof S!=='undefined'&&S?S.baseSel||null:null;
@@ -156,9 +163,15 @@
     }
     if(navEl){
       const sy=Math.abs(ly)>.5?(ly>0?1:-1):0,sx=Math.abs(lx)>.5?(lx>0?1:-1):0,d=sy||(modalEl||setup?sx:0);
+      if(pendOn()){ // 確認面板：搖桿左右＝在取消／確認間切換，上下＝放開回到地圖游標
+        if(sy){navEl=null;pendFree=true;}
+        else if(sx){const now=Date.now();if(!navT||now-navT>(navN===1?320:170)){navT=now;navN++;pendMove(sx);}}
+        else{navT=0;navN=0;}
+      }else{
       if(d){const now=Date.now();if(!navT||now-navT>(navN===1?320:170)){navT=now;navN++;if(modalEl||setup){const ax=Math.abs(lx)>Math.abs(ly);dirStep(ax?sx:0,ax?0:sy);}else btnStep(d);}}
       else{navT=0;navN=0;}
-      if(!modalEl&&!setup&&sx&&!sy)navEl=null; // 資訊卡：往左右推就離開按鈕，回到地圖游標
+      if(!modalEl&&!setup&&sx&&!sy)navEl=null;}
+ // 資訊卡：往左右推就離開按鈕，回到地圖游標
     }
     if(navEl){const r=navEl.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2;} // 內容捲動時游標跟著按鈕
     const hh=vis&&!navEl?hexAtCursor():null;
@@ -250,7 +263,7 @@
       else clickIf('#ucard:not([hidden]) #ucClose');
     }
     if(press(4)||press(5)){if(homeOn()){}else if(!modal&&setupOn())clickIf(press(5)?'#wzNext':'#wzPrev');else tabStep(press(5)?1:-1);} // L1／R1：側欄分頁；作戰設定頁＝上一頁／下一頁
-    if(press(14)||press(15)){const d=press(15)?1:-1;if(modal||setupOn())dirStep(d,0);else if(TMODES.includes(S&&S.mode)&&typeof targetRings==='function'&&targetRings().length)targetStep(d);else if(S&&S.sel&&alive(S.sel)&&S.sel.side===S.phase&&!S.mode&&humanTurn()&&selStep(d)){}else unitStep(d);} // 十字鍵左右：下一個還沒行動的己方單位；彈窗裡＝切換選項
+    if(press(14)||press(15)){const d=press(15)?1:-1;if(pendOn())pendMove(d);else if(modal||setupOn())dirStep(d,0);else if(TMODES.includes(S&&S.mode)&&typeof targetRings==='function'&&targetRings().length)targetStep(d);else if(S&&S.sel&&alive(S.sel)&&S.sel.side===S.phase&&!S.mode&&humanTurn()&&selStep(d)){}else unitStep(d);} // 十字鍵左右：下一個還沒行動的己方單位；彈窗裡＝切換選項
     if(press(12)||press(13)){const d=press(13)?1:-1;if(modal||setupOn())dirStep(0,d);else btnStep(d);} // 十字鍵上下：游標跳到上／下一個按鈕
     if(press(10))clickIf('#btnFs,#fsExit'); // L3：全螢幕
     if(press(11))clickIf('#btnLoc'); // R3：回到台灣
