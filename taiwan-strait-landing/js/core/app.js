@@ -23,7 +23,7 @@
 $('#verLog').onclick=e=>{e.preventDefault();showChangelog(true);};
 if(wnSeen!==VERSION)setTimeout(()=>showChangelog(false),600);
 const newverBtn=$('#newver');
-function updateLabel(){newverBtn.textContent=S&&S.started&&!S.over?'🔔 有新版本，點此更新（對局將結束）':'🔔 有新版本，點此更新';}
+function updateLabel(){newverBtn.textContent=S&&S.started&&!S.over?'🔔 有新版本，點此更新（推演將中斷）':'🔔 有新版本，點此更新';}
 async function checkUpdate(){
   try{
     const txt=await (await fetch('js/version.js?check='+Date.now(),{cache:'no-store'})).text();
@@ -42,7 +42,7 @@ $('#btnStart').addEventListener('click',()=>{if(!newverBtn.hidden)updateLabel();
 /* ---------- 設定視窗（語言等不常改的選項放這裡，避免作戰設定頁過長） ---------- */
 const LANGOPTS={'zh-TW':['繁體中文','預設語言。'],en:['English','English interface and content.'],ja:['日本語','日本語のインターフェースと内容。'],'zh-CN':['简体中文','简体中文界面与内容。']};
 let SETTINGS_STATN='100';
-function applyPref(id,v){ // 設定視窗改選項：開始前走一般流程；對局中只改該項，不重設指揮權等
+function applyPref(id,v){ // 設定視窗改選項：開始前走一般流程；推演中只改該項，不重設指揮權等
   const el=$('#'+id);if(!el)return;el.value=v;
   if(!S||!S.started){el.dispatchEvent(new Event('change'));return;}
   if(id==='optSpeed'){if(S.sim&&!S.simAuto)S.speed=+v;}
@@ -57,7 +57,7 @@ function renderSettings(host){ // host：首頁的「設定」頁把內容畫在
   const inHome=!!host,box=host||$('#mbox'),cur=window.TSL_LANG||'zh-TW';
   const seg=(attr,ent,on,n)=>'<div class="seg" role="radiogroup" style="--n:'+n+'">'+ent.map(([v,o])=>'<button class="segb'+(v===on?' on':'')+'" role="radio" aria-checked="'+(v===on)+'" '+attr+'="'+v+'"><b>'+o[0]+'</b></button>').join('')+'</div>';
   let h=(inHome?'':'<div class="eyebrow">⚙ 設定</div>')+'<div class="btns" style="margin:4px 0 12px"><button class="ghost" id="stHist">📜 戰績紀錄（'+loadHistory().length+' 場）</button></div><h3>語言 / Language</h3>'+seg('data-lang',Object.entries(LANGOPTS),cur,2)+
-    '<div class="wz-note" style="margin-top:10px">'+LANGOPTS[cur][1]+'</div><div class="wz-note" style="margin-top:8px">切換語言後頁面會重新載入；進行中的對局會結束。</div>';
+    '<div class="wz-note" style="margin-top:10px">'+LANGOPTS[cur][1]+'</div><div class="wz-note" style="margin-top:8px">切換語言後頁面會重新載入；進行中的推演會中斷。</div>';
   PREF_FIELDS.forEach(f=>{const v=$('#'+f.sel).value,ent=Object.entries(f.opts);
     h+='<div class="wz-q" style="margin-top:16px">'+f.q+'</div>'+seg('data-pref="'+f.sel+'" data-v',ent,v,ent.length<=3?ent.length:2)+(f.opts[v]&&f.opts[v][1]?'<div class="wz-note" style="margin-top:8px">'+f.opts[v][1]+'</div>':'');});
   h+='<div class="wz-q" style="margin-top:16px">地圖畫質</div>'+seg('data-qual',[['normal',['一般','立體地形、山峰與建築、海浪。']],['ultra',['極簡（舊裝置）','地形改為平面色塊，不畫立體側面、陰影、山峰、建築與海浪，地圖節點約減少九成；海岸線、河流、地名、棋子、射程圈都保留。裝置卡頓時選這個。']]],ULTRA?'ultra':'normal',2)+'<div class="wz-note" style="margin-top:8px">'+(ULTRA?'極簡：地形改為平面色塊，不畫立體側面、陰影、山峰、建築與海浪。':'一般：立體地形、山峰與建築、海浪。')+'（只記在這台裝置）</div>';
@@ -73,7 +73,7 @@ function renderSettings(host){ // host：首頁的「設定」頁把內容畫在
   box.innerHTML=h;if(!inHome)box.classList.add('hasHome'); // 設定視窗：浮出同位置的首頁圖示（見 home.js 的 homeFabSync）
   box.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{
     const v=b.dataset.lang;if(v===cur)return;
-    if(confirm('Language / 語言 → '+LANGOPTS[v][0]+'\n\n切換後頁面會重新載入（進行中的對局會結束）/ The page reloads and the current game ends.')){if(inHome&&typeof homeSess==='function')homeSess('tsl-home-set','1');window.TSL_SET(v);}
+    if(confirm('Language / 語言 → '+LANGOPTS[v][0]+'\n\n切換後頁面會重新載入（進行中的推演會中斷）/ The page reloads and the current game ends.')){if(inHome&&typeof homeSess==='function')homeSess('tsl-home-set','1');window.TSL_SET(v);}
   });
   saveBind(box,()=>renderSettings(host));
   box.querySelectorAll('[data-pref]').forEach(b=>b.onclick=()=>{applyPref(b.dataset.pref,b.dataset.v);renderSettings(host);});
