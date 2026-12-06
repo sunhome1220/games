@@ -432,12 +432,17 @@ const EVENTS=[
    else {S.cost.civ.TW+=[150,400,800][lv];S.cost.dmg.TW+=[.8,2,4][lv];}
    if(c==='ssm'){ // 先制打擊反艦飛彈：也要先定位。開戰前的定位機率依預警（★公開集結 30%、演習掩護 50%、戰略突襲 70%：預警越少，越多發射車還在平時駐地），誘餌 ×0.75；
     // 每個單位挨 ★1／3／5 個打擊包（依判定結果），定位後每包（4 枚彈道飛彈）命中 87%，命中依毀傷分級影響 1 輛
-    const ss=S.units.filter(u=>u.side==='def'&&u.type==='ssm');const out=[];
+    const ss=S.units.filter(u=>u.side==='def'&&u.type==='ssm'&&alive(u));
     const pl=({open:.3,exercise:.5,surprise:.7}[S.mods.buildup]||.5)*(S.mods.decoy?KLOC.decoy:1),att=[1,3,5][lv],pk={k:'s',n:MSL.srbmPer};
-    for(const u of ss){if(!alive(u))continue;let fd=takeInt(pl*u.veh,'preLocN'),hits=[];const f0=fd;for(let i=0;i<att&&alive(u)&&fd>0;i++){if(hitP(lchKillP(pk),'preKill')){fd--;hits.push(ssmHit(u,'先制打擊'));}}
-      out.push(hname(hexOf(u))+' 反艦飛彈：挨 '+att+' 波、找到 '+f0+' 輛'+(hits.length?'，'+hits.join('；'):'，沒有損失'));}
-    out.push('（開戰前定位機率 '+Math.round(pl*100)+'%，依預警與誘餌；推估）');
-    return ss.length?out:['沒有可打擊的飛彈陣地'];
+    let F=0,D=0,Fi=0,Mo=0;const rows=[];
+    for(const u of ss){let fd=takeInt(pl*u.veh,'preLocN'),hits=[];const f0=fd;for(let i=0;i<att&&alive(u)&&fd>0;i++){if(hitP(lchKillP(pk),'preKill')){fd--;hits.push(ssmHit(u,'先制打擊'));}}
+      const d=hits.filter(x=>/被摧毀/.test(x)).length,fi=hits.filter(x=>/火力受損/.test(x)).length,mo=hits.filter(x=>/機動受損/.test(x)).length;F+=f0;D+=d;Fi+=fi;Mo+=mo;
+      if(d+fi+mo)rows.push(hname(hexOf(u)));}
+    if(!ss.length)return ['沒有可打擊的飛彈陣地'];
+    // 摘要（不逐一列出各陣地的每輛車）：打擊規模與定位、毀傷合計、受創陣地
+    return [ss.length+' 處反艦飛彈陣地，每處遭 '+att+' 波（每波 '+MSL.srbmPer+' 枚）打擊；開戰前定位機率 '+Math.round(pl*100)+'%（依預警與誘餌，推估），共偵獲發射車 '+F+' 輛',
+      D+Fi+Mo?'毀傷合計：摧毀 '+D+' 輛、火力受損 '+Fi+' 輛（'+SSM.fix+' 回合後修復）、機動受損 '+Mo+' 輛（暴露至下一個攻方階段結束）':'未造成發射車損失',
+      ...(rows.length?['受創陣地 '+rows.length+' 處：'+rows.slice(0,6).join('、')+(rows.length>6?' 等':'')]:[])];
    }
    if(c==='x_decap'){const F=["平民傷亡 +50%", "斬首成功：守方機動部隊第 1～3 回合無法調動，社會韌性 −1", "部分成功：守方機動部隊第 1～2 回合無法調動", "斬首失敗：指揮核心未受影響"];m.civMul*=1.5;const o=[F[0]];
       if(lv===2){m.defFreeze[1]=m.defFreeze[2]=m.defFreeze[3]=true;m.c2Strong=true;o.push(F[1]);}
