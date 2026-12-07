@@ -168,6 +168,7 @@ function encircleTurn(side){
 }
 function supplyAttrition(){ // 補給容量不足：島上攻方部隊逐回合損耗；缺糧越久損耗越重，補給長期斷絕就崩潰（即使占領了台北也一樣）
   const sp=supply(),d=sp.used-sp.cap;
+  if(S.mods&&S.mods.noAttr){S.stats.supDef=0;return;} // 假設「灘頭補給不限」
   if(S.turn<3||d<=0){S.stats.supDef=0;return;}
   const sd=S.stats.supDef=(S.stats.supDef||0)+1;
   const us=S.units.filter(u=>u.side==='atk'&&!isShip(u)&&onTW(u)&&u.hp>0);let n=Math.min(us.length,Math.max(1,Math.ceil(d/3))+Math.floor((sd-1)/2)),lost=0;
