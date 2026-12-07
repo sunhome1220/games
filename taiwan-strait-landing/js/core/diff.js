@@ -6,13 +6,13 @@ const DIFF_KEYS=['optEra','optFx','optBuild','optWiLift','optWiShip','optWiWx','
 const DIFF=[
   {n:"守方極易",c:{"optEra": "2032", "optFx": "full", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "0", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "1", "optWiLocal": "0", "optWiAllies": "1"}},
   {n:"守方很易",c:{"optEra": "2029", "optFx": "full", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "0", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
-  {n:"守方偏易",c:{"optEra": "2028", "optFx": "full", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "0", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"守方偏易",c:{"optEra": "2028", "optFx": "full", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "1", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
   {n:"守方略易",c:{"optEra": "2028", "optFx": "none", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "0", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
-  {n:"守方稍易",c:{"optEra": "2028", "optFx": "interest", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "1", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
-  {n:"守方微優",c:{"optEra": "2026", "optFx": "none", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "0", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
-  {n:"接近均勢",c:{"optEra": "2026", "optFx": "none", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "1", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
-  {n:"勢均力敵",c:{"optEra": "2026", "optFx": "none", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "1", "optWiWx": "1", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
-  {n:"攻方好打",c:{"optEra": "2028", "optFx": "interest", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "1", "optWiWx": "1", "optWiSup": "1", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}}
+  {n:"守方稍易",c:{"optEra": "2028", "optFx": "interest", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "1", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"守方微優",c:{"optEra": "2026", "optFx": "none", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "0", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"接近均勢",c:{"optEra": "2026", "optFx": "none", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "1", "optWiWx": "0", "optWiSup": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"勢均力敵",c:{"optEra": "2026", "optFx": "none", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "1", "optWiWx": "0", "optWiSup": "1", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"攻方好打",c:{"optEra": "2026", "optFx": "none", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "1", "optWiWx": "1", "optWiSup": "1", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}}
 ];
 function diffCur(){ // 目前設定剛好符合哪一檔（-1＝自訂）
   const v=k=>{const e=document.getElementById(k);return e?e.value:'';};
@@ -24,7 +24,7 @@ function diffApply(i){
 }
 function diffDesc(d){
   const on=k=>d.c[k]==='1'||d.c[k]===1,w=[];
-  if(on('optWiLift'))w.push('海運運力無限');if(on('optWiShip'))w.push('加速造艦');if(on('optWiWx'))w.push('海象永遠適合登陸');if(on('optWiSup'))w.push('灘頭補給不限');
+  if(on('optWiShip'))w.push('加速造艦');if(on('optWiWx'))w.push('海象永遠適合登陸');if(on('optWiSup'))w.push('灘頭補給不限');
   if(on('optWiDArms'))w.push('守方追加武器');if(on('optWiLocal'))w.push('守方追加潛艦與在地戰力');if(on('optWiAllies'))w.push('美日提前介入');
   const fx={none:'美日不介入',interest:'美日依利益介入',intel:'美日依情報介入',full:'美日完整介入',dice:'美日擲骰介入'}[d.c.optFx]||d.c.optFx;
   const bd={open:'公開集結',exercise:'演習轉進攻',surprise:'突襲'}[d.c.optBuild]||d.c.optBuild;
