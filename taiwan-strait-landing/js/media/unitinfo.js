@@ -150,8 +150,11 @@ let CARDHTML=null;
   map.addEventListener('mouseleave',hide);map.addEventListener('mousedown',hide);map.addEventListener('wheel',hide,{passive:true});
   });
 })();
+// 隱蔽鈕：用文件層委派（窄螢幕時資訊卡會搬到 #ucBody，綁在 #info 上收不到點擊）
+document.addEventListener('click',e=>{
+  if(e.target.closest('#btnHide')){if(S.sel)setHide(S.sel,!S.sel.hid);render();return;}
+});
 $('#info').addEventListener('click',e=>{
-  if(e.target.closest('#btnHide')&&S.sel){setHide(S.sel,!S.sel.hid);render();return;}
   const b=e.target.closest('#btnDetail');if(!b||!CARDHTML)return;
   const t=document.createElement('div');if(b.dataset.id)t.setAttribute('data-id',b.dataset.id);else t.setAttribute('data-far',b.dataset.far);
   const h=CARDHTML(t);if(!h)return;

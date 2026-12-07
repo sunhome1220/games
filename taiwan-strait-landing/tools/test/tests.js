@@ -885,6 +885,19 @@ add('主動隱蔽：守方可隱蔽發射車與防空營，隱蔽中攻方打不
   r.push([!a.inAtk,'攻方階段不能切換隱蔽']);
   r.push([a.off&&a.visible,'展開後恢復可見']);
   r.push(...noErr(p,'主動隱蔽'));await p.close();return r;});
+add('主動隱蔽：按鈕真的會切換（寬螢幕與窄螢幕）','medium',async c=>{const r=[];
+  for(const vw of [1400,800]){
+    const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:31});await L.startGame(p);
+    await p.setViewportSize({width:vw,height:900});
+    await p.evaluate(()=>{S.ctrl.def='human';S.phase='def';S.busy=false;S.sel=samList()[0];render();});
+    await p.waitForTimeout(150);
+    const has=await p.evaluate(()=>!!document.getElementById('btnHide'));
+    if(has)await p.click('#btnHide').catch(()=>{});
+    await p.waitForTimeout(150);
+    const on=await p.evaluate(()=>!!S.sel&&!!S.sel.hid);
+    r.push([has&&on,vw+'px 寬：按「隱蔽」後棋子確實隱蔽']);
+    r.push(...noErr(p,'隱蔽鈕'+vw));await p.close();}
+  return r;});
 add('難易度滑桿：衝突提示（覆蓋前確認、自訂差異、其他頁提示）','medium',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true});let msg='',acc=false;p.on('dialog',d=>{msg=d.message();acc?d.accept():d.dismiss();});
   const pageOf=sel=>p.evaluate(s=>SETUP_PAGES.findIndex(pg=>pg.fields.some(f=>f.sel===s)),sel);
