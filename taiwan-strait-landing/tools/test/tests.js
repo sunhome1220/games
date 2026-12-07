@@ -918,3 +918,8 @@ add('假設「灘頭補給不限」：補給不足時島上部隊不損耗','med
   r.push([a.lost>0,'關閉時：補給不足會損耗島上部隊（損失 '+a.lost+'）']);
   r.push([b.noAttr&&b.lost===0&&b.sd===0&&!b.over,'開啟時：不損耗、缺補給計數歸零、不會因補給崩潰']);
   return r;});
+add('規則頁有登陸戰教學','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true});
+  const a=await p.evaluate(()=>{const d=[...document.querySelectorAll('[data-pane="rules"] details.rg')].find(x=>/登陸戰教學/.test(x.querySelector('summary').textContent));return d?{n:d.querySelectorAll('li').length,txt:d.textContent}:null;});
+  r.push([!!a&&a.n>=8&&/不用手動上船/.test(a.txt)&&/滾裝船/.test(a.txt),'規則頁有「登陸戰教學」（'+(a?a.n:0)+' 條）']);
+  r.push(...noErr(p,'規則頁'));await p.close();return r;});
