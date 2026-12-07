@@ -891,3 +891,18 @@ add('難易度滑桿：衝突提示（覆蓋前確認、自訂差異、其他頁
   acc=true;await p.evaluate(()=>{const rg=document.getElementById('diffRange');rg.value='0';rg.dispatchEvent(new Event('change',{bubbles:true}));});await p.waitForTimeout(100);
   r.push([await p.evaluate(()=>diffCur()===0&&document.getElementById('optEra').value==='2026'),'確認後套用第 1 檔']);
   r.push(...noErr(p,'難易度衝突提示'));await p.close();return r;});
+add('分享戰局連結：編碼、解碼、從連結接手同一局面','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:11});await L.startGame(p);
+  for(let i=0;i<100;i++){const x=await L.modalClick(p);if(x===2&&await p.evaluate(()=>humanTurn()&&document.querySelector('#modal').hidden))break;await p.waitForTimeout(150);}
+  const a=await p.evaluate(async()=>{const code=await shareEncode(),o=await shareDecode(shareLink(code));return {code,len:code.length,ok:o.S&&o.S.turn===S.turn&&o.S.ownN>0,sig:JSON.stringify([S.turn,S.phase,S.units.map(u=>[u.id,u.type,u.hp,u.c,u.r]),Object.entries(S.owner).sort()])};});
+  r.push([a.ok&&a.len<40000,'分享碼可編碼、解碼（長度 '+a.len+' 字元，約 '+Math.round(a.len/1024)+' KB）']);
+  const p2=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true});
+  await p2.goto(c.url+'?debug=1&nojank=1&fast=1&r=2#tsl='+a.code);await p2.waitForSelector('#shMe',{timeout:8000}).catch(()=>{});
+  r.push([await p2.evaluate(()=>!!document.getElementById('shMe')&&/收到分享的戰局/.test(document.getElementById('mbox').textContent)),'開啟分享連結會詢問要操作哪一方']);
+  await p2.click('#shMe');await p2.waitForTimeout(300);
+  const b=await p2.evaluate(()=>({sig:JSON.stringify([S.turn,S.phase,S.units.map(u=>[u.id,u.type,u.hp,u.c,u.r]),Object.entries(S.owner).sort()]),ctrl:S.ctrl,hash:location.hash,hidden:document.querySelector('#modal').hidden}));
+  r.push([b.sig===a.sig,'接手後單位位置、血量、地圖所有權與回合都和分享時相同']);
+  r.push([b.ctrl.atk==='human'&&b.ctrl.def==='ai'&&b.hash===''&&b.hidden,'接手後由你操作現在輪到的一方，網址的分享碼已清掉']);
+  const g=await p2.evaluate(async()=>{try{await shareOpen('#tsl=gXXXX');}catch(e){return 'throw';}await new Promise(r=>setTimeout(r,200));return document.querySelector('#toast')?document.querySelector('#toast').textContent:'';});
+  r.push([g!=='throw','壞掉的分享碼不會當機']);
+  r.push(...noErr(p,'分享戰局'));r.push(...noErr(p2,'接手分享'));await p.close();await p2.close();return r;});
