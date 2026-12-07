@@ -849,3 +849,15 @@ add('設定頁選項文字不超出格子（手機窄螢幕）','medium',async c
     r.push(...noErr(p,'設定頁 '+w));await p.close();}
   return r;});
 module.exports={T};
+add('無人機與無人艇：依年份的數量與機型、蜂群出擊扣庫存','full',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:77});await L.startGame(p);
+  const a=await p.evaluate(()=>{const ys=['2026','2027','2028','2029','2030','2031'].map(y=>UAV_POOL(y));const mono=ys.every((x,i)=>!i||(x.rocUav>=ys[i-1].rocUav&&x.rocUsv>=ys[i-1].rocUsv));
+    const ships=S.units.filter(u=>u.side==='atk'&&alive(u)&&isShip(u)&&!isSubT(u)&&atSea(u)).slice(0,6);
+    const tw=Object.values(TER).filter(h=>h.isl==='TW'&&S.owner[h.k]!=='atk'),sea=Object.values(TER).filter(h=>h.t==='sea'&&!unitsAt(h.k).length&&tw.some(x=>hd(x,h)<=1.5))[0];
+    const seas=Object.values(TER).filter(h=>h.t==='sea'&&tw.some(x=>hd(x,h)<=1.5)).slice(0,8);ships.forEach((u,i)=>{u.c=seas[i].c;u.r=seas[i].r;});S.pools.rocUav=165;S.p0.rocUav=165;S.pools.rocUsv=110;S.p0.rocUsv=110;S.poolMax={};S.airCtl='def';
+    const l0=S.log.length,u0=S.pools.rocUav,s0=S.pools.rocUsv;uavStrike();
+    return {mono,y26:ys[0],y31:ys[5],u0,u1:S.pools.rocUav,s0,s1:S.pools.rocUsv,gj:[2026,2028,2030].map(y=>{S.era=String(y);return uavGj();}),log:S.log.slice(0,4).some(l=>/守方無人系統出擊/.test(l.msg))};});
+  r.push([a.mono&&a.y26.rocUav===20&&a.y31.rocUav===208&&a.y31.rocUsv===132,'各年份無人機與無人艇庫存逐年增加（2026：'+a.y26.rocUav+' 千架；2031：'+a.y31.rocUav+' 千架、'+a.y31.rocUsv*10+' 艘）']);
+  r.push([a.u1<a.u0&&a.s1<a.s0&&a.log,'近岸有共軍艦艇時，蜂群出擊並扣庫存（無人機 '+a.u0+'→'+a.u1+'、無人艇 '+a.s0+'→'+a.s1+'）']);
+  r.push([a.gj.join()==='0,1,2','攻 11 無人僚機的戰力等級依年份提高（2026／2028／2030＝'+a.gj.join('／')+'）']);
+  r.push(...noErr(p,'無人機'));await p.close();return r;});

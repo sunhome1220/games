@@ -117,7 +117,7 @@ function cvIdx(){
 const cvwA=i=>S.cvwA&&S.cvwA.atk&&S.cvwA.atk[i]; // 本回合的任務分配 [制空, 對艦, 對地]；沒有棋子的航艦沒有分配（全部算制空，對地照舊比例）
 function cvAirPts(){if(!S.air)return S.pools.plaCV;let s=0;for(const i of cvIdx()){if(cvOOAi(i))continue;const c=AIR.CV[i],a=cvwA(i);s+=ptsOf(S.air.cvF[i],c.rate,c.q)*(a?a[0]:1);}return s;}
 function cvFighters(){if(!S.air)return 0;let s=0;for(const i of cvIdx())s+=S.air.cvF[i];return s;}
-const plaAirAll=()=>S.pools.plaAir+cvAirPts();
+const plaAirAll=()=>(S.pools.plaAir+cvAirPts())*(1+.04*uavGj()); // 攻 11 無人僚機加成（uav.js）
 function usAirPts(f){const i=csgIdx(f.id),n=(S.air?S.air.usF[i]:AIR.US.f)*(f.hp<=1?0:f.hp)/3*supMult(csgPieceOf(f)),sp=S.cvwA&&S.cvwA.def&&S.cvwA.def[i],a=sp&&csgPieceOf(f)?sp[0]:1;return ptsOf(n,AIR.US.rate,AIR.US.q)*a;} // 只有分配到制空的架次算進空戰
 // 給依賴舊尺度的運輸機空投用：換算成舊版的共軍空軍點數（8 點＝滿編）
 const plaAirOld=()=>S.air?8*S.air.PLA/Math.max(1,S.air.PLA0):S.pools.plaAir;

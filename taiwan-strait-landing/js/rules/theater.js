@@ -33,7 +33,7 @@ const HCD_N=era=>{const y=+era||2026;return y>=2028?3:y>=2027?2:1;};
 // 雄二、雄三庫存（點；每點約 100 枚）：2026 年約 1,000 枚（報導），★雄二 7 點、雄三 3 點（沿用岸置 70／30 的推估）；之後依中科院年產上限每年 +131 枚雄二、+70 枚雄三（2026 年 8 月台北時報報導）外推
 const AS_PTS=era=>{const d=Math.max(0,(+era||2026)-2026);return {rocAS:Math.round((7+1.31*d)*100)/100,rocAS3:Math.round((3+.7*d)*100)/100};};
 const HCD_PTS=era=>{const y=+era||2026;return y>=2028?4:y>=2027?2.5:1;};
-function previewEra(){const e=ERA[S.era]||ERA['2026'],H=HMR_ERA[S.era]||HMR_ERA['2026'];S.p0=Object.assign({},POOL0,e.pools,{rocHCD:HCD_PTS(S.era),plaDrone:PLA_DRONE[S.era]||200,rocAtc:H[2],rocGml:H[3]},AFS_POOL(S.era),AS_PTS(S.era));
+function previewEra(){const e=ERA[S.era]||ERA['2026'],H=HMR_ERA[S.era]||HMR_ERA['2026'];S.p0=Object.assign({},POOL0,e.pools,{rocHCD:HCD_PTS(S.era),plaDrone:PLA_DRONE[S.era]||200,rocAtc:H[2],rocGml:H[3]},AFS_POOL(S.era),AS_PTS(S.era),UAV_POOL(S.era));
   S.p0.rocMsl=Math.round((S.p0.rocMsl-Math.min(H[2],84)/25)*100)/100; // 陸軍戰術飛彈改由 rocAtc 單獨計算：從長程飛彈點數扣掉原本估在裡面的 ATACMS（2026 年 64 枚、之後 84 枚，1 點≈25 枚）
   S.pools=Object.assign({},S.p0);S.dfireMax=e.dfire;}
 const MLRS_SPOTS=['miaoli','changhua','magong','taoyuan']; // 其中 1 組在澎湖（依漢聲電台等報導，澎防部有雷霆2000） // 雷霆2000：公開資料只說陸軍有裝備、沒有確切數量；4 組、彈藥庫存 8 點為遊戲推估（各年代相同）
@@ -135,7 +135,7 @@ const POOLN={rocHf2A:'雄二空射型（經國號；★數量未公開，推估 
     rocRkt:'雷霆2000火箭彈庫存（每發 1 點）',plaLst:'兩棲艦群（運旅、可搶灘；往返制，一旦被擊沉即永久損失）',plaLift:'補給運輸船（商船、滾裝船）：往返運補，被擊沉就永久損失',rocAS:'雄二反艦飛彈（每點約 100 枚）',rocAS3:'雄三反艦飛彈（每點約 100 枚）',plaSub:'潛艦（地圖棋子：1 點＝1 個棋子，約 2～3 艘，含 093 型核潛艦）',rocMine:'布雷（火山布雷車、水雷）',
     plaAir:'陸基空軍（東部戰區）',plaCV:'航艦（含艦載機）',plaCM:'巡弋飛彈（長劍、鷹擊）',plaAD:'防空',plaNavy:'海軍護航艦隊',rf:'短程彈道飛彈與長程火箭',plaLR:'東風-26／21D',plaHS:'東風-17 高超音速',rocAir:'空軍（F-16V 等）',rocNavy:'海軍',
     rocSub:'潛艦（海鯤）',rocAD:'防空（天弓等）',rocMsl:'長程對地飛彈（雄二E 等；1 點≈25 枚）',rocAtc:'陸軍戰術飛彈（ATACMS，海馬士用；每點 1 枚）',rocAAsh:'空射反艦飛彈（AGM-84L 魚叉；每點 1 枚）',rocWC:'萬劍彈（經國號空射對地，射程約 200 km；每點 1 枚）',
-    rocSlam:'SLAM-ER 空射對地飛彈（射程約 270 km；每點 1 枚）',rocGml:'GMLRS 精準火箭彈（海馬士用；每點 1 個莢艙＝6 發）',rocDrone:'無人機與巡飛彈'};
+    rocSlam:'SLAM-ER 空射對地飛彈（射程約 270 km；每點 1 枚）',rocGml:'GMLRS 精準火箭彈（海馬士用；每點 1 個莢艙＝6 發）',rocDrone:'無人機與巡飛彈',rocUav:'濱海攻擊無人機（特別條例；每點 1,000 架，依年度到貨）',rocUsv:'小型自殺無人艇（每點 10 艘）'};
 const CN={US:'美國',JP:'日本'};
 const LV={US:['不介入','情報支援','有限介入','全面參戰'],JP:['中立','後方支援','全面參戰']};
 
@@ -432,6 +432,7 @@ async function navalPhase(){
   if(P.rocNavy>0){antiShip('守方海軍',Math.ceil(Math.max(0,P.rocNavy-ffWsum()-1e-4)/2),4,false,'','roc','cm');} // 艦隊被攻方海空兵力打擊：改由攻方階段的 huntFleets 依定位與齊射模型計算
   // 守方空軍改由各機場出擊（airstrike.js：afStrike／afAuto），彈藥有實際庫存、損失依架次
   if(P.rocDrone>0){antiShip('無人機與巡飛彈',Math.min(P.rocDrone,3),5,false,'','roc','drone');if(hitP(1/3,'navalPhase')){P.rocDrone--;log('無人機群遭干擾與攔截 −1');}}
+  uavStrike();
   jmsSync();const act=S.fx.units.filter(fxActive);S._cvwDone=false;
   if(act.length)toast('美日部隊出擊');
   for(const f of act){
