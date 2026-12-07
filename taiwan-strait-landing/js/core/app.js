@@ -180,6 +180,7 @@ SETUP_PAGES.splice(SETUP_PAGES.findIndex(p=>p.t==='預先布雷位置')+1,0,{t:'
   const pDef2={t:'守方戰前部署',s:'守方',d:'守方戰前決策、防空增購、預先布雷位置與潛艦任務，都在這一頁分組設定（點組名展開）。你不是守方時，電腦會自動決定。',fields:pDef.fields.concat(pAd.fields,pMn.fields,[subD]),
     note:()=>[pAd.note&&pAd.note(),pMn.note&&pMn.note()].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join('<br>')};
   SETUP_PAGES.splice(0,SETUP_PAGES.length,page1,pAtk2,pDef2,pWi,pEnd);}
+SETUP_PAGES.splice(1,0,{t:'難易度',s:'難易度',d:'一條滑桿同時調整年代、美日參戰、集結方式與假設開關，從「守方好打」滑到「攻方好打」。不想用也可以略過，直接在後面的頁面逐項設定。',fields:[],note:diffNote});
 const WZ={i:0,done:SETUP_PAGES.map((_,i)=>i===0),open:{dprep:true}};
 function optLabel(sel,v){for(const f of PREF_FIELDS.concat(...SETUP_PAGES.map(pg=>pg.fields)))if(f.sel===sel)return f.opts[v]?f.opts[v][0]:v;return v;}
 function saveSetup(){if(typeof MISSION!=='undefined'&&MISSION)return; /* 關卡挑戰用的設定不存成玩家的設定 */try{const cfg={};CFG_IDS.forEach(id=>cfg[id]=$('#'+id).value);localStorage.setItem('tsl-setup',JSON.stringify({cfg,done:WZ.done}));}catch(e){}}
