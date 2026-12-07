@@ -12,6 +12,7 @@ const lchKillP=pk=>1-Math.pow(1-(KILL1[pk.k]||.4),kill1N(pk));
 // 偵察是瓶頸：每個單位每個階段只判斷一次「找到幾輛」＝定位機率 × 可見車數（小數累計）；之後的打擊只能打已找到的車，找到的都打中了，再多飛彈也只會打到誘餌
 function lchFound(t,kind){const key=S.turn+S.phase;if(t.locT!==key){t.locT=key;const L=locateP(t,kind);t.locL=L;t.locN=takeInt(L.p*(t.veh==null?lchV0(t):t.veh),'locN:'+t.type);}return t.locN;}
 function locateP(t,kind){
+  if(hidOK(t))return {p:0,txt:'已隱蔽，攻方無從定位'};
   const f=[];let p;
   if(t.mT&&S.turn<t.mT){p=1;f.push('機動受損，無法轉移');}
   else if(t.revealed){p=KLOC.fresh[kind];f.push('已暴露；'+(kind==='bm'?'彈道飛彈數分鐘到達':'巡弋飛彈或戰機要數十分鐘')+'，發射車仍在原地 '+Math.round(p*100)+'%');}
@@ -36,6 +37,7 @@ const isLocG=u=>isGnd(u)||isFixT(u); // 要先定位才打得到（地面旅、�
 function gContact(t){const h=hexOf(t);return [h,...nbrs(h.c,h.r)].some(n=>n&&unitsAt(n.k).some(e=>e.side!==t.side&&alive(e)&&!isShip(e)&&(isLand(n)?!atSea(e):e.side==='atk')));}
 function gKnown(t){const k=K(t.c,t.r);if(t.k0===undefined)t.k0=S.turn<=1&&t.type!=='heli'?k:null;return S.turn<=GLOC.knownT&&t.k0===k;}
 function gLocP(t){
+  if(hidOK(t))return {p:0,txt:'已隱蔽，攻方無從定位'};
   const h=hexOf(t),f=[];let p;
   const kn=gKnown(t); // 先記下開戰時的位置
   if(gContact(t)){p=GLOC.contact;f.push('與敵軍接觸，定位 '+Math.round(p*100)+'%');}
@@ -52,7 +54,11 @@ function gFound(t){const key=S.turn+S.phase;if(t.glT!==key){t.glT=key;const L=gL
 // 共軍指揮與偵察節點（南京指揮中心、福建沿海雷達與電子偵察站）受損：定位台灣目標的機率下降，全毀時 ×0.8（★推估，與守方樂山雷達失效對稱）
 const isrF=()=>.8+.2*cnShare('isr');
 // 可打擊：機動發射車與地面旅都要本階段偵察找到、而且還有沒打過的部分；固定設施、艦艇照舊
-const strikeable=u=>canHitSub(u)&&(!isLch(u)||lchFound(u,'bm')>0)&&(!isLocG(u)||gFound(u)>0); // 攻擊直升機開戰前已疏散，比照隱蔽中的地面部隊定位
+// 主動隱蔽（守方、人類操作）：發射車與防空營可在守方階段選擇隱蔽——攻方本階段打不到、偵察不到；隱蔽中不能開火、不開雷達（防空不接戰、長程火箭的發射量扣掉隱蔽的車）。展開後攻方下一個攻方階段起看得到。
+const hidOK=u=>!!u&&u.side==='def'&&!!u.hid&&alive(u)&&(isLch(u)||u.type==='sam');
+const hidCanToggle=u=>!!u&&u.side==='def'&&alive(u)&&(isLch(u)||u.type==='sam')&&S.started&&!S.over&&!S.sim&&!S.busy&&S.phase==='def'&&S.ctrl.def==='human';
+function setHide(u,on){if(!hidCanToggle(u))return false;u.hid=!!on;if(on)u.revealed=false;log((on?'隱蔽':'展開')+'：'+uname(u));return true;}
+const strikeable=u=>!hidOK(u)&&canHitSub(u)&&(!isLch(u)||lchFound(u,'bm')>0)&&(!isLocG(u)||gFound(u)>0); // 攻擊直升機開戰前已疏散，比照隱蔽中的地面部隊定位
 function ssmHit(t,why){ // 一次精準命中：回傳戰報文字
   const k=takeInt(SSM.K,'ssmG:K')>=1?'K':takeInt(SSM.F/(1-SSM.K),'ssmG:F')>=1?'F':'M';
   if(k==='K'){

@@ -387,6 +387,7 @@ function unitSVG(u,withSmoke){
   {const ar=typeof ammoRows==='function'?ammoRows(u):[],tm=ar.reduce((a,x)=>a+x.m,0),tv=ar.reduce((a,x)=>a+x.v,0);
     if(tm>0&&tv<tm-.01){const r=tv/tm,by=y+13.4; // 彈藥長條：棋子底緣內側
       pips+='<rect class="ub-t" x="'+(x-12)+'" y="'+by+'" width="24" height="2" rx="1"/><rect class="ub-f '+ammoLv(r)+'" x="'+(x-12)+'" y="'+by+'" width="'+(24*r).toFixed(1)+'" height="2" rx="1"/>';}}
+  if(hidOK(u))pips+='<circle class="hidRing" cx="'+x+'" cy="'+y+'" r="'+(US*.8).toFixed(1)+'"/>'; // 隱蔽：虛線圈（只有守方自己看得到）
   const sea=atSea(u);
   const wf=US/(16/26*1.18),wake=sea&&LITE?'<ellipse class="wk still" cx="'+x+'" cy="'+(y+12*wf)+'" rx="'+(14*wf).toFixed(1)+'" ry="'+(4*wf).toFixed(1)+'"/>':sea?'<ellipse class="wk" cx="'+
       x+'" cy="'+(y+12*wf)+'" rx="'+(14*wf).toFixed(1)+'" ry="'+(4*wf).toFixed(1)+'"/><ellipse class="wk w2" cx="'+x+'" cy="'+(y+12*wf)+'" rx="'+(14*wf).toFixed(1)+'" ry="'+(4*wf).toFixed(1)+'"/>':'';

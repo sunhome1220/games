@@ -874,6 +874,17 @@ add('難易度滑桿：套用年代與選項、手動改動後顯示自訂','med
   r.push([b.ok7&&b.cur7===7,'滑到第 8 檔：設定跟著換']);
   r.push([b.custom,'手動改年代後，滑桿顯示「自訂」']);
   r.push(...noErr(p,'難易度'));await p.close();return r;});
+add('主動隱蔽：守方可隱蔽發射車與防空營，隱蔽中攻方打不到、定位不到，只能在守方階段切換','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:31});await L.startGame(p);
+  const a=await p.evaluate(()=>{S.ctrl.def='human';S.phase='def';S.busy=false;const sm=samList()[0];
+    const before=setHide(sm,true),hid=hidOK(sm),str=strikeable(sm),loc=gLocP(sm).p;
+    S.phase='atk';const inAtk=setHide(sm,false);S.phase='def';const off=setHide(sm,false),visible=!hidOK(sm);
+    return {before,hid,str,loc,inAtk,off,visible,sam:!!sm};});
+  r.push([a.sam&&a.before&&a.hid,'守方階段可隱蔽防空營']);
+  r.push([!a.str&&a.loc===0,'隱蔽中攻方打不到、定位機率為 0']);
+  r.push([!a.inAtk,'攻方階段不能切換隱蔽']);
+  r.push([a.off&&a.visible,'展開後恢復可見']);
+  r.push(...noErr(p,'主動隱蔽'));await p.close();return r;});
 add('難易度滑桿：衝突提示（覆蓋前確認、自訂差異、其他頁提示）','medium',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true});let msg='',acc=false;p.on('dialog',d=>{msg=d.message();acc?d.accept():d.dismiss();});
   const pageOf=sel=>p.evaluate(s=>SETUP_PAGES.findIndex(pg=>pg.fields.some(f=>f.sel===s)),sel);

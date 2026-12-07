@@ -12,9 +12,11 @@ let CNSALVO=1,CNPREF='auto',CNCAP=null; // CNCAP：齊射期間凍結的防空�
  // 目前這次齊射的波數與火力偏好（'auto'｜'msl'｜'atc'）；AI 與其他呼叫端維持 1 波、自動
 const cnWith=(nw,pref,f)=>{const a=CNSALVO,b=CNPREF,c=CNCAP;CNCAP=cnAdCap();CNSALVO=nw||1;CNPREF=pref||'auto';try{return f();}finally{CNSALVO=a;CNPREF=b;CNCAP=c;}};
 const mslUsed=()=>S.mslUse&&S.mslUse.k===S.turn+'def'?S.mslUse.n:0; // 本回合守方已發射的雄二E 包數（「反制先制打擊」的反擊在守方階段前發射，佔用同一批發射車）
-const lrPackets=()=>Math.max(0,Math.min(Math.floor((ROCLR.launch[S.dfireMax||2]||24)/ROCLR.pk)-mslUsed(),Math.floor((S.pools.rocMsl||0)*ROCLR.per/ROCLR.pk+1e-9)))
+const lrPacketsAll=()=>Math.max(0,Math.min(Math.floor((ROCLR.launch[S.dfireMax||2]||24)/ROCLR.pk)-mslUsed(),Math.floor((S.pools.rocMsl||0)*ROCLR.per/ROCLR.pk+1e-9)))
   +Math.min(Math.floor((S.pools.rocAtc||0)/ROCLR.pk),S.units.filter(u=>u.side==='def'&&u.type==='hmr'&&alive(u)).reduce((a,u)=>a+Math.min(u.shots||0,Math.floor((ssmReady(u)-(u.lu||0))/ROCLR.pk)),0)); // 加上海馬士現在還能發射的陸軍戰術飛彈包數（要有剩餘射擊次數與 4 輛可射車）
 // 陸軍戰術飛彈也能打 300 km 內的大陸目標：與海馬士共用同一個庫存（rocAtc），要有一組還有 4 輛可射的海馬士，發射佔用它一次齊射並暴露；300 km 內優先用它，省下雄二E 打更遠的目標
+const lrPackets=()=>Math.floor(lrPacketsAll()*(1-hidShare()));
+const hidShare=()=>{const L=S.units.filter(u=>u.side==='def'&&alive(u)&&isLch(u));return L.length?L.filter(hidOK).length/L.length:0;}; // 隱蔽的發射車不能發射：長程火箭發射量依未隱蔽的比例
 const ATC_KM=300;
 const hmrDeep=()=>S.units.find(u=>u.side==='def'&&u.type==='hmr'&&alive(u)&&u.shots>0&&ssmReady(u)-(u.lu||0)>=ROCLR.pk);
 const atcDeepOK=()=>(S.pools.rocAtc||0)>=ROCLR.pk&&!!hmrDeep();

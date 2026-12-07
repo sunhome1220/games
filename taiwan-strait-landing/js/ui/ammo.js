@@ -58,7 +58,8 @@ function renderInfoSide(){
     const T=TYPES[u.type];
     o+='<h2 style="color:var(--'+u.side+')">'+T.n+'</h2>';
     o+='<div class="stats"><div><b>'+effAtk(u)+'</b><span>攻擊</span></div><div><b>'+effDef(u)+'</b><span>防禦</span></div><div><b>'+T.mv+'</b><span>移動</span></div><div><b>'+hpCell(u)[0]+'</b><span>'+hpCell(u)[1]+'</span></div></div>';
-    o+=ammoBarsHTML(u); // 彈藥長條（剩餘／滿載）
+    if(hidCanToggle(u))o+='<div class="cvord"><button class="ghost" id="btnHide">'+(u.hid?'👁 展開（攻方下一個攻方階段起看得到）':'🫥 隱蔽（攻方打不到、也定位不到；本階段不能開火）')+'</button></div>';
+  o+=ammoBarsHTML(u); // 彈藥長條（剩餘／滿載）
     const en=effNote(u);if(en.length)o+='<div class="hint effn">數值修正：'+en.join('、')+'</div>';
     const st=unitStatusList(u,h);
     o+='<div class="hint">'+st.join(' · ')+'</div>';
