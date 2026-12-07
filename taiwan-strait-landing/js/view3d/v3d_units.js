@@ -60,7 +60,7 @@ function v3UOcc(){ // 被地形擋住的棋子不畫、不能點（立牌本來�
 }
 V3U.far=true;V3U.f1={s:1,h:0};
 function v3UVis(g,f){ // 兩層立牌：下層「只留符號」常在，上層「完整（有文字）」依 tf 淡出；被地形擋住就都不畫
-  const d=g.userData,o=!!d.occ,tf=V3U.tf,gh=d.u&&d.u.ghostFleet?.5:1;
+  const d=g.userData,o=!!d.occ,tf=V3U.tf,gh=(d.u&&d.u.ghostFleet?.5:1)*(d.u&&hidOK(d.u)?.45:1); // 隱蔽中淡化
   f=f||V3U.f1;const hz=gh*(1-.6*f.h);
   d.sp.visible=!o&&tf>.01;d.sp.material.opacity=hz*tf;d.sp2.visible=!o&&tf<.99;d.sp2.material.opacity=hz;
   v3UBias(d.sp.material).value=v3UBias(d.sp2.material).value=f.h*2.5;

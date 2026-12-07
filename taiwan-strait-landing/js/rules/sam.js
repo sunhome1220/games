@@ -68,7 +68,7 @@ function samScale(nw,old){
   return true;
 }
 // 涵蓋：kind＝'bm'（彈道飛彈防禦）或 'ac'（對飛機）
-function samCov(h,kind){if(!h)return samList();return samList().filter(u=>{const R=kind==='bm'?samSys(u).bmR:samSys(u).acR;return R>0&&rd(hexOf(u),h)<=kmH(R);});}
+function samCov(h,kind){if(!h)return samList().filter(u=>!hidOK(u));return samList().filter(u=>{if(hidOK(u))return false;const R=kind==='bm'?samSys(u).bmR:samSys(u).acR;return R>0&&rd(hexOf(u),h)<=kmH(R);});}
 const samCovBM=h=>!S.sam||samCov(h,'bm').some(u=>samMag(u)>=2);
 function samReset(){for(const u of samList())u.chU=0;}
 const samChLeft=u=>Math.max(0,u.bat*SAM.ch-(u.chU||0));

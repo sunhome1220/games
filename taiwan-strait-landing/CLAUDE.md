@@ -135,3 +135,4 @@
 - 日文翻譯約 900 條仍回退英文（見 `tools/i18n/ja_todo.txt`）。
 
 - **取消「海運運力無限」**（2026-12-07.09）：`optWiLift` 隱藏保留僅為舊存檔相容（strike.js 視同 `optWiShip`）；加速造艦改為兩棲艦群＋6、滾裝船團＋6（仍有上限）。難易度 9 檔已重排（最右＝2026／不介入／加速造艦＋海象＋灘頭補給不限）。
+- **主動隱蔽**（2026-12-07.10）：守方（人類操作）守方階段可對發射車（ssm/hmr/mlrs）與防空營（sam）按「隱蔽」（ammo.js `btnHide`；unitinfo.js 委派點擊）→ killchain.js `hidOK`/`setHide`：`strikeable` 排除、`locateP`/`gLocP` 回 0、sam.js `samCov` 排除、strike.js `lrPackets` 依隱蔽比例扣減；2D 虛線圈 `.hidRing`（render_outer.js），3D 淡化（v3d_units.js `v3UVis`）。電腦守方不用。

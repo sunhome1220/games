@@ -151,6 +151,7 @@ let CARDHTML=null;
   });
 })();
 $('#info').addEventListener('click',e=>{
+  if(e.target.closest('#btnHide')&&S.sel){setHide(S.sel,!S.sel.hid);render();return;}
   const b=e.target.closest('#btnDetail');if(!b||!CARDHTML)return;
   const t=document.createElement('div');if(b.dataset.id)t.setAttribute('data-id',b.dataset.id);else t.setAttribute('data-far',b.dataset.far);
   const h=CARDHTML(t);if(!h)return;
