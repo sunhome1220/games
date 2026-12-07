@@ -13,7 +13,7 @@ const FEATS=[ // [名稱, 取值函式]；常數欄（資料裡沒變化）擬�
   ['年代（每晚一年）',c=>+c.optEra-2026],['年代²',c=>Math.pow(+c.optEra-2026,2)],
   ['美日完整介入',c=>+(c.optFx==='full')],['美日依利益介入',c=>+(c.optFx==='interest')],['美日依情報介入',c=>+(c.optFx==='intel')],
   ['公開集結',c=>+(c.optBuild==='open')],['戰略突襲',c=>+(c.optBuild==='surprise')],['空前大規模演習',c=>+(c.optExer==='huge'&&c.optBuild==='exercise')],['運力估計＝2',c=>+(c.optLift==='2')],
-  ['假設：運力無限',c=>+(c.optWiLift==='1')],['假設：加速造艦',c=>+(c.optWiShip==='1')],['假設：海象良好',c=>+(c.optWiWx==='1')],['假設：灘頭補給不限',c=>+(c.optWiSup==='1')],
+  ['假設：加速造艦',c=>+(c.optWiShip==='1')],['假設：海象良好',c=>+(c.optWiWx==='1')],['假設：灘頭補給不限',c=>+(c.optWiSup==='1')],
   ['假設：守方追加武器',c=>+(c.optWiDArms==='1')],['假設：守方在地戰力',c=>+(c.optWiLocal==='1')],['假設：美日提前介入',c=>+(c.optWiAllies==='1')]];
 const full=c=>Object.assign({},DEF,c);
 const vec=(c,keep)=>[1].concat(keep.map(i=>FEATS[i][1](full(c))));

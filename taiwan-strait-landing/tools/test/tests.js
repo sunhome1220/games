@@ -882,7 +882,7 @@ add('難易度滑桿：衝突提示（覆蓋前確認、自訂差異、其他頁
   r.push([await p.evaluate(()=>/攻方好打/.test(document.querySelector('#wzBody .wz-note').textContent)),'年代頁提示：目前由難易度第 9 檔「攻方好打」決定']);
   await p.evaluate(()=>{document.getElementById('optEra').value='2031';readSetup();WZ.i=1;renderWizard();});
   const t=await p.evaluate(()=>document.getElementById('diffTxt').textContent);
-  r.push([/差在：年代 2031 年（該檔：2028 年）/.test(t),'自訂時列出差異：'+t.slice(0,80)]);
+  r.push([/差在：年代 2031 年（該檔：2026 年）/.test(t),'自訂時列出差異：'+t.slice(0,80)]);
   await p.evaluate(i=>{WZ.i=i;renderWizard();},ip);
   r.push([await p.evaluate(()=>/已偏離/.test(document.querySelector('#wzBody .wz-note').textContent)),'年代頁提示：已偏離難易度']);
   await p.evaluate(()=>{WZ.i=1;renderWizard();});

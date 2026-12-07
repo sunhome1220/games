@@ -96,7 +96,7 @@ function failGuide(k){ // 攻方失敗時：這局輸在哪裡，以及對應的
   if(fl==null)why.push('整局沒有成功搶灘。');else why.push('第一次成功上岸在第 '+fl+' 回合。');
   if(bad)why.push('有 '+bad+' 個回合海況不利於登陸。');
   if(S.stats.reserves)why.push('守方後備部隊動員了 '+S.stats.reserves+' 次。');
-  if(ships>=4)sug.push(['optWiShip','加速造艦（護航艦隊 +2、航艦 +1、兩棲艦群與滾裝船團各 +2；代價：美日警覺上升）']);
+  if(ships>=4)sug.push(['optWiShip','加速造艦（護航艦隊 +2、航艦 +1、兩棲艦群與滾裝船團各 +6；代價：美日警覺上升）']);
   if(bad>=1)sug.push(['optWiWx','海象永遠適合登陸（純假設）']);
   if((S.stats.attr||0)>=3)sug.push(['optWiSup','灘頭補給不限（純假設：島上部隊不因補給不足而損耗）']);
   const ids=sug.map(x=>x[0]).join(',');
