@@ -20,7 +20,7 @@ add('載入、更新日誌、關卡判定、海上突擊規則','quick',async c=
   await p.evaluate(()=>showChangelog(true));await p.waitForFunction(()=>CHANGELOG_OLD&&document.querySelectorAll('#wn h4').length>CHANGELOG.length,null,{timeout:10000}).catch(()=>{});
   r.push([await p.evaluate(()=>!!CHANGELOG_OLD&&CHANGELOG_OLD.length>0&&document.querySelectorAll('#wn h4').length>CHANGELOG.length),'看全部時才載入舊的更新日誌']);
   r.push([await p.evaluate(()=>document.body.classList.contains('noanim')&&(!document.querySelector('.wv')||getComputedStyle(document.querySelector('.wv')).animationName==='none')),'關閉動畫時，海浪的循環動畫也停掉']);
-  r.push([await p.evaluate(()=>SETUP_PAGES.length===5&&SETUP_PAGES.map(x=>x.s).join()==='方式,攻方,守方,假設,確認'),'設定頁整理成 5 頁：方式／攻方／守方／假設／確認']);
+  r.push([await p.evaluate(()=>SETUP_PAGES.length===6&&SETUP_PAGES.map(x=>x.s).join()==='方式,難易度,攻方,守方,假設,確認'),'設定頁：方式／難易度／攻方／守方／假設／確認']);
   r.push([await p.evaluate(()=>{const f=SETUP_PAGES.flatMap(p=>p.fields);return ['optMode','optEra','optSubCtl','optMonth','optSubMisA','optMN1','optAD1','optSubMisD'].every(id=>f.some(x=>x.sel===id));}),'原本各頁的設定項都還在']);
   r.push([await p.evaluate(()=>{const z=FXOFF&&reduce()&&fxK()<.1;document.querySelector('#wn')&&document.querySelector('#wn').remove();return z;}),'網址 fast=1：關閉動畫（reduce() 為真、動畫時間壓縮）']);
   { // 開戰月份：4×3 月曆格、每格天候三色條；點格子會設定月份，說明文字有完整機率
@@ -861,3 +861,16 @@ add('無人機與無人艇：依年份的數量與機型、蜂群出擊扣庫存
   r.push([a.u1<a.u0&&a.s1<a.s0&&a.log,'近岸有共軍艦艇時，蜂群出擊並扣庫存（無人機 '+a.u0+'→'+a.u1+'、無人艇 '+a.s0+'→'+a.s1+'）']);
   r.push([a.gj.join()==='0,1,2','攻 11 無人僚機的戰力等級依年份提高（2026／2028／2030＝'+a.gj.join('／')+'）']);
   r.push(...noErr(p,'無人機'));await p.close();return r;});
+add('難易度滑桿：套用年代與選項、手動改動後顯示自訂','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true});
+  await p.evaluate(()=>{WZ.i=1;renderWizard();});await p.waitForTimeout(100);
+  const a=await p.evaluate(()=>{const rg=document.getElementById('diffRange');return {has:!!rg,max:rg&&+rg.max,n:DIFF.length,txt:document.getElementById('diffTxt').textContent.slice(0,60)};});
+  r.push([a.has&&a.max===a.n-1&&a.n===9,'第 2 頁有難易度滑桿，共 9 檔（目前文字：'+a.txt+'）']);
+  const b=await p.evaluate(()=>{const rg=document.getElementById('diffRange');rg.value='0';rg.dispatchEvent(new Event('change',{bubbles:true}));const d0=DIFF[0].c,ok0=DIFF_KEYS.every(k=>document.getElementById(k).value===String(d0[k]));const cur0=diffCur();
+    const rg2=document.getElementById('diffRange');rg2.value='7';rg2.dispatchEvent(new Event('change',{bubbles:true}));const d7=DIFF[7].c,ok7=DIFF_KEYS.every(k=>document.getElementById(k).value===String(d7[k]));const cur7=diffCur();
+    document.getElementById('optEra').value=document.getElementById('optEra').value==='2030'?'2031':'2030';readSetup();renderWizard();const custom=diffCur()===-1&&/自訂/.test(document.getElementById('diffTxt').textContent);
+    return {ok0,cur0,ok7,cur7,custom};});
+  r.push([b.ok0&&b.cur0===0,'滑到第 1 檔：年代、參戰、假設開關都套用']);
+  r.push([b.ok7&&b.cur7===7,'滑到第 8 檔：設定跟著換']);
+  r.push([b.custom,'手動改年代後，滑桿顯示「自訂」']);
+  r.push(...noErr(p,'難易度'));await p.close();return r;});
