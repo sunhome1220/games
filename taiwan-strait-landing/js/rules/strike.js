@@ -312,6 +312,7 @@ function applyWhatIf(){
     }}};
   if(v('#optWiShip')){P.plaNavy+=2;P.plaCV=Math.min(4,P.plaCV+1);P.plaLst+=2;P.plaLift+=2;S.p0.plaLst=P.plaLst;S.p0.plaLift=P.plaLift;addDD(2);tag.push('砸鍋賣鐵加速造艦');out.push('護航艦隊 +2、航艦 +1、兩棲艦群 +2、滾裝船團 +2');}
   if(v('#optWiLift')){P.plaLst=99;P.plaLift=99;S.roReserve=0;S.p0.plaLst=99;S.p0.plaLift=99;tag.push('海運運力無限');out.push('登陸艦與運輸船不再限制增援（舊版假設）');}
+  if(v('#optWiSup')){m.noAttr=true;tag.push('灘頭補給不限');out.push('島上部隊不因灘頭補給不足而損耗或崩潰（純假設）');}
   if(v('#optWiWx')){m.wx=[1,0,0];m.wxT1='good';tag.push('海象永遠適合登陸');out.push('天候固定良好');}
   if(v('#optWiDArms')){pAdd('rocAS',3);pAdd('rocAD',1);let hx;
     if(String(S.era)==='2026'){hmrSpread(S.units.filter(u=>u.side==='def'&&u.type==='hmr'&&alive(u)).reduce((a,u)=>a+u.veh0,0)+18);pAdd('rocAtc',20);S.p0.rocAtc+=20;hx='海馬士第二批 18 輛、陸軍戰術飛彈 20 枚提前到貨';} // 2026 年底前預定到貨的第二批

@@ -906,3 +906,15 @@ add('分享戰局連結：編碼、解碼、從連結接手同一局面','medium
   const g=await p2.evaluate(async()=>{try{await shareOpen('#tsl=gXXXX');}catch(e){return 'throw';}await new Promise(r=>setTimeout(r,200));return document.querySelector('#toast')?document.querySelector('#toast').textContent:'';});
   r.push([g!=='throw','壞掉的分享碼不會當機']);
   r.push(...noErr(p,'分享戰局'));r.push(...noErr(p2,'接手分享'));await p.close();await p2.close();return r;});
+add('假設「灘頭補給不限」：補給不足時島上部隊不損耗','medium',async c=>{const r=[];
+  const run=async on=>{const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:5});
+    await p.evaluate(on=>{document.getElementById('optWiSup').value=on?'1':'0';},on);await L.startGame(p);
+    const o=await p.evaluate(()=>{const keep=window.supply;window.supply=()=>({used:60,cap:3});S.turn=6;S.stats.supDef=3;
+      const u=S.units.find(x=>x.side==='atk'&&!isShip(x)&&x.hp>0);const t=TER[Object.keys(TER).find(k=>TER[k].isl==='TW'&&TER[k].t!=='sea'&&TER[k].t!=='air')];u.c=t.c;u.r=t.r;
+      const hp0=S.units.filter(x=>x.side==='atk'&&x.hp>0).reduce((a,x)=>a+x.hp,0);supplyAttrition();const hp1=S.units.filter(x=>x.side==='atk'&&x.hp>0).reduce((a,x)=>a+x.hp,0);window.supply=keep;
+      return {noAttr:!!(S.mods&&S.mods.noAttr),lost:hp0-hp1,sd:S.stats.supDef,over:S.over};});
+    const e=await L.noErr?[]:[];await p.close();return o;};
+  const a=await run(false),b=await run(true);
+  r.push([a.lost>0,'關閉時：補給不足會損耗島上部隊（損失 '+a.lost+'）']);
+  r.push([b.noAttr&&b.lost===0&&b.sd===0&&!b.over,'開啟時：不損耗、缺補給計數歸零、不會因補給崩潰']);
+  return r;});
