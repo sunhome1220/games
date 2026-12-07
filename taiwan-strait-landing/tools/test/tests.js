@@ -889,7 +889,7 @@ add('難易度滑桿：衝突提示（覆蓋前確認、自訂差異、其他頁
   acc=false;msg='';await p.evaluate(()=>{const rg=document.getElementById('diffRange');rg.value='0';rg.dispatchEvent(new Event('change',{bubbles:true}));});await p.waitForTimeout(100);
   r.push([/覆蓋/.test(msg)&&await p.evaluate(()=>document.getElementById('optEra').value==='2031'),'已手動改過時拉滑桿會先確認；取消後設定不變']);
   acc=true;await p.evaluate(()=>{const rg=document.getElementById('diffRange');rg.value='0';rg.dispatchEvent(new Event('change',{bubbles:true}));});await p.waitForTimeout(100);
-  r.push([await p.evaluate(()=>diffCur()===0&&document.getElementById('optEra').value==='2026'),'確認後套用第 1 檔']);
+  r.push([await p.evaluate(()=>diffCur()===0&&document.getElementById('optEra').value===DIFF[0].c.optEra),'確認後套用第 1 檔']);
   r.push(...noErr(p,'難易度衝突提示'));await p.close();return r;});
 add('分享戰局連結：編碼、解碼、從連結接手同一局面','medium',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:11});await L.startGame(p);

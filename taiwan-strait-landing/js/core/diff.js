@@ -1,18 +1,18 @@
 'use strict';
 /* ---------- 攻守難易度滑桿（2026-12-07）----------
    9 檔：左＝守方好打（攻方勝率低）、右＝攻方好打。每一檔對應一組「年代＋美日參戰＋集結方式＋六個假設開關」，
-   由電腦對電腦模擬（每檔多場）排序挑出；wr＝模擬的攻方勝率（AI 對 AI，場數少、有誤差，僅供參考）。 */
+   依 tools/diff_model.js（電腦對電腦模擬資料的迴歸模型）預測的攻方分差由低到高排列，只是相對難度，不標勝率（勝率樣本少、不準）。 */
 const DIFF_KEYS=['optEra','optFx','optBuild','optWiLift','optWiShip','optWiWx','optWiDArms','optWiLocal','optWiAllies'];
 const DIFF=[
-  {n:"守方極易",wr:0,m:-69,c:{"optEra":"2026","optFx":"full","optBuild":"exercise","optWiLift":"0","optWiShip":"0","optWiWx":"0","optWiDArms":"1","optWiLocal":"0","optWiAllies":"0"}},
-  {n:"守方很易",wr:0,m:-60,c:{"optEra":"2027","optFx":"full","optBuild":"exercise","optWiLift":"1","optWiShip":"0","optWiWx":"1","optWiDArms":"0","optWiLocal":"0","optWiAllies":"0"}},
-  {n:"守方偏易",wr:0,m:-46,c:{"optEra":"2028","optFx":"interest","optBuild":"exercise","optWiLift":"1","optWiShip":"0","optWiWx":"0","optWiDArms":"0","optWiLocal":"0","optWiAllies":"0"}},
-  {n:"守方略易",wr:0,m:-32,c:{"optEra":"2026","optFx":"interest","optBuild":"exercise","optWiLift":"1","optWiShip":"1","optWiWx":"1","optWiDArms":"0","optWiLocal":"0","optWiAllies":"0"}},
-  {n:"守方稍易",wr:0,m:-24,c:{"optEra":"2028","optFx":"intel","optBuild":"exercise","optWiLift":"1","optWiShip":"0","optWiWx":"0","optWiDArms":"0","optWiLocal":"0","optWiAllies":"0"}},
-  {n:"守方微優",wr:0,m:-16,c:{"optEra":"2030","optFx":"intel","optBuild":"exercise","optWiLift":"1","optWiShip":"1","optWiWx":"1","optWiDArms":"0","optWiLocal":"0","optWiAllies":"0"}},
-  {n:"接近均勢",wr:33,m:-33,c:{"optEra":"2028","optFx":"none","optBuild":"exercise","optWiLift":"0","optWiShip":"0","optWiWx":"0","optWiDArms":"0","optWiLocal":"0","optWiAllies":"0"}},
-  {n:"勢均力敵",wr:17,m:2,c:{"optEra":"2026","optFx":"intel","optBuild":"exercise","optWiLift":"1","optWiShip":"0","optWiWx":"0","optWiDArms":"0","optWiLocal":"0","optWiAllies":"0"}},
-  {n:"攻方好打",wr:100,m:12,c:{"optEra":"2028","optFx":"interest","optBuild":"exercise","optWiLift":"1","optWiShip":"1","optWiWx":"1","optWiDArms":"0","optWiLocal":"0","optWiAllies":"0"}}
+  {n:"守方極易",c:{"optEra": "2032", "optFx": "full", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "0", "optWiWx": "0", "optWiDArms": "1", "optWiLocal": "0", "optWiAllies": "1"}},
+  {n:"守方很易",c:{"optEra": "2029", "optFx": "full", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "0", "optWiWx": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"守方偏易",c:{"optEra": "2028", "optFx": "full", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "0", "optWiWx": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"守方略易",c:{"optEra": "2028", "optFx": "none", "optBuild": "exercise", "optWiLift": "0", "optWiShip": "0", "optWiWx": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"守方稍易",c:{"optEra": "2028", "optFx": "interest", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "1", "optWiWx": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"守方微優",c:{"optEra": "2026", "optFx": "none", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "0", "optWiWx": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"接近均勢",c:{"optEra": "2026", "optFx": "none", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "1", "optWiWx": "0", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"勢均力敵",c:{"optEra": "2026", "optFx": "none", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "1", "optWiWx": "1", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}},
+  {n:"攻方好打",c:{"optEra": "2028", "optFx": "interest", "optBuild": "exercise", "optWiLift": "1", "optWiShip": "1", "optWiWx": "1", "optWiDArms": "0", "optWiLocal": "0", "optWiAllies": "0"}}
 ];
 function diffCur(){ // 目前設定剛好符合哪一檔（-1＝自訂）
   const v=k=>{const e=document.getElementById(k);return e?e.value:'';};
@@ -53,9 +53,9 @@ function diffNote(){ // 作戰設定頁：滑桿
   return '<div class="diffbox"><div class="wz-q">難易度（攻守）</div><div class="diffends"><span>守方好打</span><span>攻方好打</span></div>'+
     '<input type="range" id="diffRange" min="0" max="'+(DIFF.length-1)+'" step="1" value="'+i+'" aria-label="攻守難易度"'+(cur<0?' class="custom"':'')+'>'+
     '<div class="seg-desc" id="diffTxt">'+diffTxtHTML(i,cur<0)+'</div>'+
-    '<div class="dd">放開滑桿才會套用：會同時設定年代、美日參戰、集結方式與假設開關（可在後面頁面再微調，微調後這裡顯示「自訂」）。數字是電腦對電腦各模擬 6 場的結果（場數少、有誤差；勝負看三項條件，不是看分差），真人玩的結果會不同。最右邊「攻方好打」的勝率是 6 場結果相同、參考即可。</div></div>';
+    '<div class="dd">放開滑桿才會套用：會同時設定年代、美日參戰、集結方式與假設開關（可在後面頁面再微調，微調後這裡顯示「自訂」）。各檔是依電腦對電腦的模擬資料排出來的相對難易，不是勝率保證；實際勝負還看你的打法與運氣。</div></div>';
 }
-function diffTxtHTML(i,custom){const d=DIFF[i];return (custom?'<b>自訂</b>（目前選項不屬於任何一檔'+(WZ.diffLast!=null?'；最近一次選的是「'+DIFF[WZ.diffLast].n+'」':'；拉動滑桿可套用一檔')+'）<br>'+(()=>{const n=diffNearest();return diffTouched()?'最接近第 '+(n.i+1)+' 檔「'+DIFF[n.i].n+'」，差在：'+(n.diff.join('、')||'無')+'。<br>':'';})()+'灰色滑桿位置的那一檔：':'<b>'+d.n+'</b>　')+(custom?d.n+'・':'')+'AI 對 AI 模擬：攻方勝 '+d.wr+'%、平均分差（攻−守）'+(d.m>0?'+':'')+d.m+'<br>'+diffDesc(d);}
+function diffTxtHTML(i,custom){const d=DIFF[i];return (custom?'<b>自訂</b>（目前選項不屬於任何一檔'+(WZ.diffLast!=null?'；最近一次選的是「'+DIFF[WZ.diffLast].n+'」':'；拉動滑桿可套用一檔')+'）<br>'+(()=>{const n=diffNearest();return diffTouched()?'最接近第 '+(n.i+1)+' 檔「'+DIFF[n.i].n+'」，差在：'+(n.diff.join('、')||'無')+'。<br>':'';})()+'灰色滑桿位置的那一檔：':'<b>'+d.n+'</b>　')+(custom?d.n+'・':'')+diffDesc(d);}
 $('#wzBody').addEventListener('input',e=>{if(e.target.id!=='diffRange')return;const t=$('#diffTxt');if(t)t.innerHTML=diffTxtHTML(+e.target.value,false);});
 $('#wzBody').addEventListener('change',e=>{if(e.target.id!=='diffRange')return;const i=+e.target.value;if(diffCur()===-1&&diffTouched()&&!window.confirm('套用「'+DIFF[i].n+'」會覆蓋你已選的年代、美日參戰、集結方式與假設開關（目前和預設不同）。要繼續嗎？')){renderWizard();return;}
   diffApply(i);readSetup();saveSetup();renderWizard();render();});
