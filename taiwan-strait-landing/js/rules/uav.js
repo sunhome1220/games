@@ -14,17 +14,25 @@ function uavTargets(sea){ // 近岸的共軍艦艇與登陸部隊（守方控制
   const tw=Object.values(TER).filter(h=>h.isl==='TW'&&S.owner[h.k]!=='atk');
   return S.units.filter(u=>u.side==='atk'&&alive(u)&&!isSubT(u)&&u.type!=='fob'&&(!sea||atSea(u))&&!u.ghostFleet&&tw.some(h=>hd(hexOf(u),h)<=UAV.R));
 }
+// ★無人系統牽制艦隊防空（2026-12-08）：飛向共軍防空艦涵蓋範圍內的目標時，占用涵蓋艦本階段的接戰量（每批無人機 2、每點無人艇 1）並消耗少量攔截彈（每批無人機 2 枚；多數無人機由近迫砲與電戰處理，無人艇不耗攔截彈）。
+//  蜂群在守方階段一開始出擊，所以同一守方階段之後的飛彈齊射面對的接戰量與攔截彈就變少（salvoCalc 的 chLeft 以「回合＋階段」為單位共用）
+const UAV_AD={ch:2,ad:2,usvCh:1};
+function uavSoak(t,ch,ad,acc){const es=adCover(t).filter(e=>chLeft(e,Math.max(1,chanOf(e)))>0);if(!es.length)return;
+  const e=pickBest(es,x=>chLeft(x,Math.max(1,chanOf(x)))),c=Math.min(ch,chLeft(e,Math.max(1,chanOf(e)))),a=Math.min(ad,Math.max(0,e.mag.ad||0));
+  e.chU+=c;e.mag.ad-=a;const k=e.fl?e.fl.n:uname(e);acc[k]=acc[k]||{c:0,a:0};acc[k].c+=c;acc[k].a+=a;}
 function uavStrike(){ // 守方階段：放出無人機蜂群與無人艇
   const P=S.pools;if(!P||S.over)return;const ctl=({atk:.6,mid:1,def:1.15})[S.airCtl||'mid'];
-  const parts=[];
+  const parts=[],soak={};
   if(P.rocUav>=1){const tg=uavTargets(false);if(tg.length){const nb=Math.min(Math.floor(P.rocUav),Math.max(1,Math.round(poolMax('rocUav')*UAV.quota)));let hits=0;
       const surv=Math.max(.35,1-(P.plaAD||0)*.05); // 共軍防空吸收一部分
-      for(let i=0;i<nb;i++){const t=pickBest(tg.filter(x=>alive(x)),tgtVal);if(!t)break;P.rocUav-=1;const ok=hitP(Math.min(.95,UAV.perBatch*surv*ctl),'uav');
+      for(let i=0;i<nb;i++){const t=pickBest(tg.filter(x=>alive(x)),tgtVal);if(!t)break;P.rocUav-=1;uavSoak(t,UAV_AD.ch,UAV_AD.ad,soak);const ok=hitP(Math.min(.95,UAV.perBatch*surv*ctl),'uav');
         if(i<3)fxq({t:'air',at:[t.c,t.r],hit:ok,tsea:atSea(t),org:orgPick('roc'),k:'drone'});if(ok){hits++;damage(t,1,'無人機蜂群');}}
       S.stats.uav=(S.stats.uav||0)+nb*1000;parts.push('無人機 '+nb*1000+' 架（'+uavModel(S.era)+'）命中 '+hits+' 次');}}
   if(P.rocUsv>=1){const tg=uavTargets(true);if(tg.length){const nu=Math.min(Math.floor(P.rocUsv),Math.max(1,Math.round(poolMax('rocUsv')*UAV.quota*3)));let hits=0;
-      for(let i=0;i<nu;i++){const t=pickBest(tg.filter(x=>alive(x)),tgtVal);if(!t)break;P.rocUsv-=1;const ok=hitP(UAV.usvP*ctl,'usv');
+      for(let i=0;i<nu;i++){const t=pickBest(tg.filter(x=>alive(x)),tgtVal);if(!t)break;P.rocUsv-=1;uavSoak(t,UAV_AD.usvCh,0,soak);const ok=hitP(UAV.usvP*ctl,'usv');
         if(i<2)fxq({t:'air',at:[t.c,t.r],hit:ok,tsea:true,org:orgPick('roc'),k:'drone'});if(ok){hits++;damage(t,1,'無人艇群');}}
       parts.push('自殺無人艇 '+nu*10+' 艘命中 '+hits+' 次');}}
+  const sk=Object.entries(soak).filter(([,v])=>v.c>0||v.a>0);
+  if(sk.length)parts.push('牽制共軍艦隊防空：'+sk.map(([k,v])=>k+' 占用接戰 '+Math.round(v.c)+(v.a?'、攔截彈 '+Math.round(v.a)+' 枚':'')).join('、')+'（本階段之後的飛彈較易突破）');
   if(parts.length)log('守方無人系統出擊：'+parts.join('；')+'（數量與成效為推估；共軍防空與電戰會降低成效）');
 }

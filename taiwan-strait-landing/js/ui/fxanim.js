@@ -145,7 +145,7 @@ function mslFxList(mix,sh){ // 把齊射的彈種組成分到畫面上的 sh 枚
   const out=[];ks.forEach(k=>{for(let j=0;j<c[k];j++)out.push(k);});return out.slice(0,sh);}
 const mslFxPick=mix=>{if(!mix||typeof mix==='string')return mslFxK(mix||'');const e=Object.entries(mix).filter(x=>x[1]>0),t=e.reduce((a,x)=>a+x[1],0);let r=NR()*t;for(const [k,v] of e){r-=v;if(r<=0)return mslFxK(k);}return 'asm';}; // 單發：依占比隨機（動畫亂數，不影響結果）
 const FXV={asm2:300,asm3:680,hs:2500,bm:2000,sam:1500,aam:1300,atc:1000,rkt:900,arty:800,asm:280,bomb:280,plane:250,heli:75,atgm:450,cm:250,drone:60,torp:25},FX_SEC=3;
-function fxDur(k,dPx){const km=dPx/(HPX/KM_HEX);return Math.max(180,Math.min(3500,km*1000/(FXV[k]||300)*FX_SEC));}
+function fxDur(k,dPx){const km=dPx/(HPX/KM_HEX);return Math.max(180,Math.min(k==='cm'?15000:3500,km*1000/(FXV[k]||300)*FX_SEC));} // 巡弋飛彈（雄二E、戰斧、萬劍彈、SLAM-ER）照真實比例、最長 15 秒；魚雷、無人機等慢速武器仍截在 3.5 秒
 // 攻擊直升機：在目標前約 8 km 發射地獄火（射程約 8 km）；距離太近時取一半
 const heliStand=dd=>Math.min(dd*.5,HPX*8/KM_HEX),HELI_HOVER=380;
 // 俯視的直升機：機身、尾桁、尾旋翼，主旋翼兩片槳葉持續旋轉（SMIL，iOS 也支援）
@@ -533,7 +533,7 @@ function fxArrive(o){
 function playFx(list){
   if(!list||!list.length)return;if(typeof jankPing==='function')jankPing();if(reduce()){list.filter(o=>o.t==='toast').forEach(o=>toast(o.s,o.ms));return;}
   const g=document.getElementById('gF'),now=performance.now();
-  if(g.childNodes.length>70){for(const n of [...g.childNodes]){if(!n.__t)n.__t=now;else if(now-n.__t>4000)n.remove();}} // 只清掉超過 4 秒的舊特效，正在播放的不刪
+  if(g.childNodes.length>70){for(const n of [...g.childNodes]){if(!n.__t)n.__t=now;else if(now-n.__t>16000)n.remove();}} // 只清掉超過 16 秒的舊特效（巡弋飛彈最長飛 15 秒），正在播放的不刪
   while(g.childNodes.length>1200)g.removeChild(g.firstChild); // 安全網：避免異常時無限累積
   let t=ANIM.slid?Math.min(1200,(ANIM.slidMs||280)+20):0,last=t,hitAt=t;const k=fxK();ANIM.slid=false; // 單位還在滑到新位置：等它到了再開火
   const nShots=list.filter(x=>x.t==='air'||x.t==='msl').length,stepAir=nShots>=8?45:nShots>=4?85:170,stepMsl=nShots>=8?45:nShots>=4?70:110; // 齊射：發數多時間隔縮短，看起來是一起發射
