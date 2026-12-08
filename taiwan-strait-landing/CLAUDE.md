@@ -138,3 +138,4 @@
 - **主動隱蔽**（2026-12-07.10）：守方（人類操作）守方階段可對發射車（ssm/hmr/mlrs）與防空營（sam）按「隱蔽」（ammo.js `btnHide`；unitinfo.js 委派點擊）→ killchain.js `hidOK`/`setHide`：`strikeable` 排除、`locateP`/`gLocP` 回 0、sam.js `samCov` 排除、strike.js `lrPackets` 依隱蔽比例扣減；2D 虛線圈 `.hidRing`（render_outer.js），3D 淡化（v3d_units.js `v3UVis`）。電腦守方不用。
 - **雄三空射型**（2026-12-08.01）：airstrike.js `AF_HF3A`（pool `rocHf3A`、250 km）；`afAsm` 對經國號有存量時回傳它、否則雄二空射型；`AFS_POOL` 依年代 (年-2026)×20、上限 100（★推估）；超音速由名稱含「雄三」經 `mslProf` 套用。
 - **飛彈外觀依彈種**（2026-12-08.02）：fxanim.js `mslFxK`（名稱含雄三→asm3、雄二→asm2、其餘 asm）、`ASM_ST` 尾跡樣式、`FXV.asm2/asm3` 速度；`salvoHit` 把 `prof` 存進 `r.prof`，`fxSalvo` 帶 `mix`，`mslFxList` 分股（慢的先發射）；單發 `t:'msl'` 帶 `mix:fireMixOf`、`mslFxPick` 用動畫亂數 NR。3D 經 fxShot→v3FxShot 自動套用。
+- **無人系統牽制防空**（2026-12-08.03）：uav.js `uavSoak`／`UAV_AD`（每批無人機占 2 接戰、耗 2 攔截彈；無人艇每點占 1 接戰）在 `uavStrike` 每發呼叫，共用 `chLeft`（回合＋階段）。巡弋飛彈動畫上限：fxanim.js `fxDur` 對 'cm' 最長 15000 ms；`playFx` 舊特效清除門檻 16 秒。
