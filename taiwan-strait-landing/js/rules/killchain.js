@@ -90,13 +90,13 @@ function fireMissile(m,t){
   }
   if(t.type==='ro'||t.type==='cvy'){ // 滾裝船與補給船：商船改裝、體積大、航速慢、沒有自身防空；不在護航艦防空涵蓋內時，飛彈只受尋標命中率限制（同齊射模型的 pSeek）
     const hits=takeInt(SSM_N*seekOf(t),'ssmMerch>'+t.type);t.inc=(t.inc||0)+1;
-    fxq({t:'msl',from:[m.c,m.r],to:[t.c,t.r],hit:hits>0});
+    fxq({t:'msl',from:[m.c,m.r],to:[t.c,t.r],hit:hits>0,mix:fireMixOf});
     log((m.type==='ff'?'守方艦艇':'岸置反艦飛彈')+'以 '+SSM_N+' 枚'+(m.type==='ssm'?ssmWn(m):'雄風')+'飛彈攻擊沒有護航防空的 '+uname(t)+'：命中 '+hits+' 枚（尋標命中率 '+Math.round(seekOf(t)*100)+'%，推估）'+(hits?'，'+tname(t)+' −'+stpU(t,hits):''));
     if(hits)damage(t,hits,(m.type==='ssm'?(ssmHp(m)?'魚叉岸防系統 魚叉':'岸置 雄二／雄三'):'雄風')+'飛彈');
     checkInstant();return;
   }
   const sat=satHit(t),need=(m.type==='ff'?4:S.mods.ssmNeed)+escortMod()-sat,hit=sat>=3||hitP(pNeed(need),'ms:'+m.type+'>'+t.type);
-  fxq({t:'msl',from:[m.c,m.r],to:[t.c,t.r],hit});
+  fxq({t:'msl',from:[m.c,m.r],to:[t.c,t.r],hit,mix:fireMixOf});
   if(hit){log('反艦飛彈命中海上的 '+TYPES[t.type].n+(sat>=2?'（飽和攻擊）':'（'+lastTxt()+'）'));damage(t,sat>=2?2:1,sat>=2?'飽和攻擊':'反艦飛彈');}
   else log('反艦飛彈未命中（'+lastTxt()+'）');
   checkInstant();
