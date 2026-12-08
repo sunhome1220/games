@@ -305,6 +305,17 @@ add('共軍長程火箭陣地（平潭、長樂、石獅）：可被打擊，受
   r.push([o.w0===60&&o.w1===40&&Math.abs(o.share-2/3)<1e-6,'完整時每回合 '+o.w0+' 波；平潭陣地癱瘓後 '+o.w1+' 波（3 處平均分擔 ★）']);
   r.push(...noErr(p,'長程火箭陣地'));await p.close();return r;});
 
+add('中美航艦對決：國軍由電腦、艦載機要下令','medium',async c=>{const r=[];
+  for(const [id,us] of [['cvduel',0],['cvduel_us',1]]){
+    const p=await L.open(c.b,c.url,'?mission='+id,{fast:true,hide:true,seed:7});await p.click('#misGo');await p.waitForFunction(()=>S&&S.started,null,{timeout:60000});
+    let a=null;
+    for(let i=0;i<200&&!a;i++){a=await p.evaluate(()=>{const m=document.querySelector('#modal');if(!m.hidden){const e=m.querySelector('#evGo,#evOk:not([disabled]),#itGo,#evRoll,#nwGo')||m.querySelector('.opt:not(.on)')||m.querySelector('.opt');if(e)e.click();return null;}
+      if(!(humanTurn()&&!S.busy&&S.phase==='def'&&S.twAiNote))return null;const tw=S.units.find(u=>u.side==='def'&&!u.ally&&!isShip(u));
+      return {n:Object.keys(MISSION.D.us||{}).length+uscPieces().length,ai:S.log.some(x=>/國軍由電腦指揮/.test(x.msg)),lock:misTwLock(tw)&&!misTwLock(uscPieces()[0]||{side:'def',ally:'US'}),cvw:MISSION.D.cvwManual,ally:allyHuman()};});
+      if(!a)await p.waitForTimeout(200);}
+    r.push([a&&a.n>=2&&a.ai&&a.lock&&a.cvw&&a.ally,id+'：第 1 回合守方階段兩支美軍航艦在場、國軍已由電腦行動、國軍棋子不能選取、玩家操作盟軍 '+JSON.stringify(a)]);
+    r.push(...noErr(p,id));await p.close();}
+  return r;});
 add('首頁：選戰役模式或任務挑戰','medium',async c=>{const r=[];
   const raw=await c.b.newPage({viewport:{width:1200,height:900}});const errs=[];raw.on('pageerror',e=>errs.push(e.message));
   await raw.goto(c.url,{timeout:60000});await raw.waitForTimeout(900);
@@ -312,7 +323,7 @@ add('首頁：選戰役模式或任務挑戰','medium',async c=>{const r=[];
   r.push([a.show&&a.on&&a.vis==='hidden'&&a.btns==='完整戰局,情境任務,系統設定','開啟（沒有網址參數）：顯示首頁，兩個選項「'+a.btns+'」，後面的遊戲畫面先藏起來']);
   await raw.click('#hmMission');
   const m=await raw.evaluate(()=>[...document.querySelectorAll('#homeIn a.hm-card')].map(a=>a.getAttribute('href')+':'+a.querySelector('b').textContent).join());
-  r.push([m==='?mission=carrier:航艦打擊,?mission=port:72 小時港區奪控,?mission=cut:截斷後續梯隊','任務挑戰：列出所有任務 '+m]);
+  r.push([m==='?mission=carrier:航艦打擊,?mission=port:72 小時港區奪控,?mission=cut:截斷後續梯隊,?mission=cvduel:中美航艦對決,?mission=cvduel_us:中美航艦對決（美軍先制）','任務挑戰：列出所有任務 '+m]);
   await raw.click('#homeFab');await raw.click('#hmCampaign');
   const b=await raw.evaluate(()=>({hid:document.getElementById('home').hidden,on:document.body.classList.contains('onhome'),vis:getComputedStyle(document.querySelector('.app')).visibility,ss:sessionStorage.getItem('tsl-home'),wz:!!document.querySelector('#wzNext')}));
   r.push([b.hid&&!b.on&&b.vis==='visible'&&b.ss==='1'&&b.wz,'選戰役模式：首頁關閉、顯示設定精靈，這個分頁不再顯示首頁']);

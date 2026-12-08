@@ -95,7 +95,7 @@ async function allyEndAuto(){ // 玩家操作盟軍：結束階段時，沒下�
   for(const u of uscPieces())await uscMove(u);
   await jmsMove();await ssnAll();
   escAutoFire('def');nmeFire();mdtFire();
-  if(uscPieces().length)cvwStrike('def');
+  if(uscPieces().length&&!(typeof MISSION!=='undefined'&&MISSION&&MISSION.D.cvwManual))cvwStrike('def'); // 關卡選項 cvwManual：沒派出的艦載機不自動出擊
   await alliedLandStrikes('end');render();
 }
 async function ssnAll(){for(const u of S.units.filter(x=>x.type==='ssn'&&alive(x))){await ssnMove(u);ssnFire(u);}render();}

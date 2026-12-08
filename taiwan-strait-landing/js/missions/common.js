@@ -40,3 +40,12 @@ function missionResult(r,win){
     '<div class="btns" style="margin-top:12px"><button id="misAgain">再挑戰一次</button><button class="ghost" id="misMap">檢視地圖</button></div>');
   $('#misAgain').onclick=missionRetry;$('#misMap').onclick=()=>{$('#modal').hidden=true;};
 }
+// 關卡選項 defAuto：守方階段開始時，台灣國軍先由電腦依規則行動（aiDef 不動美日盟軍棋子），之後玩家只操作盟軍
+async function missionDefAuto(){
+  S.busy=true;S.sel=null;S.mode=null;render();
+  if(!S.twAiNote){S.twAiNote=1;log('台灣國軍由電腦指揮；你操作美日盟軍（航艦、護航艦、潛艦）。');}
+  try{await aiDef();}catch(e){console.error(e);}
+  S.busy=false;render();
+}
+// 關卡選項 defAuto：台灣國軍的棋子只能看，不能選取操作
+const misTwLock=u=>typeof MISSION!=='undefined'&&!!MISSION&&!!MISSION.D.defAuto&&u.side==='def'&&!u.ally;
