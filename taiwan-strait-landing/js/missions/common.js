@@ -20,6 +20,7 @@ function missionStart(id){
     onEnd(early,side,label){missionResult(D.lose?D.lose(early,side,label):{t:'任務失敗',d:early||'時間到，未完成任務目標。'});}};
   Object.entries(D.cfg||{}).forEach(([k,v])=>{const e=$('#'+k);if(e)e.value=v;}); // 用關卡指定的設定開局（不改玩家記錄的設定）
   document.body.classList.add('mission');
+  if(/[?&]go=1/.test(location.search)){try{history.replaceState(null,'',location.pathname+'?mission='+id);}catch(e){}startGame();return;} // 首頁任務詳細頁已看過簡報、按了「開始任務」
   missionBriefing(); // 先看簡報，按「開始任務」才開局（避免簡報背後電腦已經開打）
 }
 function missionBriefing(){
@@ -40,3 +41,12 @@ function missionResult(r,win){
     '<div class="btns" style="margin-top:12px"><button id="misAgain">再挑戰一次</button><button class="ghost" id="misMap">檢視地圖</button></div>');
   $('#misAgain').onclick=missionRetry;$('#misMap').onclick=()=>{$('#modal').hidden=true;};
 }
+// 關卡選項 defAuto：守方階段開始時，台灣國軍先由電腦依規則行動（aiDef 不動美日盟軍棋子），之後玩家只操作盟軍
+async function missionDefAuto(){
+  S.busy=true;S.sel=null;S.mode=null;render();
+  if(!S.twAiNote){S.twAiNote=1;log('台灣國軍由電腦指揮；你操作美日盟軍（航艦、護航艦、潛艦）。');}
+  try{await aiDef();}catch(e){console.error(e);}
+  S.busy=false;render();
+}
+// 關卡選項 defAuto：台灣國軍的棋子只能看，不能選取操作
+const misTwLock=u=>typeof MISSION!=='undefined'&&!!MISSION&&!!MISSION.D.defAuto&&u.side==='def'&&!u.ally;

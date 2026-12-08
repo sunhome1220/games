@@ -28,12 +28,31 @@ function homeMain(){
   $('#hmMission').onclick=homeMissions;$('#hmSettings').onclick=homeSettings;
   $('#hmCampaign').focus();homeFabSync();
 }
+// 任務挑戰：列表只顯示精簡卡片（操作方、標題、一句話、限時）；點了進入詳細頁（簡報、條件、評星、提示），按「開始任務」才開局
+const misSide=D=>D.side||(D.cfg&&D.cfg.optSide==='atk'?'攻方':'守方'),misTag=D=>'<span class="tag '+(D.cfg&&D.cfg.optSide==='atk'?'en':'fr')+'">你操作：'+misSide(D)+'</span>';
+const misTurns=D=>{const m=(D.goal||'').match(/第 (\d+) 回合/);return m?'限時 '+m[1]+' 回合':'';};
+const misLvl=D=>D.lvl?'<span class="hm-lvl'+(D.lvl==='簡易'?' easy':'')+'">'+D.lvl+'</span>':'';
 function homeMissions(){
-  const cards=Object.entries(MISSION_DEFS).map(([id,D])=>'<a class="hm-card" href="?mission='+id+'"><span class="tag '+(D.cfg&&D.cfg.optSide==='atk'?'en':'fr')+'">你操作：'+(D.cfg&&D.cfg.optSide==='atk'?'攻方':'守方')+'</span><b>'+D.title+'</b><small>'+(D.goal||'')+'<br>'+(D.stars||'')+'</small></a>').join('');
-  $('#homeIn').innerHTML='<h1>任務挑戰</h1><p class="hm-sub">選一項任務，先看任務簡報，再按「開始任務」。</p><div class="hm-cards">'+cards+'</div>';
+  const cards=Object.entries(MISSION_DEFS).map(([id,D])=>'<button type="button" class="hm-card hm-mis" data-id="'+id+'">'+misTag(D)+misLvl(D)+'<b>'+D.title+'</b><small>'+(D.sum||'')+'</small>'+
+    (misTurns(D)?'<span class="hm-meta">⏱ '+misTurns(D)+'</span>':'')+'<span class="hm-chev" aria-hidden="true">›</span></button>').join('');
+  $('#homeIn').innerHTML='<h1>任務挑戰</h1><p class="hm-sub">點選任務看簡報與過關條件，確定後再開始。</p><div class="hm-cards hm-list">'+cards+'</div>';
   homeFabSync();
-  document.querySelectorAll('#homeIn a.hm-card').forEach(a=>a.addEventListener('click',()=>homeSess('tsl-home','1')));
-  const f=document.querySelector('#homeIn a.hm-card');if(f)f.focus();
+  document.querySelectorAll('#homeIn .hm-mis').forEach(a=>a.addEventListener('click',()=>homeMission(a.dataset.id)));
+  const f=S._misLast&&document.querySelector('#homeIn .hm-mis[data-id="'+S._misLast+'"]')||document.querySelector('#homeIn .hm-mis');if(f)f.focus();
+}
+function homeMission(id){
+  const D=MISSION_DEFS[id];if(!D)return;S._misLast=id;
+  const st=(D.stars||'').split('；').map((x,i)=>'<li><span class="hm-st">'+'★'.repeat(i+1)+'<i>'+'★'.repeat(2-i)+'</i></span>'+x.replace(/^★+\s*/,'')+'</li>').join('');
+  $('#homeIn').innerHTML='<div class="hm-det"><button type="button" class="hm-back" id="hmBack">‹ 任務列表</button>'+misTag(D)+(misTurns(D)?'<span class="hm-meta">⏱ '+misTurns(D)+'</span>':'')+
+    misLvl(D)+'<h1>'+D.title+'</h1><div class="hm-brief">'+D.brief+'</div>'+
+    '<section><h2>過關條件</h2><div>'+(D.goal||'').split('<br>')[0]+'</div></section><section><h2>評星</h2><ul class="hm-stars">'+st+'</ul></section>'+
+    (D.tips?'<details class="hm-tips"><summary>提示（'+D.tips.length+'）</summary><ul>'+D.tips.map(t=>'<li>'+t+'</li>').join('')+'</ul></details>':'')+
+    (D.note?'<p class="hm-note">'+D.note+'</p>':'')+
+    '<div class="hm-go"><button type="button" class="ghost" id="hmCancel">返回</button><button type="button" id="hmStart">開始任務</button></div></div>';
+  homeFabSync();$('#home').scrollTop=0;
+  $('#hmBack').onclick=homeMissions;$('#hmCancel').onclick=homeMissions;
+  $('#hmStart').onclick=()=>{homeSess('tsl-home','1');location.href=location.pathname+'?mission='+id+'&go=1';};
+  $('#hmStart').focus();
 }
 function homeOpen(){document.body.classList.add('onhome');$('#home').hidden=false;homeMain();$('#modal').hidden=true;}
 $('#btnHome').onclick=()=>{ // 標題列的「回首頁」：還沒開局＝直接顯示首頁（設定精靈的內容保留）；推演中＝確認後重新載入（推演中斷）
