@@ -102,7 +102,7 @@ const OUT=process.env.SHOTS||'/tmp';
         setTimeout(()=>{clearInterval(iv);r({peak,bad,err});},nm==='cm'||nm==='torp'?5200:3800);}),nm);}
     for(const [nm,t] of [['hmr','海馬士火箭彈'],['atc','陸軍戰術飛彈'],['sub','潛射魚叉'],['torp','魚雷'],['cm','巡弋飛彈打大陸基地'],['bm','彈道飛彈打盟國基地']])
       ok(res[nm].peak>0&&res[nm].bad===0&&!res[nm].err,t+'：3D 畫出特效（'+res[nm].peak+' 個物件，座標有效）');
-    await p.waitForTimeout(2500);
+    await p.waitForFunction(()=>V3F.n===0&&(!V3F.grp||V3F.grp.children.length===0),null,{timeout:20000}).catch(()=>{}); // 巡弋飛彈動畫照真實比例（最長 15 秒），等播完再檢查
     const left2=await p.evaluate(()=>({n:V3F.n,grp:V3F.grp?V3F.grp.children.length:-1}));
     ok(left2.n===0&&left2.grp===0,'海馬士、潛艦、基地打擊特效播完全部清掉（剩 '+left2.n+' 個物件、群組 '+left2.grp+'）');
     await p.evaluate(()=>{FXOFF=true;});}

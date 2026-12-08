@@ -125,7 +125,7 @@ function v3FxShot(a,b,o){
       const m=v3FxMisTex(shape,o.color||'#eee',trailCol,Math.floor(NR()*4));if(body.material.map!==m)body.material.map=m;const z=128/2.8*sz*q;body.scale.set(z,z,1);
       const wd=[],cl=[];for(let i=0;i<=SEG;i++){const kk=k-i*.035;at(kk,pts[i]);const f=i/SEG,c=f<.3?tcol:gray;wd.push(wb*(1.15-f*.85));cl.push([c.r,c.g,c.b,kk<-.05?0:.8*(1-f)]);}
       v3FxRibbonSet(rib,pts,wd,cl);}
-    else{const z=sz*2*q;body.scale.set(z,z,1);at(k,pts[1]);at(k-.28,pts[0]);const c=tcol;v3FxRibbonSet(rib,pts,[wb,wb],[[c.r,c.g,c.b,.85],[c.r,c.g,c.b,.85]]);}
+    else{const z=sz*2*q;body.scale.set(z,z,1);at(k,pts[1]);at(k-(o.tl||.28),pts[0]);const c=tcol;v3FxRibbonSet(rib,pts,[wb,wb],[[c.r,c.g,c.b,.85],[c.r,c.g,c.b,.85]]);}
     const now=performance.now();
     if(sh&&sh.puff&&!reduce()&&now-last>gap&&k>.03&&k<.97){last=now;at(k-.025,v);const pp=[v.x/V3K,v.z/V3K],alt=v.y-v3Height(v.x,v.z)-.4;v3FxPuff(pp,1.6,big?7:4.6,'#f0f0f0',big?.8:.65,big?1200:820,alt);}
   },()=>{v3FxKill(body);v3FxKill(rib);if(o.end)o.end();});
