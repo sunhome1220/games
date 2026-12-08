@@ -909,6 +909,20 @@ add('雄三空射型：經國號依年份配發、優先使用、用完改雄二
   r.push([a.a2==='雄二空射型','用完改用雄二空射型']);
   r.push([a.ss,'超音速：比雄二更難攔截']);
   r.push(...noErr(p,'雄三空射型'));await p.close();return r;});
+add('飛彈外觀與速度依彈種：雄三較快、混合齊射分股、慢的先發射','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:43});await L.startGame(p);
+  const a=await p.evaluate(()=>{const m=mslFxList({'雄二':1,'雄三':1},6),h=mslFxList('魚叉',4),k3=mslFxK('雄三空射型'),k2=mslFxK('雄二空射型'),
+    fast=fxDur('asm3',300)<fxDur('asm',300)/2,diff=ASM_ST.asm3.trail!==ASM_ST.asm2.trail&&ASM_ST.asm2.trail!==ASM_ST.asm.trail;
+    const t=S.units.find(u=>u.side==='atk'&&atSea(u)&&isShip(u)),m0=S.units.find(u=>u.side==='def'&&alive(u));let ok=true;
+    try{runFx({t:'salvo',mix:{'雄二':2,'雄三':2},from:[m0.c,m0.r],to:[t.c,t.r],n:4,I:4,surv:2,hits:1,side:'atk'});runFx({t:'msl',mix:{'雄二':1,'雄三':1},from:[m0.c,m0.r],to:[t.c,t.r],hit:true});}catch(e){ok=String(e);}
+    return {m:m.join(),h:h.join(),k3,k2,fast,diff,ok};});
+  r.push([a.m==='asm2,asm2,asm2,asm3,asm3,asm3','雄二、雄三各半：分兩股，慢的（雄二）先發射：'+a.m]);
+  r.push([a.h==='asm,asm,asm,asm'&&a.k3==='asm3'&&a.k2==='asm2','魚叉、雄二空射型、雄三空射型對應正確']);
+  r.push([a.fast,'雄三動畫飛行時間不到亞音速的一半']);
+  r.push([a.diff,'三種尾跡顏色不同']);
+  r.push([a.ok===true,'混合齊射動畫不出錯：'+a.ok]);
+  await p.waitForTimeout(800);
+  r.push(...noErr(p,'飛彈外觀'));await p.close();return r;});
 add('難易度滑桿：衝突提示（覆蓋前確認、自訂差異、其他頁提示）','medium',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true});let msg='',acc=false;p.on('dialog',d=>{msg=d.message();acc?d.accept():d.dismiss();});
   const pageOf=sel=>p.evaluate(s=>SETUP_PAGES.findIndex(pg=>pg.fields.some(f=>f.sel===s)),sel);

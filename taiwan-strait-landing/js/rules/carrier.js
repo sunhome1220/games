@@ -228,7 +228,8 @@ const isBigShip=t=>t.type==='cv'||t.type==='csg';
 // ★航艦：每 2 枚命中扣 1 步，打到剩最後 1 步就失去戰力（無法起降、撤離）；最後 1 步（沉沒）要再多 ★6 枚命中——一般評估擊沉大型航艦需要的命中數遠多於讓它失能
 const SINK_HITS=6;
 function bigSteps(t,hits,key){let s=0,rem=hits;while(t.hp-s>1&&rem>=2){s++;rem-=2;}if(t.hp-s>1)return s+takeInt(rem/2,key);return s+Math.min(t.hp-s,takeInt(rem/SINK_HITS,key+':sink'));}
-function salvoHit(t,n,key,bigKey,prof){const r=salvoCalc(t,n,false,key,prof);r.steps=isBigShip(t)?bigSteps(t,r.hits,bigKey||'salvoBig'):r.hits;return r;}
+function salvoHit(t,n,key,bigKey,prof){const r=salvoCalc(t,n,false,key,prof);r.prof=prof; // 彈種組成也交給動畫（外觀與速度依彈種）
+  r.steps=isBigShip(t)?bigSteps(t,r.hits,bigKey||'salvoBig'):r.hits;return r;}
 const salvoStepTxt=(t,steps,none)=>steps?'，'+tname(t)+' −'+(t.fl?steps+' 艘':stpU(t,steps)):(none||''); // 戰報：扣了幾步（艦隊寫艘數）
 function salvoCalc(t,n,bm,key,prof){
   const MP=mslProf(prof),cu=1/MP.ch,pk=1-Math.pow(1-(bm?SALVO.pIntBM:SALVO.pInt)*MP.pk,SALVO.perMsl),cov=adCover(t).length>0||S.units.some(e=>e!==t&&e.side===t.side&&alive(e)&&(isEsc(e)||e.type==='dd')&&rd(hexOf(e),hexOf(t))<=kmH(30));let left=n,I=0,kill=0;

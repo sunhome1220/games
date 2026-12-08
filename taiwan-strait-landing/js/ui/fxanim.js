@@ -7,7 +7,7 @@ const SVGNS='http://www.w3.org/2000/svg';
 let PREVIEW=false;
 const fxq=o=>{if(!PREVIEW)FXQ.push(o);};
 // 齊射動畫：n 枚反艦飛彈飛向船艦；目標或護航艦有防空時，畫出攔截彈升空：攔下的空中爆炸、突破的命中或落海，最後顯示「攔截 X／命中 Y」
-const fxSalvo=(from,t,r,air)=>{if(!PREVIEW)FXQ.push({t:'salvo',from,to:[t.c,t.r],n:r.n,I:r.I,surv:r.surv,hits:r.hits,side:t.side,air:air||null});}; // air＝{km:飛彈射程, lost:被防空擊落架數}：戰機先飛到發射點再放飛彈
+const fxSalvo=(from,t,r,air)=>{if(!PREVIEW)FXQ.push({t:'salvo',mix:r.prof||null,from,to:[t.c,t.r],n:r.n,I:r.I,surv:r.surv,hits:r.hits,side:t.side,air:air||null});}; // air＝{km:飛彈射程, lost:被防空擊落架數}：戰機先飛到發射點再放飛彈
 const fxCapX=(from,t)=>{if(!PREVIEW)FXQ.push({t:'capx',from,to:[t.c,t.r]});}; // 打擊機群半途遭艦載機攔截
 const fxToast=(s,ms)=>{if(PREVIEW)return;FXQ.push({t:'toast',s,ms});}; // 打擊結果的訊息：等飛彈或戰機飛到、爆炸後才跳出
 // 「關閉動畫」：設定選「關閉」、網址加 ?fast=1（測試用）、或系統設了「減少動態效果」時，火力動畫不播放（打擊結果的訊息仍立刻顯示）、單位移動瞬間完成、電腦推演的動作之間不停頓
@@ -132,7 +132,19 @@ function fxShot(a,b,o){if(FX3())return v3FxShot(a,b,o);
 // 平均速度（m/s，概略）：東風-17 滑翔體 ~2500（約 7 馬赫）、短程彈道飛彈 ~2000（約 6 馬赫）、防空飛彈 ~1500、空對空飛彈 ~1300、陸軍戰術飛彈 ~1000、
 // 火箭 ~900、砲彈 ~800、次音速反艦飛彈 ~280、導引炸彈 ~280、戰機 ~250、巡弋飛彈 ~250、無人機與巡飛彈 ~60、重型魚雷 ~25（約 50 節）
 // heli：攻擊直升機巡航約 260～290 km/h（AH-64E 約 280、AH-1W 約 280），約戰機（約 900 km/h，plane:250）的 0.3 倍；atgm：地獄火約 1.3 馬赫
-const FXV={hs:2500,bm:2000,sam:1500,aam:1300,atc:1000,rkt:900,arty:800,asm:280,bomb:280,plane:250,heli:75,atgm:450,cm:250,drone:60,torp:25},FX_SEC=3;
+// 反艦飛彈依彈種的外觀與速度：asm＝魚叉等亞音速（藍灰細尾跡，約 0.85 馬赫）、asm2＝雄二（金黃細尾跡，約 0.9 馬赫）、asm3＝雄三（橘紅粗亮尾焰，約 2 馬赫，比亞音速快約 2.4 倍）
+const mslFxK=n=>/雄三/.test(n)?'asm3':/雄二/.test(n)?'asm2':'asm';
+const ASM_ST={asm:{color:'#dbe6ef',trail:'#8fbfe0',w:1.6,r:2.8},asm2:{color:'#f3ead0',trail:'#e0b44a',w:1.6,r:2.8},asm3:{color:'#fff6e8',trail:'#ff4d1a',w:3,r:3.4}};
+function mslFxList(mix,sh){ // 把齊射的彈種組成分到畫面上的 sh 枚；慢的排前面（先發射），每種至少 1 枚
+  if(!mix)return Array(sh).fill('asm');if(typeof mix==='string')return Array(sh).fill(mslFxK(mix));
+  const by={};for(const [k,v] of Object.entries(mix))if(v>0){const f=mslFxK(k);by[f]=(by[f]||0)+v;}
+  const ks=Object.keys(by).sort((a,b)=>FXV[a]-FXV[b]),tot=ks.reduce((a,k)=>a+by[k],0)||1;if(!ks.length)return Array(sh).fill('asm');
+  const c={};ks.forEach(k=>c[k]=Math.max(1,Math.round(sh*by[k]/tot)));
+  let n=ks.reduce((a,k)=>a+c[k],0);while(n>sh){const k=ks.filter(k=>c[k]>1).sort((a,b)=>c[b]-c[a])[0];if(!k)break;c[k]--;n--;}
+  while(n<sh){const k=ks.slice().sort((a,b)=>by[b]-by[a])[0];c[k]++;n++;}
+  const out=[];ks.forEach(k=>{for(let j=0;j<c[k];j++)out.push(k);});return out.slice(0,sh);}
+const mslFxPick=mix=>{if(!mix||typeof mix==='string')return mslFxK(mix||'');const e=Object.entries(mix).filter(x=>x[1]>0),t=e.reduce((a,x)=>a+x[1],0);let r=NR()*t;for(const [k,v] of e){r-=v;if(r<=0)return mslFxK(k);}return 'asm';}; // 單發：依占比隨機（動畫亂數，不影響結果）
+const FXV={asm2:300,asm3:680,hs:2500,bm:2000,sam:1500,aam:1300,atc:1000,rkt:900,arty:800,asm:280,bomb:280,plane:250,heli:75,atgm:450,cm:250,drone:60,torp:25},FX_SEC=3;
 function fxDur(k,dPx){const km=dPx/(HPX/KM_HEX);return Math.max(180,Math.min(3500,km*1000/(FXV[k]||300)*FX_SEC));}
 // 攻擊直升機：在目標前約 8 km 發射地獄火（射程約 8 km）；距離太近時取一半
 const heliStand=dd=>Math.min(dd*.5,HPX*8/KM_HEX),HELI_HOVER=380;
@@ -173,9 +185,10 @@ function fxFlight(a,b,k,end,opt){
   }else if(k==='bm'){
     fxFlash(a,3,14,'#fff',260);fxSmoke(a,b,Math.min(200,dd*.5+60),5,fxDur('bm',dd));
     fxShot(a,b,{arc:Math.min(200,dd*.5+60),dur:fxDur('bm',dd),color:'#f2f2f2',trail:'#ff9a3c',w:3.2,r:3.6,style:'mis',shape:'bm',end});
-  }else if(k==='cm'||k==='asm'){ // 巡弋飛彈（有翼、對地）／反艦飛彈（短翼、掠海、藍灰尾跡）
-    fxFlash(a,2,8,'#fff',200);
-    fxShot(a,b,{arc:k==='asm'?3:8,dur:fxDur(k,dd),color:k==='asm'?'#dbe6ef':'#e8f4ff',trail:k==='asm'?'#8fbfe0':'#ffb45a',w:1.6,r:2.8,style:'mis',shape:k,low:k,end}); // 巡弋飛彈貼海面直飛（3D：貼地形低飛、末端俯衝，見 v3FxCruise），不再蛇行（蛇行會讓彈體與尾跡看起來一直抖動）
+  }else if(k==='cm'||k==='asm'||k==='asm2'||k==='asm3'){ // 巡弋飛彈（有翼、對地）／反艦飛彈（短翼、掠海；尾跡與速度依彈種，見 ASM_ST）
+    const am=k!=='cm',st=ASM_ST[k]||{color:'#e8f4ff',trail:'#ffb45a',w:1.6,r:2.8};
+    fxFlash(a,2,k==='asm3'?13:8,k==='asm3'?'#ffd9b0':'#fff',200);
+    fxShot(a,b,{arc:am?3:8,dur:fxDur(k,dd),color:st.color,trail:st.trail,w:st.w,r:st.r,style:'mis',shape:am?'asm':'cm',low:am?'asm':'cm',end}); // 巡弋飛彈貼海面直飛（3D：貼地形低飛、末端俯衝，見 v3FxCruise），不再蛇行（蛇行會讓彈體與尾跡看起來一直抖動）
   }else if(k==='torp'){
     fxRing(a,2,10,'#cfeaf5',420,1.5);
     const n=Math.max(4,Math.round(dd/22)),du=fxDur('torp',dd);
@@ -447,8 +460,9 @@ function runFx(o){
     setTimeout(()=>runFx(Object.assign({},o,{air:null,fromPx:lp})),T*fxK());return;}
   if(o.t==='salvo'){const PP=fxPos,a=o.fromPx||PP(o.from),b=PP(o.to),sh=Math.max(1,Math.min(6,o.n)),f=sh/o.n;
     const ni=o.I>0?Math.min(sh,Math.round((o.n-o.surv)*f)):0,nh=o.hits>0?Math.max(1,Math.min(sh-ni,Math.round(o.hits*f))):0,cls=o.side==='def'?'def':'atk';
-    for(let i=0;i<sh;i++){const a2=[a[0]+(NR()-.5)*10,a[1]+(NR()-.5)*10],md=i<ni?'int':'pass',hit=i>=ni&&i<ni+nh;
-      setTimeout(()=>{if(o.I>0)fxIntercept(a2,b,'asm',md,hit,true,cls);else fxFlight(a2,b,'asm',()=>fxImpact(b,hit,true,true));},i*110*fxK());}
+    const KS=mslFxList(o.mix,sh),G=[...new Set(KS)],dx=b[0]-a[0],dy=b[1]-a[1],dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl; // 混合齊射：不同彈種分成並排的幾股，慢的先發射
+    for(let i=0;i<sh;i++){const g=G.indexOf(KS[i]),off=(g-(G.length-1)/2)*14,a2=[a[0]+nx*off+(NR()-.5)*8,a[1]+ny*off+(NR()-.5)*8],md=i<ni?'int':'pass',hit=i>=ni&&i<ni+nh,k=KS[i];
+      setTimeout(()=>{if(o.I>0)fxIntercept(a2,b,k,md,hit,true,cls);else fxFlight(a2,b,k,()=>fxImpact(b,hit,true,true));},i*110*fxK());}
     setTimeout(()=>fxText(b,(o.I>0?'攔截 '+Math.round(o.n-o.surv)+'／':'')+'命中 '+o.hits,o.hits?'dead':cls,1400),(fxDur('asm',Math.hypot(b[0]-a[0],b[1]-a[1]))+sh*110+300)*fxK());
     return;}
   const PO=h=>{const q=oCenter(h[0],h[1]);return [q[0]*KS,q[1]*KS];}; // 外圍／港口出發點（舊座標）
@@ -460,7 +474,7 @@ function runFx(o){
     else for(let i=0;i<n;i++)setTimeout(()=>{if(o.sea){fxFlash(a,2,9,'#ffe08a',150);fxShot(a,b,{arc:42,dur:340,end:()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false)});}else fxFlight(a,b,'arty',()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false));},i*95*fxK());
   }else if(o.t==='sub'){fxSub(o);
   }else if(o.t==='msl'){
-    const a=P(o.from),b=P(o.to);fxFlight(a,b,'asm',()=>fxImpact(b,o.hit,true,true)); // 反艦飛彈
+    const a=P(o.from),b=P(o.to);fxFlight(a,b,mslFxPick(o.mix),()=>fxImpact(b,o.hit,true,true)); // 反艦飛彈（外觀與速度依彈種）
   }else if(o.t==='air'){
     const b=P(o.at),src=o.src||'w',org=o.org||o.from,s=o.from?P(o.from):o.org?PO(o.org):src==='w'?[b[0]-200,b[1]-150]:src==='e'?[b[0]+200,b[1]-165]:[b[0],b[1]-230];
     const dd=Math.hypot(s[0]-b[0],s[1]-b[1]);if(org)fxFlash(s,3,14,'#fff',260);
