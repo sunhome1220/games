@@ -140,3 +140,4 @@
 - **飛彈外觀依彈種**（2026-12-08.02）：fxanim.js `mslFxK`（名稱含雄三→asm3、雄二→asm2、其餘 asm）、`ASM_ST` 尾跡樣式、`FXV.asm2/asm3` 速度；`salvoHit` 把 `prof` 存進 `r.prof`，`fxSalvo` 帶 `mix`，`mslFxList` 分股（慢的先發射）；單發 `t:'msl'` 帶 `mix:fireMixOf`、`mslFxPick` 用動畫亂數 NR。3D 經 fxShot→v3FxShot 自動套用。
 - **無人系統牽制防空**（2026-12-08.03）：uav.js `uavSoak`／`UAV_AD`（每批無人機占 2 接戰、耗 2 攔截彈；無人艇每點占 1 接戰）在 `uavStrike` 每發呼叫，共用 `chLeft`（回合＋階段）。巡弋飛彈動畫上限：fxanim.js `fxDur` 對 'cm' 最長 15000 ms；`playFx` 舊特效清除門檻 16 秒。
 - **蜂群與無人艇動畫**（2026-12-08.04）：uav.js 先記結果（`out`，`pend` 避免對已注定沉的目標重複出擊）→ `uavFx(type,list)` 每目標一則 `fxq({t:'swarm'|'usv',from:uavFrom(t,sea),to,n,hits,tsea})` → 再 `damage`；fxanim.js `fxSwarm`／`fxUsv`（共用 fxShot，3D 自動套用；`FXSHAPE.usv`、`FXV.usv`、fxShot 新參數 `tl`＝尾跡長度比例）。
+- **快訊格式**（2026-12-08.05）：state.js `toastFmt(msg)` 把純文字轉成 `.tH`（括號外第一個「：」前）／`.tP`（句中括號）／`.tK.hit|nil`（命中等＋數字、−N 艘／步）／`.tD`（數字）／`.tN`（句尾括號備註）；HTML 會跳脫。只在 `TSL_LANG` 為中文時套用（英日翻譯以整段比對，切段會翻不到）。`#toast` 最多 3 行。新快訊照舊傳純文字即可。

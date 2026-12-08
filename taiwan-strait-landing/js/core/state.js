@@ -65,7 +65,23 @@ const alive=u=>S.units.includes(u);
 
 let LOGN=0;
 function log(msg){S.log.unshift({t:S.turn,p:S.phase,msg,n:++LOGN});if(S.log.length>300)S.log.pop();}
-function toast(msg,ms){if(S&&S.rec)return;const t=$('#toast');t.textContent=msg;t.classList.remove('open','cut');t.classList.add('show');
+// 快訊格式（2026-12-08）：標題＝第一個不在括號內的「：」之前（金黃粗體、自成一行）；句中括號小一號灰色；句尾括號備註更小、換到最下面一行；
+//  命中／擊沉／擊落／摧毀／突破＋數字、扣步（−N 艘／步）用色塊（>0 橘紅、0 灰）；枚、艘、架、批、次、輛、km、% 前的數字白色粗體。
+//  英文、日文由翻譯字典逐段比對，切成多段會翻不到，所以只在中文介面套用格式
+function toastFmt(msg){
+  const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let s=String(msg),note='';
+  const m=s.match(/（[^（）]*(?:（[^（）]*）[^（）]*)*）\s*$/);if(m&&m.index>0){note=m[0];s=s.slice(0,m.index);}
+  let d=0,cut=-1;for(let i=0;i<s.length;i++){const c=s[i];if(c==='（')d++;else if(c==='）')d--;else if(c==='：'&&d===0){cut=i;break;}}
+  const head=cut>0&&cut<s.length-1?s.slice(0,cut):'',body=head?s.slice(cut+1):s;
+  const kc=n=>'tK'+(+n>0?' hit':' nil');
+  const deco=t=>esc(t).replace(/（[^（）]*）/g,x=>'<span class="tP">'+x+'</span>')
+    .replace(/(命中|擊沉|擊落|摧毀|突破)\s*(約\s*)?([\d.]+)\s*(枚|艘|架|次|步|輛)?/g,(x,a,b,n,u)=>'<b class="'+kc(n)+'">'+a+' '+(b||'')+n+(u?' '+u:'')+'</b>')
+    .replace(/([−-])\s*(\d+)\s*(艘|步|架|輛)/g,(x,sg,n,u)=>'<b class="'+kc(n)+'">−'+n+' '+u+'</b>')
+    .replace(/(^|[^\w.>−-])(\d+(?:\.\d+)?)(?=\s*(枚|艘|架|批|次|輛|km|%))/g,'$1<span class="tD">$2</span>');
+  return (head?'<span class="tH">'+deco(head)+'</span>':'')+'<span class="tB">'+deco(body)+'</span>'+(note?'<span class="tN">'+esc(note)+'</span>':'');
+}
+function toast(msg,ms){if(S&&S.rec)return;const t=$('#toast');if(/^zh/.test(window.TSL_LANG||'zh-TW'))t.innerHTML=toastFmt(msg);else t.textContent=msg;t.classList.remove('open','cut');t.classList.add('show');
   t.classList.toggle('cut',t.scrollHeight>t.clientHeight+2||t.scrollWidth>t.clientWidth+2); // 超過兩行被截斷：提示可以點開看全文
   clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show','open'),ms||1500);}
 // 點快訊：第一次展開全文並停留（不自動消失），再點一次關閉。快訊顯示時會擋住點擊，不會誤觸後面的「重新開始」等按鈕
