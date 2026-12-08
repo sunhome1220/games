@@ -937,6 +937,19 @@ add('無人系統牽制艦隊防空：先放蜂群，之後同階段的飛彈較
   r.push([a.cm>=11900&&a.cm<=15000&&a.cm3>3500,'巡弋飛彈 1000 km 約 12 秒、300 km 超過舊上限 3.5 秒']);
   r.push([a.dr<=3500,'無人機動畫仍截在 3.5 秒']);
   r.push(...noErr(p,'牽制防空'));await p.close();return r;});
+add('無人機蜂群與無人艇動畫：成群小點、海面小船，從沿岸出發','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:53});await L.startGame(p);
+  const a=await p.evaluate(()=>{const ts=S.units.filter(u=>u.side==='atk'&&alive(u)&&isShip(u)).slice(0,2);FXQ.length=0;
+    uavFx('swarm',[{t:ts[0],ok:true},{t:ts[0],ok:false},{t:ts[1],ok:false}]);uavFx('usv',[{t:ts[0],ok:true}]);
+    const q=FXQ.splice(0),sw=q.filter(x=>x.t==='swarm'),us=q.filter(x=>x.t==='usv');
+    const from=uavFrom(ts[0],false),fs=uavFrom(ts[0],true),hl=TER[K(from[0],from[1])],hs=TER[K(fs[0],fs[1])];
+    let ok=true;try{sw.concat(us).forEach(runFx);}catch(e){ok=String(e);}
+    return {sw:sw.map(x=>x.n+'/'+x.hits).join(),us:us.length,land:hl&&hl.isl==='TW'&&hl.t!=='sea',sea:hs&&hs.t==='sea',ok,shape:!!FXSHAPE.usv};});
+  r.push([a.sw==='2/1,1/0','每個目標一團蜂群，批數與命中數正確：'+a.sw]);
+  r.push([a.us===1&&a.shape,'無人艇動畫一群、用小船造型']);
+  r.push([a.land&&a.sea,'蜂群從台灣沿岸陸地出發、無人艇從近岸海面出發']);
+  r.push([a.ok===true,'動畫播放不出錯：'+a.ok]);
+  await p.waitForTimeout(600);r.push(...noErr(p,'蜂群動畫'));await p.close();return r;});
 add('難易度滑桿：衝突提示（覆蓋前確認、自訂差異、其他頁提示）','medium',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true});let msg='',acc=false;p.on('dialog',d=>{msg=d.message();acc?d.accept():d.dismiss();});
   const pageOf=sel=>p.evaluate(s=>SETUP_PAGES.findIndex(pg=>pg.fields.some(f=>f.sel===s)),sel);
