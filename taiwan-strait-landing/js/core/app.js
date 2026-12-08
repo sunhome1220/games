@@ -282,6 +282,13 @@ function setZoom(z,recenter,anc){liveCancel(); // anc＝{fx,fy,px,py}：縮放�
   const t=Math.round(ZOOM*100)+'%';$('#zLabel').textContent=t;$('#fsZ').textContent=t;
   if(old!==ZOOM&&!fs)try{localStorage.setItem('tsl-zoom2',String(ZOOM));}catch(e){}
 }
+// 把地圖捲到某一格置中（維持縮放）；3D 時移動鏡頭。關卡用來在開局對準主角（例如美軍航艦）
+function mapCenterK(k){
+  const h=TER[k];if(!h)return;
+  if(typeof v3On==='function'&&v3On()&&typeof v3Focus==='function'){v3Focus([h.c,h.r]);return;}
+  const w=document.querySelector('.mapwrap');if(!w)return;const [x,y]=center(h.c,h.r);
+  w.scrollLeft=(MX0+x)/EVBW*w.scrollWidth-w.clientWidth/2;w.scrollTop=(MY0+y)/EVBH*w.scrollHeight-w.clientHeight/2;
+}
 // 手勢縮放（雙指、Ctrl＋滾輪、按鈕）：進行中只用 CSS transform 縮放地圖（GPU 合成，不重排 3 萬個 SVG 節點），停手約 150 ms 才呼叫一次真正的 setZoom 重排並換成清晰畫面
 function liveAnchor(cx,cy){ // 視窗內 (cx,cy)（client 座標）對應的內容位置（占全圖比例）；縮放進行中要把目前的 transform 反推回去
   const w=document.querySelector('.mapwrap'),r=w.getBoundingClientRect(),px=cx-r.left-w.clientLeft,py=cy-r.top-w.clientTop;

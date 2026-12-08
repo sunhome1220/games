@@ -115,13 +115,14 @@ function focusOwnOnce(){
   let done=FOCUS_DONE.get(S);
   if(!done){done={};FOCUS_DONE.set(S,done);}
   if(done[S.phase])return;
+  if(typeof MISSION!=='undefined'&&MISSION&&MISSION.D.focusK){const k=MISSION.D.focusK();if(k){done[S.phase]=true;mapCenterK(k);}return;} // 關卡指定要對準的位置（例：美軍航艦）
   if(typeof v3On==='function'&&v3On()){done[S.phase]=true;v3FocusOwn();return;} // 3D：鏡頭平滑移過去（條件同下方 2D）
   const w=document.querySelector('.mapwrap');
   if(!w||document.body.classList.contains('mapfs')||w.scrollWidth<=w.clientWidth+2&&w.scrollHeight<=w.clientHeight+2)return;
   done[S.phase]=true;
   const pts=[];
   for(const u of S.units){
-    if(u.side!==S.phase||u.hp<=0)continue;
+    if(u.side!==S.phase||u.hp<=0||typeof misTwLock==='function'&&misTwLock(u))continue; // 關卡由電腦指揮的國軍不算（例：中美航艦對決只對準美日盟軍）
     const p=center(u.c,u.r);
     pts.push([(MX0+p[0])/EVBW*w.scrollWidth,(MY0+p[1])/EVBH*w.scrollHeight]);
   }
