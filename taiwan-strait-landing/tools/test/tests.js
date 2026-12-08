@@ -406,6 +406,19 @@ add('回首頁統一用同位置的房子圖示：首頁子頁、設定視窗、
   await p.click('#homeFab');await p.waitForFunction(()=>/home=1/.test(location.search)&&document.getElementById('home')&&!document.getElementById('home').hidden,null,{timeout:20000}).catch(()=>{});await p.waitForTimeout(300);r.push([await p.evaluate(()=>!document.getElementById('home').hidden&&/home=1/.test(location.search)),'任務中按房子圖示：回到首頁']);
   r.push(...noErr(p,'房子圖示'));await p.close();return r;});
 
+add('潛艦打運輸船：目標是滾裝船與登陸艦本身，可專打滾裝船','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true,seed:21});await L.startGame(p);
+  const o=await p.evaluate(()=>{const port=Object.values(TER).find(h=>h.t==='port'&&h.isl==='CN');S.pools.plaLst=0;S.pools.plaLift=20;S.roReserve=0;
+    const u=S.units.find(x=>x.side==='atk'&&x.type==='arm'&&alive(x)&&!x.ship);u.c=port.c;u.r=port.r;embark(u,port);const sh=shipOf(u);
+    const sea=nbrs(port.c,port.r).find(x=>x&&x.t==='sea');sh.c=u.c=sea.c;sh.r=u.r=sea.r;
+    const hk=S.units.find(x=>x.side==='def'&&x.type==='hk');const near=nbrs(sea.c,sea.r).find(x=>x&&x.t==='sea'&&x.k!==sea.k);hk.c=near.c;hk.r=near.r;S.units=S.units.filter(e=>!(e.side==='atk'&&(e.type==='dd'||isEsc(e))&&rd(hexOf(e),sea)<=kmH(120)));hk.acted=false;hk.tp=4;hk.hm=6;hk.shots=1;
+    const ts=subTargets(hk),out={ro:ts.includes(sh),arm:ts.includes(u),mis:HK_MISSION.ro.join(),lnd:HK_MISSION.lnd.includes('ro')&&HK_MISSION.lnd.includes('lst'),p:hkP(sh,hk)};
+    const n0=S.stats.roShips||0;S.hkWpn='tp';for(let i=0;i<6&&alive(sh);i++){hk.acted=false;hk.shots=1;hk.tp=4;if(hk.hp<1)break;fireSub(hk,sh);}out.cnt=(S.stats.roShips||0)-n0;
+    out.opt=[...document.querySelectorAll('#optSubMisD option')].map(x=>x.value).includes('ro');return out;});
+  r.push([o.ro&&!o.arm,'潛艦目標是滾裝船本身，船上的重型旅不單獨列為目標 '+JSON.stringify(o)]);
+  r.push([o.mis==='ro'&&o.lnd&&o.opt,'潛艦任務「滾裝船」只打滾裝船；「登陸船團」含滾裝船與登陸艦；設定可選']);
+  r.push([o.cnt>0&&o.p>=.75,'沒有護航時命中約 80～85%（依潛艦級別）（'+o.p.toFixed(2)+'）；魚雷命中計入滾裝船損失（'+o.cnt+' 艘）']);
+  r.push(...noErr(p,'潛艦打運輸船'));await p.close();return r;});
 add('任務「截斷後續梯隊」：累計滾裝船損失、評星門檻、任務流程','medium',async c=>{const r=[];
   let p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true,seed:21});await L.startGame(p);
   const o=await p.evaluate(()=>{const D=MISSION_DEFS.cut;D.t0=null;D.init();const port=Object.values(TER).find(h=>h.t==='port'&&h.isl==='CN');S.pools.plaLst=0;S.pools.plaLift=20;S.roReserve=0;
