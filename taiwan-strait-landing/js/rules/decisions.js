@@ -52,7 +52,7 @@ const DEFEV=[
   const ac=T.reduce((a,m)=>a+((m.match(/(?:守方戰機|地面戰機) −(\d+) 架/)||[])[1]|0),0);if(ac>0)B.push('守方地面戰機損失 '+ac+' 架');
   const what=B.length?B.map(x=>'<br>・'+x).join('').replace(/<\/span><br>/g,'</span>'):'戰報上目前沒有明確的打擊損失紀錄';
   const q=x=>Math.round(x||0),cur=['空軍 '+P.rocAir+'・防空 '+P.rocAD+(S.mods.c2Strong?'・<b>指揮通信受重創</b>':''),
-    '反艦飛彈（枚）：雄二 '+q((P.rocAS||0)*100)+'、雄三 '+q((P.rocAS3||0)*100)+'、魚叉岸防 '+q((P.rocHCD||0)*100)+'、空射魚叉 '+q(P.rocAAsh),
+    '反艦飛彈（枚）：雄二 '+q((P.rocAS||0)*100)+'、雄三 '+q((P.rocAS3||0)*100)+'、魚叉岸防 '+q((P.rocHCD||0)*100)+'、空射魚叉 '+q(P.rocAAsh)+((P.rocHf3A||0)>0?'、空射雄三 '+q(P.rocHf3A):''),
     '長程火力：長程飛彈 '+q((P.rocMsl||0)*25)+' 枚'+((P.rocAtc||0)+(P.rocGml||0)>0?'、陸軍戰術飛彈 '+q(P.rocAtc)+' 枚、火箭彈 '+q(P.rocGml)+' 莢艙':'')];
   return base+"<br><b>被打了什麼</b>"+what+"<br><b>目前守方</b>"+cur.map(x=>'<br>・'+x).join('');},
   choice:{who:'def',options:[

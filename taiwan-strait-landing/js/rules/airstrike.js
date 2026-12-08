@@ -9,7 +9,7 @@
 //  損失：★打擊有防空的目標每架次 2%（同艦載機 CVW.loss）、打大陸沿岸每架次 4%；攻方空優時 ×1.5
 const AFS={pk:4,share:{def:.6,mid:.4,atk:.2},loss:.02,lossCN:.04,
   wc:{n:'萬劍彈',km:300,pool:'rocWC'},slam:{n:'SLAM-ER',km:370,pool:'rocSlam'}};
-const AFS_POOL=era=>({rocAAsh:60,rocHf2A:40,rocWC:100,rocSlam:(+era||2026)>=2027?135:0});
+const AFS_POOL=era=>({rocAAsh:60,rocHf2A:40,rocHf3A:Math.min(100,Math.max(0,((+era||2026)-2026)*20)),rocWC:100,rocSlam:(+era||2026)>=2027?135:0});
 // ---- 以基地為單位：依空軍聯隊的公開駐地分配戰機（同機種在兩個基地的分法未公開，★對半）----
 //  新竹 第 2 聯隊 幻象 2000 約 52；清泉崗 第 3 聯隊、台南 第 1 聯隊 經國號 約 129（各半）；嘉義 第 4 聯隊、花蓮（佳山）第 5 聯隊 F-16V 約 140（各半）；
 //  志航 第 7 聯隊：F-16 Block 70 66 架 2028 年起進駐（2026 年 10 月首批 2 架抵達）。桃園機場（民用）、岡山（官校、教練機）、屏東（預警機、運輸機）沒有戰鬥機
@@ -45,7 +45,9 @@ function afBudget(k){ // 本階段這座機場可出擊的打擊包數（每階�
 const AF_ASM_KM=120;
 // 空射反艦飛彈依機種（★雄二空射型數量未公開，推估 40 枚）：F-16V／F-16 Block 70 用 AGM-84L 魚叉（約 124 km）；經國號用雄二空射型（約 150 km）；台灣的幻象 2000 沒有反艦飛彈
 const AF_ASM={'F-16V':{pool:'rocAAsh',n:'魚叉',km:120},'F-16 Block 70':{pool:'rocAAsh',n:'魚叉',km:120},'經國號':{pool:'rocHf2A',n:'雄二空射型',km:150}};
-const afAsm=k=>{const w=afWing(k);return w?AF_ASM[w[1]]||null:null;};
+// 雄三空射型（經國號；2026 年 7 月九棚外海首次實彈射擊，射程約 250～400 km，取下限 250 km；超音速，突防特性沿用雄三）。★數量未公開：推估 2027 年起每年約 20 枚（上限 100）。有存量時優先用，用完改用雄二空射型
+const AF_HF3A={pool:'rocHf3A',n:'雄三空射型',km:250};
+const afAsm=k=>{const w=afWing(k);if(!w)return null;if(w[1]==='經國號'&&S.pools&&(S.pools.rocHf3A||0)>=1)return AF_HF3A;return AF_ASM[w[1]]||null;};
 const afLL=k=>rcToLL(TER[k].c,TER[k].r),afRad=k=>(afWing(k)||[])[3]||450;
 const tLL=x=>x&&x.c!=null?rcToLL(x.c,x.r):CNB[x]?[CNB[x].lon,CNB[x].lat]:null; // 單位或大陸基地 id → 經緯度
 const afDist=(k,x)=>Math.round(kmLL(afLL(k),tLL(x)));

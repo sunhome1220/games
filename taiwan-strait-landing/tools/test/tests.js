@@ -898,6 +898,17 @@ add('主動隱蔽：按鈕真的會切換（寬螢幕與窄螢幕）','medium',a
     r.push([has&&on,vw+'px 寬：按「隱蔽」後棋子確實隱蔽']);
     r.push(...noErr(p,'隱蔽鈕'+vw));await p.close();}
   return r;});
+add('雄三空射型：經國號依年份配發、優先使用、用完改雄二空射型、超音速突防','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:41});await L.startGame(p);
+  const a=await p.evaluate(()=>{const y=['2026','2027','2028','2031'].map(e=>AFS_POOL(e).rocHf3A);
+    const k=Object.keys(TER).find(k=>{const w=afWing(k);return w&&w[1]==='經國號';});
+    S.pools.rocHf3A=20;const a1=afAsm(k);S.pools.rocHf3A=0;const a2=afAsm(k);const pr=mslProf('雄三空射型'),p2=mslProf('雄二空射型');
+    return {y,k:!!k,a1:a1&&a1.n,km:a1&&a1.km,a2:a2&&a2.n,ss:pr.ch<p2.ch&&pr.pk<p2.pk};});
+  r.push([a.y.join()==='0,20,40,100','數量依年份：2026 0、2027 20、2028 40、2031 100（★推估）：'+a.y.join()]);
+  r.push([a.k&&a.a1==='雄三空射型'&&a.km===250,'有存量時經國號用雄三空射型（250 km）']);
+  r.push([a.a2==='雄二空射型','用完改用雄二空射型']);
+  r.push([a.ss,'超音速：比雄二更難攔截']);
+  r.push(...noErr(p,'雄三空射型'));await p.close();return r;});
 add('難易度滑桿：衝突提示（覆蓋前確認、自訂差異、其他頁提示）','medium',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true});let msg='',acc=false;p.on('dialog',d=>{msg=d.message();acc?d.accept():d.dismiss();});
   const pageOf=sel=>p.evaluate(s=>SETUP_PAGES.findIndex(pg=>pg.fields.some(f=>f.sel===s)),sel);

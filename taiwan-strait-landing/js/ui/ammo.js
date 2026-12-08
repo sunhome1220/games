@@ -31,11 +31,11 @@ function ammoBarsHTML(u){
 }
 // 守方彈藥存量（全軍共用）：滿載＝該年代的開局存量（S.p0，previewEra 設定）；之後若有補充超過，就取看過的最大值
 function poolMax(k){const P=S.pools||{};S.poolMax=S.poolMax||{};const v=Math.max(P[k]||0,(S.p0&&S.p0[k])||0);if(!(S.poolMax[k]>=v))S.poolMax[k]=v;return S.poolMax[k];}
-function poolTrack(){if(S&&S.started&&S.pools)['rocAS','rocAS3','rocHCD','rocAAsh','rocHf2A','rocWC','rocSlam','rocMsl','rocAtc','rocGml','rocAD','rocRkt','rocUav','rocUsv'].forEach(poolMax);}
+function poolTrack(){if(S&&S.started&&S.pools)['rocAS','rocAS3','rocHCD','rocAAsh','rocHf2A','rocHf3A','rocWC','rocSlam','rocMsl','rocAtc','rocGml','rocAD','rocRkt','rocUav','rocUsv'].forEach(poolMax);}
 function defLedgerBars(){
   // 全部換算成「枚」顯示（庫存內部用「點」：雄二／雄三／魚叉岸防每點約 100 枚，長程飛彈每點約 25 枚），不顯示小數；防空是相對規模的點數
   const P=S.pools;if(!P)return '';const row=(n,k,per)=>{const m=poolMax(k)*(per||1);return m>0?ammoBar(n,Math.round((P[k]||0)*(per||1)),Math.round(m)):'';};
-  return '<div class="eyebrow" style="margin-top:6px">'+TX('守方彈藥存量（全軍共用，單位：枚）')+'</div><div class="ammo">'+row(TX('雄二（岸置、艦射）'),'rocAS',100)+row(TX('雄三（岸置、艦射）'),'rocAS3',100)+row(TX('魚叉岸防'),'rocHCD',100)+row(TX('空射魚叉（F-16）'),'rocAAsh')+row(TX('空射雄二（經國號）'),'rocHf2A')+
+  return '<div class="eyebrow" style="margin-top:6px">'+TX('守方彈藥存量（全軍共用，單位：枚）')+'</div><div class="ammo">'+row(TX('雄二（岸置、艦射）'),'rocAS',100)+row(TX('雄三（岸置、艦射）'),'rocAS3',100)+row(TX('魚叉岸防'),'rocHCD',100)+row(TX('空射魚叉（F-16）'),'rocAAsh')+row(TX('空射雄二（經國號）'),'rocHf2A')+row(TX('空射雄三（經國號）'),'rocHf3A')+
     row(TX('萬劍彈（空射對地）'),'rocWC')+row(TX('SLAM-ER（空射對地）'),'rocSlam')+row(TX('長程飛彈（雲峰、雄二E）'),'rocMsl',25)+
     row(TX('陸軍戰術飛彈（ATACMS）'),'rocAtc')+row(TX('海馬士火箭（莢艙）'),'rocGml')+row(TX('雷霆2000（發）'),'rocRkt')+row(TX('防空（點，相對規模）'),'rocAD')+row(TX('濱海攻擊無人機（架）'),'rocUav',1000)+row(TX('自殺無人艇（艘）'),'rocUsv',10)+'</div>'+
     (()=>{const n=(S.units||[]).filter(u=>u.side==='def'&&u.type==='ssm'&&alive(u)).length;return n?'<div class="adcap">'+TX('岸置反艦飛彈發射能力')+' <b>'+n+'</b> '+TX('個單位，每回合每單位約 1～2 次，每次')+' '+SSM_N+' '+TX('枚')+'<small>（'+TX('庫存多半用不完：瓶頸是發射車數量與射程（雄二／雄三約 160 km、魚叉岸防約 120 km），不是彈藥；空射飛彈庫存小，電腦每階段最多用 8%（至少 1 批）')+'）</small></div>':'';})()+
