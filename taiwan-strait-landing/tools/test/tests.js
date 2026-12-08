@@ -241,7 +241,7 @@ add('電腦攻方護航艦：沒有運輸船時退回大陸港口，有運輸船
 
 add('護航艦棋子資訊卡：列出 052D 與 054A 各自的數字','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true,seed:3});const r=[];await L.startGame(p);
   const o=await p.evaluate(()=>{const u=S.units.find(x=>x.type==='dd'&&x.side==='atk'&&alive(x));const st=[];stNaval(u,hexOf(u),st);const a=SHIPW.d52,b=SHIPW.f54;return {t:st.join('|'),sum:[a.ad+b.ad===DDW.ad,a.chan+b.chan===DDW.chan]};});
-  r.push([/052D 防空彈 48 枚/.test(o.t)&&/054A 防空彈 32 枚/.test(o.t)&&/合計 80 枚、同時接戰 6 枚/.test(o.t)&&o.sum[0]&&o.sum[1],'資訊卡列出 052D 48／054A 32、合計 80（等於棋子的防空數字）']);
+  r.push([/052D 防空彈 48 枚/.test(o.t)&&/054A 防空彈 32 枚/.test(o.t)&&/合計 80 枚、同時接戰 9 枚/.test(o.t)&&o.sum[0]&&o.sum[1],'資訊卡列出 052D 48／054A 32、合計 80（等於棋子的防空數字）']);
   r.push(...noErr(p,'護航艦資訊卡'));await p.close();return r;});
 
 add('滾裝船團依旅型有船數：輕型 4、重型 10，每少一艘旅按比例損失、返航按剩餘船數補回運力','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true,seed:8});const r=[];await L.startGame(p);
@@ -325,7 +325,7 @@ add('任務列表：點選看詳細，按開始任務才開局','medium',async c
   const b=await raw.evaluate(()=>({det:!!document.querySelector('.hm-det'),st:document.querySelectorAll('.hm-stars li').length,go:!!document.getElementById('hmStart'),home:!document.getElementById('home').hidden}));
   r.push([b.det&&b.st===3&&b.go&&b.home,'點選後顯示詳細頁（簡報、評星 '+b.st+' 列、開始任務鈕），還沒開局']);
   await raw.click('#hmBack');r.push([await raw.evaluate(()=>!!document.querySelector('.hm-mis')),'返回任務列表']);
-  await raw.click('.hm-mis[data-id="cvduel_us"]');await raw.click('#hmStart');await raw.waitForTimeout(3500);
+  await raw.click('.hm-mis[data-id="cvduel_us"]');await raw.click('#hmStart');await raw.waitForFunction(()=>window.S&&S.started,null,{timeout:30000}).catch(()=>{});
   const d=await raw.evaluate(()=>({st:S.started,id:MISSION&&MISSION.id,q:location.search,modal:document.querySelector('#modal').hidden}));
   r.push([d.st&&d.id==='cvduel_us'&&d.q==='?mission=cvduel_us','按「開始任務」直接開局，不再跳簡報 '+JSON.stringify(d)]);
   r.push([!errs.length,'沒有頁面錯誤 '+errs.join('; ')]);await raw.close();return r;});

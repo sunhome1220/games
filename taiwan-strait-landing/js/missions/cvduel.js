@@ -18,7 +18,7 @@ function cvduelDef(id,usFirst){return {
   note:'本關沿用主遊戲的規則與 2026 年的兵力，武器數字沒有為了關卡調整；兩支美軍航艦開局即在場、限時 5 回合是關卡情境（★推估）。結算是假設情境，不是對真實戰局的預測。',
   ids:null,us:null,warned:null,
   init(){const cvs=S.units.filter(u=>u.type==='cv'&&u.side==='atk');this.ids=cvs.map(u=>u.id);this.nm={};cvs.forEach(u=>{this.nm[u.id]=u.cvi!=null&&AIR.CV[u.cvi]?AIR.CV[u.cvi].n:'共軍航艦';});this.warned={};this.us={};},
-  usTrack(){uscPieces().forEach(u=>{if(!this.us[u.id])this.us[u.id]=csgName(csgIdx(u.fid||'csg'));});}, // 美軍航艦進場時記下（沉沒後棋子就不在了）
+  usTrack(){uscPieces().forEach(u=>{if(!this.us[u.id])this.us[u.id]=csgName(csgIdx(u.fid||'csg'));});const f=uscPieces()[0];if(f&&!this.focused){this.focused=1;setTimeout(()=>mapCenterK(K(f.c,f.r)),50);}}, // 美軍航艦第一次出現：地圖對準它（太平洋），不停在台灣 // 美軍航艦進場時記下（沉沒後棋子就不在了）
   usState(){const ids=Object.keys(this.us),us=ids.map(id=>S.units.find(x=>x.id==id&&alive(x)));return {ids,us,dead:us.map(u=>!u),crip:us.map(u=>!u||cvOOA(u))};},
   state(){const us=this.ids.map(id=>S.units.find(x=>x.id===id)),dead=us.map(u=>!u||!alive(u)),crip=us.map((u,i)=>dead[i]||u.hp<=1);
     return {dead,crip,nC:crip.filter(Boolean).length,nD:dead.filter(Boolean).length};},
@@ -41,6 +41,7 @@ function cvduelDef(id,usFirst){return {
   phase(side){
     if(side===(usFirst?'def':'atk')&&S.turn===1&&!this.ready){this.ready=1;S.fx.reach.US[3]=S.turn-4;} // 情境：兩支美軍航艦打擊群已在菲律賓海（標準版：開戰時就在，共軍第一波先打；美軍先制：第 1 回合守方階段才進場）；第 3 支仍在本土，時限內不會抵達
     if(side==='atk'&&S.turn>5){const r=this.res(true);if(r){missionWin(r);return true;}endGame('第 5 回合結束，共軍航艦仍保有戰力，任務失敗。','atk','任務失敗');return true;}return false;},
+  focusK(){const f=uscPieces()[0];return f?K(f.c,f.r):null;}, // 第 1 回合玩家階段開始：地圖對準美軍航艦
   defAuto:true, // 台灣國軍由電腦指揮（玩家只操作美日盟軍）
   cvwManual:true, // 沒派出的艦載機不在階段結束時自動出擊：要玩家下令
   lose(early){return {d:(early||'未能在時限內重創共軍航艦。')+'<br>可以試試讓艦載機先削弱護航艦、再集中 LRASM 齊射，或派攻擊潛艦接近航艦；標準版要分散兩支航艦、持續移動，降低被反艦彈道飛彈定位的機率。'};}

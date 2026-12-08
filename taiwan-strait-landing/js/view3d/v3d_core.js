@@ -98,7 +98,7 @@ function v3From2D(w){if(w.scrollWidth<=w.clientWidth+2&&w.scrollHeight<=w.client
   const mx=(w.scrollLeft+w.clientWidth/2)/w.scrollWidth*EVBW-MX0,my=(w.scrollTop+w.clientHeight/2)/w.scrollHeight*EVBH-MY0;return [mx*V3K,my*V3K];}
 function v3To2D(w){const v=V3.view;w.scrollLeft=(MX0+v.tx/V3K)/EVBW*w.scrollWidth-w.clientWidth/2;w.scrollTop=(MY0+v.tz/V3K)/EVBH*w.scrollHeight-w.clientHeight/2;}
 function v3FocusOwn(){ // 第 1 回合玩家階段開始（focusOwnOnce 的 3D 版）：己方單位在畫面裡不到三分之一，就平滑移到己方最集中的地方
-  if(!V3.cam||!V3.cv)return;const pts=S.units.filter(u=>u.side===S.phase&&u.hp>0).map(u=>v3W(u.c,u.r));if(!pts.length)return;
+  if(!V3.cam||!V3.cv)return;const pts=S.units.filter(u=>u.side===S.phase&&u.hp>0&&!(typeof misTwLock==='function'&&misTwLock(u))).map(u=>v3W(u.c,u.r));if(!pts.length)return;
   const v=V3.view,hh=v.dist*Math.tan(V3.cam.fov*Math.PI/360)/Math.max(.35,Math.sin(v.pitch)),hw=hh*V3.cam.aspect; // 畫面在地面上大約涵蓋的半寬、半高（公里）
   const c=Math.cos(v.yaw),si=Math.sin(v.yaw),inV=(p,x,z)=>{const dx=p[0]-x,dz=p[1]-z;return Math.abs(dx*c-dz*si)<=hw&&Math.abs(dx*si+dz*c)<=hh;};
   const seen=pts.filter(p=>inV(p,v.tx,v.tz)).length;if(seen*3>=pts.length)return;

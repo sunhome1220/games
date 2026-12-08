@@ -161,16 +161,18 @@ function cvwStrike(side){
 // ---------- 航艦艦隊（第 3a 階段）：護航艦是真實棋子，有自己的飛彈庫存；交戰用休斯齊射模型 ----------
 // 垂直發射管數有公開資料（055 型 112、052D 型 64、054A 型 32、柏克級 96、提康德羅加級 122）；★各彈種的配置比例沒有公開，為推估
 // 射程以每格 20 km 換算：鷹擊-18 約 540 km＝27 格、鷹擊-83 約 230 km＝11 格、魚叉 約 130 km＝6 格；★防空涵蓋：海紅旗-9 約 200 km＝10 格、標準飛彈 ★8 格、海紅旗-16 ★2 格
+// 接戰通道 chan（2026-12-08.09 調高，★推估）：神盾／相控陣艦的照射雷達分時引導（標準-2、海紅旗-9 只在末端需要照射），加上主動雷達導引的攔截彈（標準-6、改良型海麻雀 Block 2）不占照射器，
+// 能同時引導的飛彈多於照射器數：柏克級／摩耶級 8（照射器 3）、提康德羅加級 10（照射器 4）、055 10、052D 6、054A 3；舊系統（台灣艦隊 RFW）不變
 const SHIPW={
-  d55:{ad:80,adR:kmH(200),asm:16,asmN:'鷹擊-18',asmR:kmH(540),lam:16,salvo:4,chan:6},
+  d55:{ad:80,adR:kmH(200),asm:16,asmN:'鷹擊-18',asmR:kmH(540),lam:16,salvo:4,chan:10},
   tak:{ad:0,adR:0,asm:0,asmN:'',asmR:0,lam:0,salvo:0,chan:0}, // 補給艦：不作戰，跟著航艦；被擊沉時該艦艦載機架次 ★×0.7（燃油與彈藥補給受影響）
   ddh:{ad:22,adR:0,asm:0,asmN:'',asmR:0,lam:0,salvo:0,chan:2},   // ★出雲級：只有 SeaRAM 自身防禦；反潛直升機 ★7 架，2027 年起 F-35B ★10 架
-  jdg:{ad:80,adR:kmH(160),asm:8,asmN:'90 式反艦飛彈',asmR:kmH(200),lam:0,salvo:4,chan:4}, // ★摩耶級垂直發射管 96 管；標準飛彈涵蓋 8 格；90 式約 200 km（取保守值）
+  jdg:{ad:80,adR:kmH(160),asm:8,asmN:'90 式反艦飛彈',asmR:kmH(200),lam:0,salvo:4,chan:8}, // ★摩耶級垂直發射管 96 管；標準飛彈涵蓋 8 格；90 式約 200 km（取保守值）
   jdd:{ad:32,adR:kmH(40),asm:8,asmN:'90 式反艦飛彈',asmR:kmH(200),lam:0,salvo:4,chan:2}, // ★改良型海麻雀
-  d52:{ad:48,adR:kmH(200),asm:8,asmN:'鷹擊-18',asmR:kmH(540),lam:8,salvo:4,chan:4},
-  f54:{ad:32,adR:kmH(40),asm:8,asmN:'鷹擊-83',asmR:kmH(220),lam:0,salvo:4,chan:2},
-  cg:{ad:106,adR:kmH(160),asm:8,asmN:'魚叉',asmR:kmH(120),lam:16,salvo:4,chan:6},
-  ddg:{ad:80,adR:kmH(160),asm:8,asmN:'魚叉',asmR:kmH(120),lam:8,salvo:4,chan:4}};
+  d52:{ad:48,adR:kmH(200),asm:8,asmN:'鷹擊-18',asmR:kmH(540),lam:8,salvo:4,chan:6},
+  f54:{ad:32,adR:kmH(40),asm:8,asmN:'鷹擊-83',asmR:kmH(220),lam:0,salvo:4,chan:3},
+  cg:{ad:106,adR:kmH(160),asm:8,asmN:'魚叉',asmR:kmH(120),lam:16,salvo:4,chan:10},
+  ddg:{ad:80,adR:kmH(160),asm:8,asmN:'魚叉',asmR:kmH(120),lam:8,salvo:4,chan:8}};
 // ★chan＝每艘一波能同時接戰的來襲飛彈數（推估；柏克級有 3 具 SPG-62 照射雷達、提康德羅加級 4 具，可分時導引多枚）；航艦自身近迫防禦另可處理 2 枚（攔截率 50%）
 // ★休斯齊射模型參數（推估）：反艦飛彈尋標命中率 0.8；艦隊防空每枚來襲發射 2 枚攔截彈，單枚攔截率 0.7（彈道飛彈 0.5）
 const seekOf=t=>t&&(t.type==='ro'||t.type==='cvy')?SALVO.pSeekMerch:SALVO.pSeek; // 沒有護航防空的商船改裝運輸船（滾裝船、補給船）：體積大、航速慢、沒有干擾與誘餌，★尋標命中率 0.9（其餘軍艦 0.8）

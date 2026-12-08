@@ -120,8 +120,8 @@ const fleetCls=u=>u.fl.m.filter(([k,n])=>n>0&&RFW[k].asm>0).map(([k])=>RFW[k].n)
 const FLEET_PER=2; // ★每艘每次齊射 2 枚
 function fleetAgg(u){const A={hp:0,ad:0,asm:0,adR:0,asmR:0,chan:0,sh:0};for(const [k,n] of u.fl.m){if(n<=0)continue;const W=RFW[k];A.hp+=n;A.ad+=W.ad*n;A.asm+=W.asm*n;A.chan+=W.ch*n;if(W.ad>0)A.adR=Math.max(A.adR,W.adR);if(W.asm>0){A.asmR=Math.max(A.asmR,W.asmR);A.sh+=n;}}return A;}
 const fleetTxt=u=>u.fl.m.filter(([,n])=>n>0).map(([k,n])=>RFW[k].n+' '+n).join('、');
-// 共軍抽象護航艦「dd」：每個代表一組 052D＋054A（★），防空沿用兩艦的數字：攔截彈 48＋32＝80 枚、涵蓋 10 格（052D 海紅旗-9）、每波接戰 4＋2＝6 枚；剩 1 步時減半
-const DDW={ad:80,adR:kmH(200),chan:6};
+// 共軍抽象護航艦「dd」：每個代表一組 052D＋054A（★），防空沿用兩艦的數字：攔截彈 48＋32＝80 枚、涵蓋 10 格（052D 海紅旗-9）、每波接戰 6＋3＝9 枚；剩 1 步時減半
+const DDW={ad:80,adR:kmH(200),chan:9}; // chan＝052D 6＋054A 3（2026-12-08.09 調高，見 carrier.js SHIPW 的說明）
 const adROf=e=>e.fl?fleetAgg(e).adR:e.type==='dd'?DDW.adR:SHIPW[e.type].adR,chanOf=e=>e.fl?fleetAgg(e).chan:e.type==='dd'?Math.ceil(DDW.chan*e.hp/TYPES.dd.hp):SHIPW[e.type].chan;
 function fleetLose(u,n){ // 損失 n 艘：從船數最多的艦型扣起；飛彈庫存不超過剩下的船能裝的量
   for(let i=0;i<n;i++){let b=null;for(const x of u.fl.m)if(x[1]>0&&(!b||x[1]>b[1]))b=x;if(!b)break;b[1]--;}
