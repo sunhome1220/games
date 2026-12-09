@@ -89,8 +89,8 @@ function mw3Time(t){
   const day=THREE.MathUtils.clamp((elev+4)/14,0,1);
   const warm=1-THREE.MathUtils.clamp(elev/25,0,1);
   MW3.sun.color.setRGB(1,0.85-0.3*warm,0.7-0.45*warm);
-  MW3.sun.intensity=0.2+2.8*day;
-  MW3.hemi.intensity=0.08+0.6*day;
+  MW3.sun.intensity=0.3+3.9*day;
+  MW3.hemi.intensity=0.15+1.2*day;
   MW3.horizon.setRGB(0.55+0.35*warm*day,0.62+0.1*day,0.72-0.2*warm).multiplyScalar(0.15+0.85*day);
   const u=MW3.ocean.material.uniforms;
   u.uSun.value.copy(d);u.uSunCol.value.copy(MW3.sun.color).multiplyScalar(day);
