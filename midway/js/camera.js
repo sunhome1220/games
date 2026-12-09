@@ -18,12 +18,15 @@ function mwcPan(dx,dy){
 function mwcZoom(f){MWC.dist=THREE.MathUtils.clamp(MWC.dist*f,MWC_MIN,MWC_MAX);}
 function mwcRot(dx,dy){MWC.yaw-=dx*0.005;MWC.pitch=THREE.MathUtils.clamp(MWC.pitch+dy*0.004,0.05,1.5);}
 /* 平滑飛到某處（距離、俯角） */
-function mwcFlyTo(pos,dist,pitch){MWC.fly={from:MWC.tgt.clone(),to:pos.clone(),d0:MWC.dist,d1:dist||MWC.dist,p0:MWC.pitch,p1:pitch==null?MWC.pitch:pitch,t:0};}
+function mwcFlyTo(pos,dist,pitch,yaw){
+  const y1=yaw==null?MWC.yaw:MWC.yaw+((yaw-MWC.yaw)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;   // 轉最短的方向
+  MWC.fly={from:MWC.tgt.clone(),to:pos.clone(),d0:MWC.dist,d1:dist||MWC.dist,p0:MWC.pitch,p1:pitch==null?MWC.pitch:pitch,y0:MWC.yaw,y1,t:0};
+}
 function mwcStep(dt,followPos){
   if(MWC.fly){
     const F=MWC.fly;F.t=Math.min(1,F.t+dt/1.2);const e=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
     const to=followPos||F.to;MWC.tgt.lerpVectors(F.from,to,e);
-    MWC.dist=Math.exp(Math.log(F.d0)+(Math.log(F.d1)-Math.log(F.d0))*e);MWC.pitch=F.p0+(F.p1-F.p0)*e;
+    MWC.dist=Math.exp(Math.log(F.d0)+(Math.log(F.d1)-Math.log(F.d0))*e);MWC.pitch=F.p0+(F.p1-F.p0)*e;MWC.yaw=F.y0+(F.y1-F.y0)*e;
     if(F.t>=1)MWC.fly=null;
   }else if(followPos)MWC.tgt.copy(followPos);
   mwcApply();
