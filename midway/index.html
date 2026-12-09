@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>中途島航艦對決</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#e8eef5;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bar{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(#0a121cdd,#0a121c00);pointer-events:none;flex-wrap:wrap}
+.bar>*{pointer-events:auto}
+#clock{font:700 22px/1 ui-monospace,monospace;min-width:70px;text-shadow:0 1px 3px #000}
+button{font:inherit;color:#e8eef5;background:#1b2a3a;border:1px solid #34506b;border-radius:8px;padding:6px 10px;cursor:pointer}
+button.on{background:#2e6aa8;border-color:#5b97d6}
+#spd,#views{display:flex;gap:4px}
+#slow{background:#a8642e;padding:4px 8px;border-radius:6px;font-size:13px}
+label.ck{font-size:13px;display:flex;align-items:center;gap:4px;text-shadow:0 1px 2px #000}
+#logW{position:fixed;right:10px;top:56px;bottom:10px;width:min(380px,40vw);display:flex;flex-direction:column;pointer-events:none}
+#logT{pointer-events:auto;align-self:flex-end;margin-bottom:6px}
+#log{pointer-events:auto;flex:1;overflow:auto;background:#0a121cc8;border:1px solid #23384d;border-radius:10px;padding:8px;font-size:13px;line-height:1.5}
+body.nolog #log{display:none}
+.ll{padding:3px 0;border-bottom:1px solid #ffffff10}
+.ll b{color:#9fb3c8;font-weight:600;margin-right:4px;font-family:ui-monospace,monospace}
+.ll i{font-style:normal;display:inline-block;width:1.5em;height:1.5em;line-height:1.5em;text-align:center;border-radius:50%;margin-right:4px;font-size:11px;font-weight:700}
+.ll.J i{background:#e0483e}.ll.U i{background:#3f8fe8}
+.ll.fire,.ll.out,.ll.sink{color:#ffb4a6}.ll.spot{color:#ffe08a}.ll.end{color:#9ff0b0;font-weight:700}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0008}
+.panel>div{background:#0f1b28f2;border:1px solid #34506b;border-radius:14px;padding:20px 22px;width:min(440px,92vw)}
+.panel h1{margin:0 0 4px;font-size:22px}.panel p{margin:0 0 14px;color:#9fb3c8;font-size:14px}
+.panel label{display:block;margin:10px 0 4px;font-size:13px;color:#9fb3c8}
+.panel select,.panel input{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid #34506b;background:#13212f;color:#e8eef5}
+.panel .go{width:100%;margin-top:16px;padding:10px;font-size:17px;background:#2e6aa8}
+[hidden]{display:none!important}
+@media (max-width:640px){#logW{left:10px;right:10px;width:auto;top:auto;height:34vh}#clock{font-size:18px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="bar">
+  <span id="clock">05:00</span>
+  <div id="spd"><button title="暫停">⏸</button><button class="on">×1</button><button>×4</button><button>×15</button></div>
+  <label class="ck"><input type="checkbox" id="auto" checked>攻擊時放慢</label>
+  <span id="slow" hidden>空襲中・慢速播放</span>
+  <div id="views"><button data-view="all">全景</button><button data-view="J">日方艦隊</button><button data-view="U">美方艦隊</button></div>
+</div>
+<div id="logW"><button id="logT">戰況紀錄</button><div id="log"></div></div>
+<div class="panel" id="start"><div>
+  <h1>中途島航艦對決</h1>
+  <p>開發中（第 2 段：3D 場景）。船艦與飛機目前是暫代外形；先選雙方的預設方案觀戰。</p>
+  <label>日本</label><select id="pJ"></select>
+  <label>美國</label><select id="pU"></select>
+  <label>戰局種子（同一個數字會重現同一場）</label><input id="seed" inputmode="numeric">
+  <button class="go" id="go">開戰</button>
+</div></div>
+<div class="panel" id="end" hidden><div>
+  <h1 id="endT"></h1><p id="endD"></p>
+  <button class="go" id="again">再來一場</button>
+</div></div>
+<script src="vendor/three.min.js?v=2026-12-09.01"></script>
+<script src="js/data.js?v=2026-12-09.01"></script>
+<script src="js/sim.js?v=2026-12-09.01"></script>
+<script src="js/scene.js?v=2026-12-09.01"></script>
+<script src="js/camera.js?v=2026-12-09.01"></script>
+<script src="js/view.js?v=2026-12-09.01"></script>
+<script src="js/main.js?v=2026-12-09.01"></script>
+</body>
+</html>
