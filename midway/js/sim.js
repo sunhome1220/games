@@ -18,7 +18,7 @@ function mwNew(cfg,seed){
   const S={t:0,seed:seed||1,R,gid:0,groups:[],log:[],pend:[],fx:[],over:false,winner:null,clouds:[],sides:{}};
   for(let i=0;i<14;i++)S.clouds.push({x:R()*MW_MAP,y:R()*MW_MAP,r:30+R()*50});
   const j={x:150+R()*100,y:250+R()*300};
-  const ang=(60+R()*60)*Math.PI/180, dist=100+R()*20;
+  const ang=(60+R()*60)*Math.PI/180, D=cfg.dist||MW_DIST0,dist=D+R()*D*0.2;
   const u={x:j.x+Math.sin(ang)*dist,y:j.y+Math.cos(ang)*dist};
   for(const sd of ['J','U']){
     const c=cfg[sd], cv=MW_CV[c.cv], p=sd==='J'?j:u, e=sd==='J'?u:j;

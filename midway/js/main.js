@@ -8,11 +8,11 @@ function mwmCfg(sd,i){const p=MW_PRESETS[sd][i];return {cv:p.cv,esc:p.esc,wpn:p.
 /* 玩家配置好的艦隊 vs 電腦從預設方案挑一套（依種子） */
 function mwmStartPlayer(cfg,side,seed){
   seed=seed||Math.floor(Math.random()*1e6);MWS.seed=seed;MWM.player=side;MWM.lastCfg={cfg,side,seed};
-  const foe=mwFoe(side),c={};c[side]=cfg;c[foe]=mwmCfg(foe,seed%MW_PRESETS[foe].length);
+  const foe=mwFoe(side),c={};c[side]=cfg;c[foe]=mwmCfg(foe,seed%MW_PRESETS[foe].length);c.dist=MWS.dist;
   mwmBegin(c,seed);
 }
 /* 除錯：雙方都用預設方案（上帝視角） */
-function mwmStart(j,u,seed){MWM.player=null;mwmBegin({J:mwmCfg('J',j),U:mwmCfg('U',u)},seed||Math.floor(Math.random()*1e6));}
+function mwmStart(j,u,seed){MWM.player=null;mwmBegin({J:mwmCfg('J',j),U:mwmCfg('U',u),dist:MWS.dist},seed||Math.floor(Math.random()*1e6));}
 function mwmBegin(cfg,seed){
   MWM.S=mwNew(cfg,seed);
   MWM.acc=0;MWM.logN=0;MWM.camSeen.clear();MWM.overAt=MWM.calmAt=null;MWM.frac=0;MWM.pick=null;$('log').innerHTML='';$('end').hidden=true;
@@ -143,6 +143,7 @@ window.addEventListener('load',()=>{
   mwcBind(cv,(x,y)=>{if(!MWM.S)return;const p=mwvPick(x,y,cv.clientWidth,cv.clientHeight);if(p){MWM.pick=p;mwcFlyTo(mwvPos(MWM.S,MWM.frac,p),p.group?15000:6000,0.35);}});
   mw3Time(60);MWC.dist=2e4;MWC.pitch=0.12;
   const q=new URLSearchParams(location.search);
+  if(q.has('dist'))MWS.dist=+q.get('dist');
   if(q.has('auto'))mwmStart(+q.get('j')||0,+q.get('u')||0,+q.get('seed')||0);
   requestAnimationFrame(mwmLoop);
   if(q.has('debug'))window.__mw={MWFX,mwfxAttack,MWM,MWC,MW3,MWS,mwmStep,mwmView,mwvSync,mw3Time,mwmStartPlayer};

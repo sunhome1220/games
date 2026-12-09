@@ -53,6 +53,8 @@ const MW_ESC={
   sims:{side:'U',name:'西姆斯級驅逐艦',names:['哈曼號','安德森號','休斯號','羅素號','莫里斯號','歐布萊恩號'],L:106.2,B:11,kn:35,cost:6,hp:2,aa:1.5,gun:1,torp:2,scout:0},
 };
 
+/* 開局雙方艦隊距離（km，實際再加 0～20% 隨機）；史實中途島約 400～500 km */
+const MW_DIST={100:'近 100 km',150:'中 150 km',250:'遠 250 km',450:'史實 450 km'},MW_DIST0=150;
 const MW_BUDGET=80, MW_MAXESC=6;
 
 /* 戰術選項（白話；值給模擬用） */
@@ -80,4 +82,4 @@ const MW_PRESETS={
   ],
 };
 
-if(typeof module!=='undefined')module.exports={MW_SIDES,MW_PLANES,MW_WPN,MW_CV,MW_ESC,MW_BUDGET,MW_MAXESC,MW_DOCT,MW_PRESETS};
+if(typeof module!=='undefined')module.exports={MW_DIST,MW_DIST0,MW_SIDES,MW_PLANES,MW_WPN,MW_CV,MW_ESC,MW_BUDGET,MW_MAXESC,MW_DOCT,MW_PRESETS};

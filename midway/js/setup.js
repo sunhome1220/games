@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- 開戰前配置：陣營 → 航艦 → 護衛艦 → 艦載機與武器 → 戰術 → 開戰 ---------- */
-const MWS={step:0,side:'J',cv:null,esc:{},air:{},wpn:{},doct:null};
+const MWS={dist:MW_DIST0,step:0,side:'J',cv:null,esc:{},air:{},wpn:{},doct:null};
 const MWS_STEPS=['陣營','航艦','護衛艦','艦載機','戰術'];
 const MWS_DOCT_HELP={
   scouts:'派得越多越早發現敵人；美方的偵察機由無畏式兼任，會減少攻擊兵力（日方用巡洋艦、戰艦的水上偵察機）。',
@@ -61,6 +61,7 @@ function mwsRender(){
       const opts=Array.isArray(d.opts)?d.opts.map(v=>[v,k==='escort'?Math.round(v*100)+'%':v+' 架']):Object.entries(d.opts);
       h+='<div class="drow"><b>'+d.name+'</b><div class="wp">'+opts.map(([v,t])=>'<button class="chip'+(String(MWS.doct[k])===String(v)?' on':'')+'" data-doct="'+k+'" data-v="'+v+'">'+t+'</button>').join('')+'</div><small>'+MWS_DOCT_HELP[k]+'</small></div>';
     }
+    h+='<div class="drow"><b>開局距離</b><div class="wp">'+Object.entries(MW_DIST).map(([v,t])=>'<button class="chip'+(MWS.dist===+v?' on':'')+'" data-dist="'+v+'">'+t+'</button>').join('')+'</div><small>雙方艦隊一開始相距多遠（兩邊相同）。越近越快開打；越遠越要靠偵察找人，也越可能整天找不到。</small></div>';
     h+='<label class="seed">戰局種子（同一個數字會重現同一場）<input id="seed" inputmode="numeric" value="'+(MWS.seed||'')+'"></label>';
   }
   const err=mwsErr();
@@ -82,6 +83,7 @@ function mwsClick(e){
   else if(d.air){const k=d.air,v=Math.max(0,(MWS.air[k]||0)+(+d.d)),cap=mwsCap(MWS.cv);
     MWS.air[k]=Math.min(v,(MWS.air[k]||0)+Math.max(0,cap-mwsAirN()));if(k==='D4Y1C')MWS.air[k]=Math.min(2,MWS.air[k]);}
   else if(d.wpn){MWS.wpn[d.wpn]=d.w;}
+  else if(d.dist){MWS.dist=+d.dist;try{localStorage.setItem('mw-dist',d.dist);}catch(e){}}
   else if(d.doct){const v=d.v;MWS.doct[d.doct]=isNaN(+v)?v:+v;}
   else if(b.id==='sPrev'){MWS.step--;}
   else if(b.id==='sNext'){
@@ -91,6 +93,7 @@ function mwsClick(e){
   mwsRender();
 }
 function mwsInit(){
+  try{const v=+localStorage.getItem('mw-dist');if(MW_DIST[v])MWS.dist=v;}catch(e){}
   mwsSide('J');
   const el=document.getElementById('setup');el.addEventListener('click',mwsClick);
   el.addEventListener('input',e=>{if(e.target.id==='seed')MWS.seed=+e.target.value||0;});
