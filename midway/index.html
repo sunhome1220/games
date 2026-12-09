@@ -31,6 +31,36 @@ body.nolog #log{display:none}
 .panel label{display:block;margin:10px 0 4px;font-size:13px;color:#9fb3c8}
 .panel select,.panel input{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid #34506b;background:#13212f;color:#e8eef5}
 .panel .go{width:100%;margin-top:16px;padding:10px;font-size:17px;background:#2e6aa8}
+#setupW>div{width:min(560px,96vw);max-height:92vh;display:flex;flex-direction:column;padding:0;overflow:hidden}
+#setup{display:flex;flex-direction:column;max-height:92vh}
+.steps{display:flex;gap:4px;padding:10px 12px;border-bottom:1px solid #23384d;font-size:12px;color:#7f93a8;flex-wrap:wrap}
+.steps span{padding:3px 8px;border-radius:999px;background:#13212f}.steps .on{background:#2e6aa8;color:#fff}.steps .done{color:#cfe0f0}
+.sbody{overflow:auto;padding:12px 16px;flex:1}
+.sbody h2{margin:4px 0 8px;font-size:20px}
+.hint{color:#9fb3c8;font-size:13px;margin:4px 0 10px}.bad{color:#ff8a7a}
+.card{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:12px}
+.card b{font-size:17px}.card small{display:block;color:#9fb3c8;margin-top:4px;line-height:1.5}
+.card.on{background:#1f4a78;border-color:#5b97d6}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #ffffff12}
+.rl{flex:1;min-width:0}.rl small{color:#9fb3c8}
+.cnt{display:flex;align-items:center;gap:8px}.cnt button{width:36px;height:36px;padding:0;font-size:18px}.cnt b{min-width:26px;text-align:center;font-size:17px}
+.stats{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 6px;align-items:center;margin-top:6px;font-size:11px;color:#9fb3c8;max-width:300px}
+.sbar{display:block;height:6px;background:#ffffff14;border-radius:3px;overflow:hidden}.sbar i{display:block;height:100%}
+.wp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{padding:5px 10px;font-size:13px;border-radius:999px}
+.drow{padding:10px 0;border-bottom:1px solid #ffffff12}.drow small{display:block;color:#9fb3c8;margin-top:5px;font-size:12px}
+.seed{display:block;margin-top:12px;font-size:13px;color:#9fb3c8}.seed input{width:100%;margin-top:4px;font:inherit;padding:8px;border-radius:8px;border:1px solid #34506b;background:#13212f;color:#e8eef5}
+.nav{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid #23384d}
+.nav .go{margin:0;width:auto;flex:0 0 auto;padding:8px 18px;font-size:16px}.nav .err{flex:1;color:#ff8a7a;font-size:13px;text-align:center}
+button:disabled{opacity:.4;cursor:default}
+.endBox{width:min(640px,96vw)!important;max-height:92vh;display:flex;flex-direction:column;padding:0!important}
+#endBody{overflow:auto;padding:16px 18px}
+#endBody h1{font-size:28px;margin:0 0 6px}#endBody h1.win{color:#8fe3a2}#endBody h1.lose{color:#ff9a8a}
+#endBody h3{margin:16px 0 6px;font-size:16px}#endBody ul{margin:0;padding-left:20px;line-height:1.6;font-size:14px}
+.loss{width:100%;border-collapse:collapse;font-size:13px}.loss td,.loss th{border-bottom:1px solid #ffffff14;padding:6px 4px;text-align:left;vertical-align:top}
+.loss td:first-child{color:#9fb3c8;white-space:nowrap}
+details{margin-top:14px}summary{cursor:pointer;color:#9fc3e0}.full{font-size:12px;max-height:40vh;overflow:auto;margin-top:6px}
+#end .nav{flex-wrap:wrap;justify-content:flex-end}
+#msg{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#0a121ce0;border:1px solid #34506b;border-radius:10px;padding:8px 14px;font-size:14px}
 [hidden]{display:none!important}
 @media (max-width:640px){#logW{left:10px;right:10px;width:auto;top:auto;height:34vh}#clock{font-size:18px}}
 </style>
@@ -41,29 +71,26 @@ body.nolog #log{display:none}
   <span id="clock">05:00</span>
   <div id="spd"><button title="暫停">⏸</button><button class="on">×1</button><button>×4</button><button>×15</button></div>
   <label class="ck"><input type="checkbox" id="auto" checked>攻擊時放慢</label>
+  <label class="ck" title="顯示雙方所有艦隊與飛機（指揮官實際看不到）"><input type="checkbox" id="god">上帝視角</label>
   <span id="slow" hidden>空襲中・慢速播放</span>
   <div id="views"><button data-view="all">全景</button><button data-view="J">日方艦隊</button><button data-view="U">美方艦隊</button></div>
 </div>
 <div id="logW"><button id="logT">戰況紀錄</button><div id="log"></div></div>
-<div class="panel" id="start"><div>
-  <h1>中途島航艦對決</h1>
-  <p>開發中（第 3 段：模型）。飛龍、約克鎮號已是真實外形，其他船艦與飛機仍是暫代外形；先選雙方的預設方案觀戰。</p>
-  <label>日本</label><select id="pJ"></select>
-  <label>美國</label><select id="pU"></select>
-  <label>戰局種子（同一個數字會重現同一場）</label><input id="seed" inputmode="numeric">
-  <button class="go" id="go">開戰</button>
+<div class="panel" id="setupW"><div id="setup"></div></div>
+<div class="panel" id="end" hidden><div class="endBox">
+  <div id="endBody"></div>
+  <div class="nav"><button id="reset">重新配置</button><button id="again2">同配置換一場</button><button id="again" class="go">同一場再看一次</button></div>
 </div></div>
-<div class="panel" id="end" hidden><div>
-  <h1 id="endT"></h1><p id="endD"></p>
-  <button class="go" id="again">再來一場</button>
-</div></div>
-<script src="vendor/three.min.js?v=2026-12-09.02"></script>
-<script src="js/data.js?v=2026-12-09.02"></script>
-<script src="js/sim.js?v=2026-12-09.02"></script>
-<script src="js/scene.js?v=2026-12-09.02"></script>
-<script src="js/camera.js?v=2026-12-09.02"></script>
-<script src="js/models.js?v=2026-12-09.02"></script>
-<script src="js/view.js?v=2026-12-09.02"></script>
-<script src="js/main.js?v=2026-12-09.02"></script>
+<div id="msg" hidden></div>
+<script src="vendor/three.min.js?v=2026-12-09.03"></script>
+<script src="js/data.js?v=2026-12-09.03"></script>
+<script src="js/sim.js?v=2026-12-09.03"></script>
+<script src="js/scene.js?v=2026-12-09.03"></script>
+<script src="js/camera.js?v=2026-12-09.03"></script>
+<script src="js/models.js?v=2026-12-09.03"></script>
+<script src="js/view.js?v=2026-12-09.03"></script>
+<script src="js/setup.js?v=2026-12-09.03"></script>
+<script src="js/report.js?v=2026-12-09.03"></script>
+<script src="js/main.js?v=2026-12-09.03"></script>
 </body>
 </html>
