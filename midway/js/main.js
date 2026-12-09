@@ -49,6 +49,7 @@ function mwmTick(dt){
   const S=MWM.S;if(!S)return;
   let rate=MW_SPEEDS[MWM.speed];
   const hot=MWM.auto&&mwmHot(S);if(hot&&rate>0.25)rate=0.25;
+  MWM.rate=S.over?0:rate;
   $('slow').hidden=!(hot&&MW_SPEEDS[MWM.speed]>0.25);
   if(!S.over){
     MWM.acc+=dt*rate;
@@ -107,9 +108,21 @@ function mwmLoop(now){
     mwfxFrame(S,MWM.speed?dt:0,me,me?mwvSeen(S,me).fleet:true);}
   const fp=S&&MWM.pick?mwvPos(S,MWM.frac,MWM.pick):null;
   if(MWM.pick&&!fp)MWM.pick=null;
+  mwmDrift(fp);
   mwcStep(dt,fp);
   mw3Frame(S?S.t:0,MWM.wall);
   requestAnimationFrame(mwmLoop);
+}
+/* 鏡頭追蹤艦隊時，遊戲時間是真實的幾十倍，船相對海面滑得飛快、看久眼睛累。
+   讓海面（和煙、水花等粒子）跟著被追蹤的目標漂移，只留下「真實速度」的相對運動。 */
+function mwmDrift(fp){
+  const key=MWM.pick?JSON.stringify(MWM.pick):'';
+  if(fp&&MWM.dLast&&MWM.dKey===key&&MWM.rate>0){
+    const dx=fp.x-MWM.dLast.x,dz=fp.z-MWM.dLast.z,k=1-1/(60*MWM.rate);   // 60×rate＝每真實秒經過的遊戲秒數
+    if(dx*dx+dz*dz<4e6&&k>0){const mx=dx*k,mz=dz*k;MW3.drift.x+=mx;MW3.drift.y+=mz;
+      if(typeof MWFX!=='undefined'&&MWFX.smoke)for(const ps of [MWFX.smoke,MWFX.fire,MWFX.water])for(const o of ps.P){o.p[0]+=mx;o.p[2]+=mz;}}
+  }
+  MWM.dLast=fp?fp.clone():null;MWM.dKey=key;
 }
 function mwmResize(){const c=$('cv');mw3Resize(c.clientWidth,c.clientHeight);}
 
