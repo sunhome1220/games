@@ -10,7 +10,8 @@ const {chromium}=require('playwright');const path=require('path');
   for(let i=0;i<5;i++)await p.click('#sNext');   // 配置五步都用預設值，最後一步是「開戰」
   await p.waitForTimeout(1000);
   const r=await p.evaluate(()=>{const W=__mw;W.MWM.speed=0;let n=0;while(!W.MWM.S.over&&n<2000){W.mwmStep();n++;}return {t:W.MWM.S.t,w:W.MWM.S.winner};});
-  await p.evaluate(()=>{__mw.MWM.speed=1;});await p.waitForTimeout(800);
+  await p.evaluate(()=>{__mw.MWM.speed=1;});
+  await p.waitForFunction(()=>!document.getElementById('end').hidden,null,{timeout:45000}).catch(()=>{});   // 空襲動畫播完才顯示結果
   const end=await p.evaluate(()=>!document.getElementById('end').hidden&&document.querySelector('#endBody h1').textContent);
   if(process.argv[2])await p.screenshot({path:path.join(process.argv[2],'view_end.png')});
   const res=[[errs.length===0,'沒有頁面錯誤 '+JSON.stringify(errs)],[!!end,'播完顯示結果「'+end+'」（'+JSON.stringify(r)+'）']];
