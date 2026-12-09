@@ -33,7 +33,8 @@ function mwsRender(){
   let h='<div class="steps">'+MWS_STEPS.map((n,i)=>'<span class="'+(i===s?'on':i<s?'done':'')+'">'+(i+1)+'. '+n+'</span>').join('')+'</div><div class="sbody">';
   if(s===0){
     h+='<h2>選擇陣營</h2><p class="hint">雙方各 1 艘航艦加護衛艦，同樣的點數預算。你配置好艦隊與戰術後，由艦隊指揮官依你的戰術自動作戰；對手由電腦從幾套方案中挑一套，開戰前看不到。</p>';
-    for(const k of ['J','U'])h+='<button class="card'+(sd===k?' on':'')+'" data-side="'+k+'"><b>'+MW_SIDES[k].name+'</b><small>'+(k==='J'?'零戰強、魚雷好；飛機較少、損管較差、只靠目視警戒':'雷達提早預警、防空與損管較好、飛機多；魚雷機性能差')+'</small></button>';
+    h+='<p class="hint">不過雙方能力不對稱（雷達、損管、機種），和 1942 年的史實一樣美方比較佔優勢。</p>';
+    for(const k of ['J','U'])h+='<button class="card'+(sd===k?' on':'')+'" data-side="'+k+'"><b>'+MW_SIDES[k].name+' <span class="diff '+k+'">'+MW_SIDES[k].diff+'</span></b><small class="dn">'+MW_SIDES[k].diffNote+'</small><small>'+(k==='J'?'零戰強、魚雷好；飛機較少、損管較差、只靠目視警戒':'雷達提早預警、防空與損管較好、飛機多；魚雷機性能差')+'</small></button>';
   }else if(s===1){
     h+='<h2>選擇航艦</h2>';
     for(const [k,c] of Object.entries(MW_CV)){if(c.side!==sd)continue;
