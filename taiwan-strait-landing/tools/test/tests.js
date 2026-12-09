@@ -311,9 +311,9 @@ add('中美航艦對決：國軍由電腦、艦載機要下令','medium',async c
     let a=null;
     for(let i=0;i<200&&!a;i++){a=await p.evaluate(()=>{const m=document.querySelector('#modal');if(!m.hidden){const e=m.querySelector('#evGo,#evOk:not([disabled]),#itGo,#evRoll,#nwGo')||m.querySelector('.opt:not(.on)')||m.querySelector('.opt');if(e)e.click();return null;}
       if(!(humanTurn()&&!S.busy&&S.phase==='def'&&S.twAiNote))return null;const tw=S.units.find(u=>u.side==='def'&&!u.ally&&!isShip(u));
-      return {n:Object.keys(MISSION.D.us||{}).length+uscPieces().length,ai:S.log.some(x=>/國軍由電腦指揮/.test(x.msg)),lock:misTwLock(tw)&&!misTwLock(uscPieces()[0]||{side:'def',ally:'US'}),cvw:MISSION.D.cvwManual,ally:allyHuman()};});
+      return {n:Object.keys(MISSION.D.us||{}).length+uscPieces().length,ai:S.log.some(x=>/國軍由電腦指揮/.test(x.msg)),lock:misTwLock(tw)&&!misTwLock(uscPieces()[0]||{side:'def',ally:'US'}),cvw:MISSION.D.cvwManual,ally:allyHuman(),sim:(()=>{const e=S.units.find(u=>u.side==='atk'&&simulT(u)&&alive(u)&&u.hp>1);if(!e)return 'noship';const h=e.hp;const on=simulOn();damage(e,1,'測試');const q=e.hp===h&&e.pend===1;simulFlush();return on&&q&&e.hp===h-1&&!e.pend;})()};});
       if(!a)await p.waitForTimeout(200);}
-    r.push([a&&a.n>=2&&a.ai&&a.lock&&a.cvw&&a.ally,id+'：第 1 回合守方階段兩支美軍航艦在場、國軍已由電腦行動、國軍棋子不能選取、玩家操作盟軍 '+JSON.stringify(a)]);
+    r.push([a&&a.n>=2&&a.ai&&a.lock&&a.cvw&&a.ally&&a.sim===true,id+'：第 1 回合守方階段兩支美軍航艦在場、國軍已由電腦行動、國軍棋子不能選取、玩家操作盟軍、艦艇傷害延到回合結束同時生效 '+JSON.stringify(a)]);
     r.push(...noErr(p,id));await p.close();}
   return r;});
 add('任務列表：點選看詳細，按開始任務才開局','medium',async c=>{const r=[];
