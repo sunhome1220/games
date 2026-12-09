@@ -23,6 +23,7 @@ function mwvSetLabel(s,text,col,small){
 }
 
 function mwvShipMesh(side,s){
+  const real=typeof mwmShip==='function'&&mwmShip(s.cls);if(real)return real;   // 已做好真實外形的艦型
   const info=s.cv?MW_CV[s.cls]:MW_ESC[s.cls],L=info.L,B=info.B,g=new THREE.Group();
   const hull=new THREE.Mesh(new THREE.BoxGeometry(B*0.9,9,L),new THREE.MeshStandardMaterial({color:0x6b7178,roughness:.8}));hull.position.y=4;g.add(hull);
   if(s.cv){

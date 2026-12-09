@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>中途島航艦對決｜模型檢視</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#e8eef5;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui{position:fixed;top:0;left:0;right:0;padding:10px;display:flex;flex-wrap:wrap;gap:6px;background:linear-gradient(#0a121cdd,#0a121c00)}
+button{font:inherit;color:#e8eef5;background:#1b2a3a;border:1px solid #34506b;border-radius:8px;padding:6px 10px;cursor:pointer}
+button.on{background:#2e6aa8;border-color:#5b97d6}
+#cap{position:fixed;left:12px;bottom:12px;background:#0a121cc8;border:1px solid #23384d;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.5;max-width:min(520px,90vw)}
+#cap b{font-size:18px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ui"></div>
+<div id="cap"></div>
+<script src="vendor/three.min.js?v=2026-12-09.02"></script>
+<script src="js/data.js?v=2026-12-09.02"></script>
+<script src="js/sim.js?v=2026-12-09.02"></script>
+<script src="js/scene.js?v=2026-12-09.02"></script>
+<script src="js/camera.js?v=2026-12-09.02"></script>
+<script src="js/models.js?v=2026-12-09.02"></script>
+<script>
+'use strict';
+const LIST=[['hiryu','ship'],['yorktown','ship'],['A6M2','plane'],['D3A1','plane'],['B5N2','plane'],['F4F4','plane'],['SBD3','plane'],['TBD1','plane']];
+let cur=null,spin=true;
+function show(k){
+  if(cur)MW3.scene.remove(cur);
+  const kind=LIST.find(x=>x[0]===k)[1];
+  cur=kind==='ship'?mwmShip(k):mwmPlane(k);
+  const info=kind==='ship'?MW_CV[k]:MW_PLANES[k];
+  if(kind==='plane'){cur.position.y=60;MWC.tgt.set(0,60,0);MWC.dist=info.span*1.7;MWC.pitch=0.3;}
+  else{MWC.tgt.set(0,8,0);MWC.dist=info.L*1.25;MWC.pitch=0.32;}
+  MW3.scene.add(cur);
+  document.querySelectorAll('#ui button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  document.getElementById('cap').innerHTML=kind==='ship'
+    ?'<b>'+info.name+'</b>（'+MW_SIDES[info.side].name+'）<br>全長 '+info.L+' m、艦寬 '+info.B+' m；艦島在'+info.island+'舷'
+    :'<b>'+info.name+'</b>（'+MW_SIDES[info.side].name+'）<br>翼展 '+info.span+' m、機長 '+info.len+' m';
+}
+window.addEventListener('load',()=>{
+  const cv=document.getElementById('cv');mw3Init(cv);
+  const rs=()=>mw3Resize(cv.clientWidth,cv.clientHeight);rs();window.addEventListener('resize',rs);
+  const q=new URLSearchParams(location.search);
+  mw3Time(+(q.get('t')||240));
+  for(const [k,kind] of LIST){const b=document.createElement('button');b.dataset.k=k;b.textContent=kind==='ship'?MW_CV[k].name:MW_PLANES[k].short;b.onclick=()=>show(k);document.getElementById('ui').appendChild(b);}
+  mwcBind(cv,null);cv.addEventListener('pointerdown',()=>spin=false);
+  show(q.get('m')||'hiryu');
+  if(q.has('yaw')){MWC.yaw=+q.get('yaw');spin=false;}if(q.has('pitch'))MWC.pitch=+q.get('pitch');if(q.has('dist'))MWC.dist*=+q.get('dist');
+  let last=0,wall=0;
+  const loop=now=>{const dt=last?Math.min(.1,(now-last)/1000):0;last=now;wall+=dt;
+    if(spin)MWC.yaw+=dt*0.25;
+    if(cur&&cur.userData.prop)cur.userData.prop.rotation.z+=dt*40;
+    mwcStep(dt,null);mw3Frame(0,wall);requestAnimationFrame(loop);};
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
