@@ -137,7 +137,7 @@ function mwLaunchScouts(S,sd){
     const k=sd.id==='U'?'SBD3':'B5N2',a=sd.air[k];const m=Math.min(want-n,a?a.ready:0);
     if(m>0){a.ready-=m;a.spot+=m;mwDeckPush(sd,{k:'launch',pkg:{[k]:m},scout:true,brgs:brgs.slice(n)});n+=m;}
   }
-  mwLog(S,sd.id,'派出偵察機 '+n+' 架，扇形搜索方位 '+Math.round((sd.intelBrg+360)%360)+'° 一帶。');
+  if(n)mwLog(S,sd.id,'派出偵察機 '+n+' 架，扇形搜索方位 '+Math.round((sd.intelBrg+360)%360)+'° 一帶。');
 }
 function mwReport(S,sd,foe,acc,cvP){
   const R=S.R,gx=()=>(R()+R()+R()-1.5)*acc;
@@ -315,7 +315,10 @@ function mwSink(S,sd,s){
   }else foe.sunkCost+=MW_ESC[s.cls].cost;
   mwLog(S,sd.id,'「'+s.name+'」沉沒。','sink');
 }
-function mwOut(S,sd,why){if(sd.out)return;sd.out=true;sd.outWhy=why;mwLog(S,sd.id,'航艦「'+mwCV(sd).name+'」'+why+'，無法再起降飛機。','out');}
+function mwOut(S,sd,why){if(sd.out)return;sd.out=true;sd.outWhy=why;
+  // 艦上的飛機無法再起飛，計為損失
+  for(const [k,a] of Object.entries(sd.air)){mwLose(sd,k,a.ready+a.spot+a.prep.reduce((x,p)=>x+p.n,0));a.ready=0;a.spot=0;a.prep=[];}
+  mwLog(S,sd.id,'航艦「'+mwCV(sd).name+'」'+why+'，無法再起降飛機。','out');}
 
 function mwShipStep(S,sd){
   const cv=mwCV(sd);

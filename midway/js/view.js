@@ -57,32 +57,43 @@ function mwvGroupText(g){
 }
 
 /* 每個畫面更新一次；f＝這一分鐘內的進度（0～1）用來內插 */
-function mwvSync(S,f){
+/* 指揮官看得到的：敵艦隊在我方任何飛機或艦隊的目視距離內；敵機在我方艦隊附近（美方雷達 110 km、日方目視 40 km）或我方飛機附近 */
+function mwvSeen(S,me){
+  const foe=S.sides[mwFoe(me)],mine=S.groups.filter(g=>g.side===me&&g.st!=='hold'&&g.st!=='form');
+  const vis=mwVis(S,foe);const fleet=mwD(S.sides[me],foe)<vis||mine.some(g=>mwD(g,foe)<vis);
+  const R=me==='U'?110:40,grp=new Set();
+  for(const g of S.groups)if(g.side!==me&&(mwD(g,S.sides[me])<R||mine.some(m=>mwD(m,g)<25)||fleet&&mwD(g,foe)<20))grp.add(g.id);
+  return {fleet,grp};
+}
+function mwvSync(S,f,me){
+  const seen=me?mwvSeen(S,me):null;
   for(const sd of Object.values(S.sides)){
+    const hide=me&&sd.id!==me&&!seen.fleet;
     const c=mwvLerp(sd,f);
     const hdg=THREE.MathUtils.degToRad(sd.ph!=null?sd.ph+(((sd.hdg-sd.ph+540)%360)-180)*f:sd.hdg);
     for(const s of sd.ships){
       const m=MWV.ships.get(s);if(!m)continue;
-      m.visible=!s.sunk;
+      m.visible=!s.sunk&&!hide;
       const h=hdg,cs=Math.cos(h),sn=Math.sin(h);
       m.position.copy(mwW(c.x+s.ox*cs+s.oy*sn,c.y-s.ox*sn+s.oy*cs,0));m.rotation.y=-h;
     }
-    const l=MWV.fleetLbl[sd.id];l.position.copy(mwW(c.x,c.y,300));
-    mwvSetLabel(l,MW_SIDES[sd.id].flag+'　'+mwCV(sd).name+' 艦隊'+(sd.out?'（'+sd.outWhy+'）':''),MW_COL[sd.id]);
+    const l=MWV.fleetLbl[sd.id];l.position.copy(mwW(c.x,c.y,300));l.visible=!hide;
+    mwvSetLabel(l,(me?(sd.id===me?'我方':'敵方')+'　':MW_SIDES[sd.id].flag+'　')+mwCV(sd).name+' 艦隊'+(sd.out?'（'+sd.outWhy+'）':''),MW_COL[sd.id]);
     // 敵情回報位置（半透明圈，越舊越淡）
     const ring=MWV.rings[sd.id],ct=sd.contact;
-    if(ct){const age=S.t-ct.t;ring.material.opacity=Math.max(0,0.45*(1-age/120));ring.position.x=ct.x*1000;ring.position.z=-ct.y*1000;}
+    if(me&&sd.id!==me)ring.material.opacity=0;
+    else if(ct){const age=S.t-ct.t;ring.material.opacity=Math.max(0,0.45*(1-age/120));ring.position.x=ct.x*1000;ring.position.z=-ct.y*1000;}
     else ring.material.opacity=0;
   }
-  const seen=new Set();
+  const live=new Set();
   for(const g of S.groups){
-    seen.add(g.id);let o=MWV.groups.get(g.id);
+    live.add(g.id);let o=MWV.groups.get(g.id);
     if(!o){o=mwvLabel(mwvGroupText(g),MW_COL[g.side],true);o.userData.pick={group:g.id};MW3.scene.add(o);MWV.groups.set(g.id,o);MWV.pick.push(o);}
     mwvSetLabel(o,mwvGroupText(g),MW_COL[g.side],true);
     const p=mwvLerp(g,f);o.position.copy(mwW(p.x,p.y,MW_ALT[g.kind]||2000));
-    o.visible=g.st!=='hold'&&g.st!=='form';
+    o.visible=g.st!=='hold'&&g.st!=='form'&&(!me||g.side===me||seen.grp.has(g.id));
   }
-  for(const [id,o] of MWV.groups)if(!seen.has(id)){MW3.scene.remove(o);o.material.map.dispose();MWV.groups.delete(id);MWV.pick=MWV.pick.filter(x=>x!==o);}
+  for(const [id,o] of MWV.groups)if(!live.has(id)){MW3.scene.remove(o);o.material.map.dispose();MWV.groups.delete(id);MWV.pick=MWV.pick.filter(x=>x!==o);}
 }
 /* 跟隨目標的目前位置 */
 function mwvPos(S,f,pick){

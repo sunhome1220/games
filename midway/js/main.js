@@ -4,13 +4,23 @@ const MWM={S:null,acc:0,speed:2,auto:true,logN:0,pick:null,last:0,wall:0,frac:0}
 const MW_SPEEDS=[0,2,8,30];   // 遊戲分鐘／真實秒
 const $=id=>document.getElementById(id);
 
-function mwmCfg(sd,i){const p=MW_PRESETS[sd][i];return {cv:p.cv,esc:p.esc,wpn:p.wpn,doct:p.doct};}
-function mwmStart(){
-  const seed=+$('seed').value||Math.floor(Math.random()*1e6);$('seed').value=seed;
-  MWM.S=mwNew({J:mwmCfg('J',+$('pJ').value),U:mwmCfg('U',+$('pU').value)},seed);
-  MWM.acc=0;MWM.logN=0;MWM.frac=0;MWM.pick=null;$('log').innerHTML='';$('end').hidden=true;$('start').hidden=true;
+function mwmCfg(sd,i){const p=MW_PRESETS[sd][i];return {cv:p.cv,esc:p.esc,wpn:p.wpn,doct:p.doct,name:p.name};}
+/* 玩家配置好的艦隊 vs 電腦從預設方案挑一套（依種子） */
+function mwmStartPlayer(cfg,side,seed){
+  seed=seed||Math.floor(Math.random()*1e6);MWS.seed=seed;MWM.player=side;MWM.lastCfg={cfg,side,seed};
+  const foe=mwFoe(side),c={};c[side]=cfg;c[foe]=mwmCfg(foe,seed%MW_PRESETS[foe].length);
+  mwmBegin(c,seed);
+}
+/* 除錯：雙方都用預設方案（上帝視角） */
+function mwmStart(j,u,seed){MWM.player=null;mwmBegin({J:mwmCfg('J',j),U:mwmCfg('U',u)},seed||Math.floor(Math.random()*1e6));}
+function mwmBegin(cfg,seed){
+  MWM.S=mwNew(cfg,seed);
+  MWM.acc=0;MWM.logN=0;MWM.frac=0;MWM.pick=null;$('log').innerHTML='';$('end').hidden=true;
+  $('setupW').hidden=true;$('god').checked=!MWM.player;MWM.god=!MWM.player;
+  document.querySelector('[data-view=J]').textContent=MWM.player?(MWM.player==='J'?'我方艦隊':'敵方艦隊'):'日方艦隊';
+  document.querySelector('[data-view=U]').textContent=MWM.player?(MWM.player==='U'?'我方艦隊':'敵方艦隊'):'美方艦隊';
   mw3Clouds(MWM.S);mwvBuild(MWM.S);mwmTick(0);
-  mwmView('all',true);
+  if(MWM.player){MWM.pick={fleet:MWM.player};MWC.tgt.copy(mwvPos(MWM.S,0,MWM.pick));MWC.dist=9000;MWC.pitch=0.3;}else mwmView('all',true);
 }
 function mwmStep(){
   const S=MWM.S;
@@ -40,33 +50,40 @@ function mwmTick(dt){
 function mwmLog(){
   const S=MWM.S,box=$('log');
   while(MWM.logN<S.log.length){
-    const l=S.log[MWM.logN++],d=document.createElement('div');
+    const l=S.log[MWM.logN++];
+    if(!mwmLogVis(l))continue;
+    const d=document.createElement('div');
     d.className='ll '+(l.side||'n')+' '+(l.kind||'');
     d.innerHTML='<b>'+mwHHMM(l.t)+'</b> '+(l.side?'<i>'+MW_SIDES[l.side].flag+'</i>':'')+l.msg;
     box.appendChild(d);
   }
   box.scrollTop=box.scrollHeight;
 }
+/* 指揮官看得到的紀錄：我方與中立；敵方只看得到起火、沉沒、失能（上帝視角全部） */
+function mwmLogVis(l){return MWM.god||!MWM.player||!l.side||l.side===MWM.player||['fire','sink','out','end'].includes(l.kind);}
 function mwmEnd(){
-  const S=MWM.S,w=S.winner;
-  $('endT').textContent=w==='draw'?'平手':MW_SIDES[w].name+'獲勝';
-  $('endD').textContent=(S.byScore?'依戰果計分　':'')+'日方 '+S.score.J+'：美方 '+S.score.U;
-  $('end').hidden=false;
+  $('endBody').innerHTML=mwrHTML(MWM.S,MWM.player);
+  $('again').hidden=!MWM.lastCfg;$('end').hidden=false;
 }
 function mwmView(k,instant){
   const S=MWM.S;if(!S)return;
   if(k==='all'){
     const J=S.sides.J,U=S.sides.U,m=mwW((J.x+U.x)/2,(J.y+U.y)/2,0),d=Math.hypot(J.x-U.x,J.y-U.y)*1000;
     MWC.follow=null;mwcFlyTo(m,Math.max(1.5e5,d*1.1),1.0);if(instant)MWC.fly.t=1;
-  }else{MWM.pick={fleet:k};mwcFlyTo(mwvPos(S,MWM.frac,MWM.pick),6000,0.35);}
+  }else if(MWM.player&&!MWM.god&&k!==MWM.player&&!mwvSeen(S,MWM.player).fleet){
+    const c=S.sides[MWM.player].contact;
+    if(c){MWM.pick=null;mwcFlyTo(mwW(c.x,c.y,0),6e4,0.6);mwmMsg('敵艦隊目前不在視線內，飛到最後回報的位置（'+mwHHMM(c.t)+'）。');}
+    else mwmMsg('還沒發現敵艦隊。');
+  }else{MWM.pick={fleet:k};mwcFlyTo(mwvPos(S,MWM.frac,MWM.pick),9000,0.3);}
 }
+function mwmMsg(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>m.hidden=true,3500);}
 function mwmSpeed(i){MWM.speed=i;document.querySelectorAll('#spd button').forEach((b,j)=>b.classList.toggle('on',j===i));}
 
 function mwmLoop(now){
   const dt=MWM.last?Math.min(0.1,(now-MWM.last)/1000):0;MWM.last=now;MWM.wall+=dt;
   mwmTick(dt);
   const S=MWM.S;
-  if(S){mwvSync(S,MWM.frac);mw3Time(Math.min(S.t-1+MWM.frac,MW_END));}
+  if(S){mwvSync(S,MWM.frac,MWM.god?null:MWM.player);mw3Time(Math.min(S.t-1+MWM.frac,MW_END));}
   const fp=S&&MWM.pick?mwvPos(S,MWM.frac,MWM.pick):null;
   if(MWM.pick&&!fp)MWM.pick=null;
   mwcStep(dt,fp);
@@ -77,9 +94,11 @@ function mwmResize(){const c=$('cv');mw3Resize(c.clientWidth,c.clientHeight);}
 
 window.addEventListener('load',()=>{
   const cv=$('cv');mw3Init(cv);mwmResize();window.addEventListener('resize',mwmResize);
-  for(const sd of ['J','U'])MW_PRESETS[sd].forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=MW_CV[p.cv].name+'｜'+p.name;$('p'+sd).appendChild(o);});
-  $('pU').value=0;$('seed').value=Math.floor(Math.random()*1e6);
-  $('go').onclick=mwmStart;$('again').onclick=()=>{$('end').hidden=true;$('start').hidden=false;};
+  mwsInit();
+  $('again').onclick=()=>{const c=MWM.lastCfg;$('end').hidden=true;mwmStartPlayer(c.cfg,c.side,c.seed);};
+  $('again2').onclick=()=>{const c=MWM.lastCfg;$('end').hidden=true;mwmStartPlayer(c.cfg,c.side,0);};
+  $('reset').onclick=()=>{$('end').hidden=true;MWM.S=null;MWS.step=0;mwsRender();$('setupW').hidden=false;};
+  $('god').onchange=e=>{MWM.god=e.target.checked;$('log').innerHTML='';MWM.logN=0;};
   document.querySelectorAll('#spd button').forEach((b,i)=>b.onclick=()=>mwmSpeed(i));
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>mwmView(b.dataset.view));
   $('auto').onchange=e=>MWM.auto=e.target.checked;
@@ -87,7 +106,7 @@ window.addEventListener('load',()=>{
   mwcBind(cv,(x,y)=>{if(!MWM.S)return;const p=mwvPick(x,y,cv.clientWidth,cv.clientHeight);if(p){MWM.pick=p;mwcFlyTo(mwvPos(MWM.S,MWM.frac,p),p.group?15000:6000,0.35);}});
   mw3Time(60);MWC.dist=2e4;MWC.pitch=0.12;
   const q=new URLSearchParams(location.search);
-  if(q.has('auto')){$('pJ').value=+q.get('j')||0;$('pU').value=+q.get('u')||0;if(q.get('seed'))$('seed').value=q.get('seed');mwmStart();}
+  if(q.has('auto'))mwmStart(+q.get('j')||0,+q.get('u')||0,+q.get('seed')||0);
   requestAnimationFrame(mwmLoop);
-  if(q.has('debug'))window.__mw={MWM,MWC,MW3,mwmStep,mwmView,mwvSync,mw3Time};
+  if(q.has('debug'))window.__mw={MWM,MWC,MW3,MWS,mwmStep,mwmView,mwvSync,mw3Time,mwmStartPlayer};
 });
