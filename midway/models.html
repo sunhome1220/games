@@ -18,27 +18,27 @@ button.on{background:#2e6aa8;border-color:#5b97d6}
 <canvas id="cv"></canvas>
 <div id="ui"></div>
 <div id="cap"></div>
-<script src="vendor/three.min.js?v=2026-12-09.02"></script>
-<script src="js/data.js?v=2026-12-09.02"></script>
-<script src="js/sim.js?v=2026-12-09.02"></script>
-<script src="js/scene.js?v=2026-12-09.02"></script>
-<script src="js/camera.js?v=2026-12-09.02"></script>
-<script src="js/models.js?v=2026-12-09.02"></script>
+<script src="vendor/three.min.js?v=2026-12-09.06"></script>
+<script src="js/data.js?v=2026-12-09.06"></script>
+<script src="js/sim.js?v=2026-12-09.06"></script>
+<script src="js/scene.js?v=2026-12-09.06"></script>
+<script src="js/camera.js?v=2026-12-09.06"></script>
+<script src="js/models.js?v=2026-12-09.06"></script>
 <script>
 'use strict';
-const LIST=[['hiryu','ship'],['yorktown','ship'],['A6M2','plane'],['D3A1','plane'],['B5N2','plane'],['F4F4','plane'],['SBD3','plane'],['TBD1','plane']];
+const LIST=[...Object.keys(MW_CV).map(k=>[k,'ship']),...Object.keys(MW_ESC).map(k=>[k,'ship']),['A6M2','plane'],['D3A1','plane'],['B5N2','plane'],['F4F4','plane'],['SBD3','plane'],['TBD1','plane']];
 let cur=null,spin=true;
 function show(k){
   if(cur)MW3.scene.remove(cur);
   const kind=LIST.find(x=>x[0]===k)[1];
   cur=kind==='ship'?mwmShip(k):mwmPlane(k);
-  const info=kind==='ship'?MW_CV[k]:MW_PLANES[k];
+  const info=kind==='ship'?(MW_CV[k]||MW_ESC[k]):MW_PLANES[k];
   if(kind==='plane'){cur.position.y=60;MWC.tgt.set(0,60,0);MWC.dist=info.span*1.7;MWC.pitch=0.3;}
   else{MWC.tgt.set(0,8,0);MWC.dist=info.L*1.25;MWC.pitch=0.32;}
   MW3.scene.add(cur);
   document.querySelectorAll('#ui button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   document.getElementById('cap').innerHTML=kind==='ship'
-    ?'<b>'+info.name+'</b>（'+MW_SIDES[info.side].name+'）<br>全長 '+info.L+' m、艦寬 '+info.B+' m；艦島在'+info.island+'舷'
+    ?'<b>'+info.name+'</b>（'+MW_SIDES[info.side].name+'）<br>全長 '+info.L+' m、艦寬 '+info.B+' m'+(info.island?'；艦島在'+info.island+'舷':'')
     :'<b>'+info.name+'</b>（'+MW_SIDES[info.side].name+'）<br>翼展 '+info.span+' m、機長 '+info.len+' m';
 }
 window.addEventListener('load',()=>{
@@ -46,7 +46,7 @@ window.addEventListener('load',()=>{
   const rs=()=>mw3Resize(cv.clientWidth,cv.clientHeight);rs();window.addEventListener('resize',rs);
   const q=new URLSearchParams(location.search);
   mw3Time(+(q.get('t')||240));
-  for(const [k,kind] of LIST){const b=document.createElement('button');b.dataset.k=k;b.textContent=kind==='ship'?MW_CV[k].name:MW_PLANES[k].short;b.onclick=()=>show(k);document.getElementById('ui').appendChild(b);}
+  for(const [k,kind] of LIST){const b=document.createElement('button');b.dataset.k=k;b.textContent=kind==='ship'?(MW_CV[k]?MW_CV[k].name:MW_ESC[k].name.replace(/級.*/,'級')):MW_PLANES[k].short;b.onclick=()=>show(k);document.getElementById('ui').appendChild(b);}
   mwcBind(cv,null);cv.addEventListener('pointerdown',()=>spin=false);
   show(q.get('m')||'hiryu');
   if(q.has('yaw')){MWC.yaw=+q.get('yaw');spin=false;}if(q.has('pitch'))MWC.pitch=+q.get('pitch');if(q.has('dist'))MWC.dist*=+q.get('dist');
