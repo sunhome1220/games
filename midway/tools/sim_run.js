@@ -12,12 +12,12 @@ if(args[0]==='--log'){
   console.log(JSON.stringify({score:S.score,lost:{J:S.sides.J.lost,U:S.sides.U.lost}}));
   process.exit(0);
 }
-const N=+args[0]||30;const tally={J:0,U:0,draw:0};const rows={};let fire=0,surf=0,miss=0,endT=0,score=0;
+const N=+args[0]||30;const tally={J:0,U:0,draw:0};const rows={};let fire=0,surf=0,miss=0,endT=0,score=0,atkT=0,atkN=0;
 for(let s=1;s<=N;s++)for(let i=0;i<3;i++)for(let j=0;j<3;j++){
   const S=M.mwRun({J:cfgOf('J',MW_PRESETS.J[i]),U:cfgOf('U',MW_PRESETS.U[j])},s*97+i*7+j);
   tally[S.winner]++;const k=i+'-'+j;rows[k]=rows[k]||{J:0,U:0,draw:0};rows[k][S.winner]++;
-  fire+=S.sides.J.fireCaught+S.sides.U.fireCaught;surf+=S.surfLog?1:0;miss+=S.log.filter(l=>l.kind==='miss').length;endT+=S.t;if(S.byScore)score++;
+  fire+=S.sides.J.fireCaught+S.sides.U.fireCaught;surf+=S.surfLog?1:0;miss+=S.log.filter(l=>l.kind==='miss').length;endT+=S.t;if(S.byScore)score++;if(S.fx.length){atkT+=S.fx[0].t;atkN++;}
 }
 const T=N*9;
-console.log('勝負',tally,'依計分',score,'平均結束',M.mwHHMM(endT/T),'引火/場',(fire/T).toFixed(2),'水面交戰場',surf,'攻擊隊找不到敵人/場',(miss/T).toFixed(2));
+console.log('勝負',tally,'依計分',score,'平均結束',M.mwHHMM(endT/T),'引火/場',(fire/T).toFixed(2),'水面交戰場',surf,'攻擊隊找不到敵人/場',(miss/T).toFixed(2),'首次空襲',atkN?M.mwHHMM(atkT/atkN):'—','（'+atkN+'／'+T+' 場有空襲）');
 console.log(rows);

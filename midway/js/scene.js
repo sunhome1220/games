@@ -123,10 +123,12 @@ function mw3Clouds(S){
   MW3.scene.add(grp);MW3.clouds=grp;
 }
 
+MW3.drift=new THREE.Vector2();
 function mw3Frame(simT,wallT){
   const u=MW3.ocean.material.uniforms,c=MW3.cam.position;
   u.uTime.value=wallT;u.uCam.value.copy(c);
-  u.uOff.value.set(((c.x%2400)+2400)%2400,((c.z%2400)+2400)%2400);
+  const dx=c.x-MW3.drift.x,dz=c.z-MW3.drift.y;   // drift：海面跟著鏡頭追蹤的艦隊漂移（見 main.js 的 mwmDrift）
+  u.uOff.value.set(((dx%2400)+2400)%2400,((dz%2400)+2400)%2400);
   const h=Math.max(c.y,100),far=Math.min(2.5e6,Math.max(6e4,h*60));
   MW3.ocean.position.set(c.x,0,c.z);MW3.ocean.scale.set(far*2,1,far*2);u.uFar.value=far;
   MW3.sun.position.copy(c).addScaledVector(MW3.sunDir,1e5);MW3.sun.target.position.copy(c);
