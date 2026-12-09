@@ -15,7 +15,7 @@ const mwHHMM=t=>{const m=300+Math.round(t);return String(Math.floor(m/60)).padSt
 /* cfg：{J:{cv,esc:[類型…],air:{機型:架數},wpn:{機型:武器},doct}, U:{…}} */
 function mwNew(cfg,seed){
   const R=mwRng(seed||1);
-  const S={t:0,seed:seed||1,R,gid:0,groups:[],log:[],pend:[],fx:[],over:false,winner:null,clouds:[],sides:{}};
+  const S={t:0,seed:seed||1,R,gid:0,groups:[],log:[],pend:[],fx:[],picks:{J:{},U:{}},human:{},wait:null,over:false,winner:null,clouds:[],sides:{}};
   for(let i=0;i<14;i++)S.clouds.push({x:R()*MW_MAP,y:R()*MW_MAP,r:30+R()*50});
   const j={x:150+R()*100,y:250+R()*300};
   const ang=(60+R()*60)*Math.PI/180, D=cfg.dist||MW_DIST0,dist=D+R()*D*0.2;
@@ -154,15 +154,15 @@ function mwReport(S,sd,foe,acc,cvP){
 function mwEst(sd,t){const c=sd.contact;if(!c)return null;const dt=t-c.t;return{x:c.x+(c.vx||0)*dt,y:c.y+(c.vy||0)*dt};}
 
 /* ---------- 攻擊隊 ---------- */
-function mwStrikePkg(sd){
-  const half=sd.doct.waves==='two'&&sd.strikes===0;
+function mwStrikePkg(sd,P){
+  const half=(sd.doct.waves==='two'||P==='half')&&sd.strikes===0&&P!=='full';
   const pkg={};let nb=0;
   for(const [k,a] of Object.entries(sd.air)){
     const r=MW_PLANES[k].role;if(r!=='D'&&r!=='T')continue;
     const m=half?Math.ceil(a.ready/2):a.ready;if(m>0){pkg[k]=m;nb+=m;}
   }
   const fk=Object.keys(sd.air).find(k=>MW_PLANES[k].role==='F');
-  if(fk){const e=Math.min(sd.escRes,sd.air[fk].ready);const m=half?Math.ceil(e/2):e;if(m>0)pkg[fk]=m;}
+  if(fk){const e=Math.min(sd.escRes,sd.air[fk].ready);let m=half?Math.ceil(e/2):e;if(P==='now')m=Math.ceil(m/2);if(m>0)pkg[fk]=m;}
   return {pkg,nb};
 }
 function mwPkgRad(sd,pkg){
@@ -172,15 +172,16 @@ function mwStrikeGo(S,sd,pkg,info){
   const wpn={};for(const k of Object.keys(pkg))wpn[k]=sd.air[k].wpn;
   const fk=Object.keys(pkg).find(k=>MW_PLANES[k].role==='F');
   if(fk)sd.escRes=Math.max(0,sd.escRes-pkg[fk]);
-  const wave=info.wave;
-  if(sd.doct.timing==='form'){
-    const g=mwGroup(S,sd,'strike',pkg,{wpn,st:'form',formUntil:S.t+10,wave});
+  const wave=info.wave,M=info.mode,far=info.far||0,acc=M==='full'?1.15:M==='close'?1.1:M==='max'?0.9:1;
+  const timing=M==='now'||M==='max'||M==='half'?'now':M==='full'||M==='close'?'form':sd.doct.timing;
+  if(timing==='form'){
+    const g=mwGroup(S,sd,'strike',pkg,{wpn,st:'form',formUntil:S.t+10,wave,acc,far});
     mwLog(S,sd.id,'第 '+wave+' 波攻擊隊 '+mwGN(g)+' 架起飛完畢，集結後一起出發。');
   }else{
     // 立刻出擊：各機種各自出發，戰鬥機平均分給各轟炸機隊
     const bk=Object.keys(pkg).filter(k=>MW_PLANES[k].role!=='F');
     const f=fk?pkg[fk]:0;
-    bk.forEach((k,i)=>{const pl={[k]:pkg[k]};const fe=Math.floor(f/bk.length)+(i<f%bk.length?1:0);if(fk&&fe)pl[fk]=fe;mwGroup(S,sd,'strike',pl,{wpn,st:'out',wave});});
+    bk.forEach((k,i)=>{const pl={[k]:pkg[k]};const fe=Math.floor(f/bk.length)+(i<f%bk.length?1:0);if(fk&&fe)pl[fk]=fe;mwGroup(S,sd,'strike',pl,{wpn,st:'out',wave,acc,far});});
     mwLog(S,sd.id,'第 '+wave+' 波攻擊隊起飛後各隊立刻出發（'+bk.map(k=>MW_PLANES[k].short).join('、')+'分頭前往）。');
   }
 }
@@ -190,14 +191,16 @@ function mwTryStrike(S,sd){
   const busy=S.groups.some(g=>g.side===sd.id&&g.kind==='strike')||sd.deck.q.some(o=>o.strike)||(sd.deck.op&&sd.deck.op.strike);
   if(busy&&!twoOK)return;
   if(sd.deck.q.some(o=>o.strike)||(sd.deck.op&&sd.deck.op.strike))return;
+  const P=sd.strikes===0?mwPick(S,sd,sd.id==='J'?'jstrike':'ustrike'):undefined;
+  if(sd.holdUntil&&S.t<sd.holdUntil){sd.closing=P==='close';return;}
   if(!c.hasCV&&S.t-sd.firstSeen<45)return;   // 還沒確認有航艦：先等等
-  const {pkg,nb}=mwStrikePkg(sd);if(nb<6)return;
+  const {pkg,nb}=mwStrikePkg(sd,P);if(nb<6)return;
   const est=mwEst(sd,S.t+30),d=mwD(sd,est),rad=mwPkgRad(sd,pkg);
-  if(d>rad*0.95){sd.closing=true;return;}
+  if(d>rad*(P==='max'?1.0:P==='close'?0.75:0.95)){sd.closing=true;return;}
   const spd=Math.min(...Object.keys(pkg).map(k=>MW_PLANES[k].spd))/60;
-  if(S.t+25+2*d/spd>MW_END-10)return;   // 天黑前回不來
+  if(S.t+25+(mwPick(S,sd,'dusk')==='stay'?1:2)*d/spd>MW_END-10)return;   // 天黑前回不來（「留下再打一波」：只要天黑前打得到）
   sd.closing=false;sd.strikes++;sd.lastStrike=S.t;
-  mwDeckPush(sd,{k:'spot',pkg,strike:{wave:sd.strikes}});
+  mwDeckPush(sd,{k:'spot',pkg,strike:{wave:sd.strikes,mode:P,far:d/rad}});
   mwLog(S,sd.id,'下令第 '+sd.strikes+' 波攻擊：甲板開始排列攻擊隊（目標距離約 '+Math.round(d)+' km）。');
 }
 
@@ -247,12 +250,14 @@ function mwAttack(S,g){
   }
   // 2. 掩護機攔截轟炸機（魚雷機低空進入會把掩護機拉低，之後的俯衝轟炸機較少遭攔截）
   const hasT=Object.keys(g.pl).some(k=>MW_PLANES[k].role==='T'&&g.pl[k]>0);
-  const low=foe.capLowT!=null&&S.t-foe.capLowT<=12;
+  const cp=mwPick(S,foe,'cap');
+  const low=cp==='low'||(cp===undefined&&foe.capLowT!=null&&S.t-foe.capLowT<=12);
   let shot=0;
   for(const k of Object.keys(g.pl)){
     const P=MW_PLANES[k];if(P.role==='F'||!g.pl[k])continue;
-    let c=C;if(P.role==='D'&&low)c=Math.round(C*0.3);
-    const p=Math.min(0.6,c*0.03*(cfk?MW_PLANES[cfk].air:0)/10/P.tough*(P.role==='T'?1.3:1));
+    let c=C;if(P.role==='D'&&low)c=Math.round(C*(cp==='low'?0.2:0.3));
+    const ck=cp==='low'?(P.role==='T'?2:1):cp==='high'?(P.role==='T'?0.4:1.6):cp==='split'?0.9:1;
+    const p=Math.min(0.6,c*0.03*ck*(cfk?MW_PLANES[cfk].air:0)/10/P.tough*(P.role==='T'?1.3:1));
     const k1=mwKill(S,g,k,mwBinom(S,g.pl[k],p),'攔截');shot+=k1;foe.kills+=k1;if(fx.ty[k])fx.ty[k].cap=k1;
   }
   if(hasT&&C>0)foe.capLowT=S.t;
@@ -268,7 +273,8 @@ function mwAttack(S,g){
   }
   if(shot||flak)txt.push('轟炸機被攔截擊落 '+shot+' 架、被防空擊落 '+flak+' 架');
   // 4. 投彈：命中先排入佇列，這一分鐘結束時一起生效（同時結算）
-  const accK=(foe.doct.form==='spread'?0.85:1)*(tgt.cv?1:0.6);
+  const dcp=mwPick(S,foe,'dc'),burning=mwCV(foe).fire>0.2;
+  const accK=(foe.doct.form==='spread'?0.85:1)*(tgt.cv?1:0.6)*(g.acc||1)*(burning&&dcp==='stop'?1.25:burning&&dcp==='run'?0.85:1);
   const hits=[];
   for(const k of Object.keys(g.pl)){
     const P=MW_PLANES[k];if(P.role==='F'||!g.pl[k])continue;
@@ -329,11 +335,12 @@ function mwShipStep(S,sd){
   for(const s of sd.ships){
     if(s.sunk||s.fire<=0)continue;
     s.dmg+=s.fire*0.03;
-    const dc=sd.id==='U'?0.25:0.1;s.fire=Math.max(0,s.fire*(1-0.05*dc)-0.005);
+    const dp=mwPick(S,sd,'dc'),dc=(sd.id==='U'?0.25:0.1)*(dp==='stop'?3:dp==='run'?0.7:1);s.fire=Math.max(0,s.fire*(1-0.05*dc)-(dp==='stop'?0.015:0.005));
     if(s.dmg>=s.hp)mwSink(S,sd,s);
   }
   if(cv.sunk)return;
-  if(cv.fire>=3&&!sd.out)mwOut(S,sd,'火勢失控');
+  // 火勢連續約 4 分鐘維持在失控程度才算失控（給損管一點時間）
+  if(cv.fire>=3){sd.fireHi=(sd.fireHi||0)+1;if(sd.fireHi>=4&&!sd.out)mwOut(S,sd,'火勢失控');}else sd.fireHi=0;
   if(cv.deck>=4&&!sd.out)mwOut(S,sd,'飛行甲板全毀');
   // 甲板搶修：火勢控制住才修；美方約 60 分修 1 點，日方約 150 分
   if(!sd.out&&cv.deck>0&&cv.fire<0.5){
@@ -348,10 +355,11 @@ function mwSurface(S){
   if(!S.surfLog){S.surfLog=true;mwLog(S,null,'雙方艦隊進入目視距離，爆發水面交戰！','surf');}
   for(const [a,b] of [[J,U],[U,J]]){
     const tg=b.ships.filter(s=>!s.sunk);if(!tg.length)continue;
+    const nk=a.id==='J'&&mwPick(S,a,'dusk')==='night'&&S.t>=MW_END-90?1.6:1;   // 日方夜戰（火砲與九三式魚雷）
     for(const s of a.ships){
       if(s.sunk)continue;
-      if(s.gun&&S.R()<s.gun*0.006)S.pend.push({side:b.id,ship:tg[Math.floor(S.R()*tg.length)],dmg:1,kind:'gun',by:a.id});
-      if(s.torp&&!s.torpUsed&&d<15){s.torpUsed=true;const h=mwBinom(S,s.torp,0.1);for(let i=0;i<h;i++)S.pend.push({side:b.id,ship:tg[Math.floor(S.R()*tg.length)],w:'t91',by:a.id});}
+      if(s.gun&&S.R()<s.gun*0.006*nk)S.pend.push({side:b.id,ship:tg[Math.floor(S.R()*tg.length)],dmg:1,kind:'gun',by:a.id});
+      if(s.torp&&!s.torpUsed&&d<15){s.torpUsed=true;const h=mwBinom(S,s.torp,0.1*nk);for(let i=0;i<h;i++)S.pend.push({side:b.id,ship:tg[Math.floor(S.R()*tg.length)],w:'t91',by:a.id});}
     }
   }
 }
@@ -371,6 +379,10 @@ function mwFleetStep(S,sd){
     const g1=sd.ships.filter(s=>!s.sunk).reduce((a,s)=>a+s.gun,0),g2=foe.ships.filter(s=>!s.sunk).reduce((a,s)=>a+s.gun,0);
     if(d<120&&g2>g1*1.2){hdg=b+180;kn=30;}
   }
+  const dk=mwPick(S,sd,'dusk');
+  if(dk==='stay')kn=Math.min(kn,10);
+  if(est&&(dk==='night'||dk==='retire'||dk==='east')){const b=mwBrg(sd,est);hdg=dk==='night'?b:b+180;kn=dk==='night'?32:26;}
+  if(mwPick(S,sd,'dc')==='stop'&&mwCV(sd).fire>0.2)kn=Math.min(kn,5);   // 停船救火
   sd.hdg=hdg;sd.kn=Math.min(kn,mwFleetKn(sd));
   const v=MW_KN(sd.kn),h=hdg*Math.PI/180;sd.x+=Math.sin(h)*v;sd.y+=Math.cos(h)*v;
 }
@@ -408,7 +420,8 @@ function mwGroupStep(S,g){
       const d=seeFoe();
       if(d!=null&&S.R()<0.5)g.st='attack';
       else if(g.fuel<back+5){g.st='return';mwLog(S,g.side,'攻擊隊找不到敵艦，油料不足返航。','miss');}
-      else if(g.st==='out'){const e=mwEst(sd,S.t)||{x:g.tx,y:g.ty};if(mwMoveTo(g,e.x,e.y)){g.st='search';g.sx=e.x;g.sy=e.y;g.leg=0;}}
+      else if(g.st==='out'){const e=mwEst(sd,S.t)||{x:g.tx,y:g.ty};if(mwMoveTo(g,e.x,e.y)){g.st='search';g.sx=e.x;g.sy=e.y;g.leg=0;const p=mwPick(S,sd,'lost');if(p!==undefined)mwLost(S,g,p);}}
+      else if(g.chase&&S.t<g.chase){mwMoveTo(g,foe.x,foe.y);}   // 循敵驅逐艦航跡追向主力
       else{ // 方形擴展搜索
         if(!g.stx||mwMoveTo(g,g.stx,g.sty)){g.leg++;const r=15*Math.ceil(g.leg/2),a=g.leg*Math.PI/2;g.stx=g.sx+Math.sin(a)*r;g.sty=g.sy+Math.cos(a)*r;}
       }
@@ -422,15 +435,81 @@ function mwGroupStep(S,g){
     if(mwMoveTo(g,sd.x,sd.y)||mwD(g,sd)<3){
       if(sd.out||mwCV(sd).sunk){for(const [k,n] of Object.entries(g.pl))mwLose(sd,k,n,'母艦失能');mwLog(S,g.side,'飛機 '+mwGN(g)+' 架返航時母艦已無法降落，只能迫降海面。','ditch');S.groups.splice(S.groups.indexOf(g),1);return;}
       if(g.pl.E13A1){S.groups.splice(S.groups.indexOf(g),1);return;}   // 水上機在艦旁降落、吊回，不占甲板
+      // 在最大航程邊緣出擊：回程油料吃緊，部分飛機到不了母艦
+      if(g.kind==='strike'&&g.far>0.8&&!g.farDone){g.farDone=true;let n=0;for(const k of Object.keys(g.pl))n+=mwKill(S,g,k,mwBinom(S,g.pl[k],(g.far-0.8)*1.2),'沒油');if(n)mwLog(S,g.side,'攻擊隊在最大航程邊緣作戰，回程有 '+n+' 架燃油耗盡落海。','ditch');}
+      if(S.t>=MW_END-20&&g.kind==='strike'){const lost=[];for(const k of Object.keys(g.pl)){const m=Math.round(g.pl[k]*0.2);if(m){mwKill(S,g,k,m,'夜間降落');lost.push(m);}}if(lost.length)mwLog(S,g.side,'攻擊隊天黑後才返回，夜間降落損失 '+lost.reduce((a,b)=>a+b,0)+' 架。','ditch');}
       g.st='hold';mwDeckPush(sd,{k:'recover',g});
     }
   }
   if(g.st==='hold'){g.x=sd.x;g.y=sd.y;}
 }
 
+/* ---------- 重大決策（選卡） ----------
+   每分鐘開頭（狀態還沒變動前）檢查決策點：電腦方立刻依戰術選；玩家方設 S.wait 停下來，
+   畫面讓玩家選完（mwAnswer）再繼續。每張卡每方最多一次，選定後之後同類情況都照這個選擇。 */
+const mwPick=(S,sd,id)=>S.picks[sd.id][id];
+const MW_TRIG={
+  jstrike:(S,sd)=>!sd.out&&sd.strikes===0&&sd.contact&&sd.contact.hasCV&&S.t-sd.contact.t<5&&{d:Math.round(mwD(sd,sd.contact))},
+  ustrike:(S,sd)=>MW_TRIG.jstrike(S,sd),
+  lost:(S,sd)=>{const g=S.groups.find(g=>g.side===sd.id&&g.kind==='strike'&&g.st==='search'&&!g.lostDone);return g&&{n:mwGN(g)};},
+  cap:(S,sd)=>{if(sd.out)return null;const R=sd.id==='U'?110:40;const gs=S.groups.filter(g=>g.side!==sd.id&&g.kind==='strike'&&g.st!=='return'&&mwD(g,sd)<R);if(!gs.length)return null;
+    const c={n:0,T:0,D:0,F:0};for(const g of gs)for(const [k,n] of Object.entries(g.pl)){c.n+=n;c[MW_PLANES[k].role]+=n;}return c;},
+  dc:(S,sd)=>{const cv=mwCV(sd);return !sd.out&&!cv.sunk&&cv.fire>=0.5&&{fire:cv.fire};},
+  dusk:(S,sd)=>S.t>=MW_END-210&&sd.contact&&sd.ships.some(s=>!s.sunk)&&S.sides[mwFoe(sd.id)].ships.some(s=>!s.sunk)&&{d:Math.round(mwD(sd,mwEst(sd,S.t)))},
+};
+function mwCardOpts(sd,id){return Object.keys(MW_CARDS[id].opts).filter(k=>!MW_CARDS[id].opts[k].side||MW_CARDS[id].opts[k].side===sd.id);}
+function mwAiPick(S,sd,id){
+  const foe=S.sides[mwFoe(sd.id)],r=S.R(),D=sd.doct;
+  const guns=x=>x.ships.filter(s=>!s.sunk).reduce((a,s)=>a+s.gun,0);
+  if(id==='jstrike')return D.timing==='now'?(r<0.7?'now':'half'):(r<0.35?'full':r<0.7?'half':'now');
+  if(id==='ustrike')return D.timing==='now'?(r<0.7?'max':'close'):(r<0.7?'close':'max');
+  if(id==='lost')return sd.id==='J'?(r<0.55?'follow':r<0.9?'box':'home'):(r<0.5?'box':r<0.8?'follow':'home');
+  if(id==='cap')return sd.id==='J'?(r<0.45?'high':r<0.8?'split':'low'):(r<0.5?'split':r<0.75?'low':'high');
+  if(id==='dc')return sd.id==='U'?(r<0.5?'stop':r<0.8?'run':'jettison'):(r<0.5?'stop':r<0.75?'jettison':'run');
+  if(id==='dusk')return sd.id==='J'?(guns(sd)>guns(foe)&&r<0.7?'night':'retire'):(guns(foe)>guns(sd)?'east':r<0.5?'stay':'east');
+}
+function mwCardCheck(S){
+  for(const sd of Object.values(S.sides))for(const id of Object.keys(MW_CARDS)){
+    const C=MW_CARDS[id];if(C.side&&C.side!==sd.id)continue;
+    if(mwPick(S,sd,id)!==undefined)continue;
+    const ctx=MW_TRIG[id](S,sd);if(!ctx)continue;
+    if(S.human[sd.id]){S.wait={side:sd.id,card:id,ctx,opts:mwCardOpts(sd,id)};return true;}
+    mwSetPick(S,sd,id,mwAiPick(S,sd,id));
+  }
+  return false;
+}
+function mwAnswer(S,opt){const w=S.wait;if(!w||!w.opts.includes(opt))return;S.wait=null;mwSetPick(S,S.sides[w.side],w.card,opt);}
+function mwSetPick(S,sd,id,opt){
+  S.picks[sd.id][id]=opt;(S.pickLog=S.pickLog||[]).push({t:S.t,side:sd.id,card:id,opt});
+  mwLog(S,sd.id,'指揮官決定：'+MW_CARDS[id].opts[opt].name+'（'+MW_CARDS[id].title.split('：')[0]+'）','card');
+  const cv=mwCV(sd);
+  if(id==='jstrike'&&opt==='full'){   // 整備齊全：攻擊機進機庫加油掛彈約 40 分鐘（這段時間中彈很危險）
+    sd.holdUntil=S.t+30;
+    for(const [k,a] of Object.entries(sd.air)){const r=MW_PLANES[k].role;if((r==='D'||r==='T'||r==='F')&&a.ready>0){a.prep.push({n:a.ready,until:S.t+30});a.ready=0;}}
+  }
+  if(id==='lost')for(const g of S.groups)if(g.side===sd.id&&g.kind==='strike'&&g.st==='search'&&!g.lostDone)mwLost(S,g,opt);
+  if(id==='dc'&&opt==='jettison'){
+    let n=0;for(const [k,a] of Object.entries(sd.air)){const m=a.spot+a.prep.reduce((x,p)=>x+p.n,0);n+=m;mwLose(sd,k,m);a.spot=0;a.prep=[];}
+    if(sd.deck.op&&(sd.deck.op.k==='spot'||sd.deck.op.k==='launch'))sd.deck.op=null;
+    sd.deck.q=sd.deck.q.filter(o=>o.k==='recover');
+    cv.fire*=0.6;mwLog(S,sd.id,'甲板上與整備中的飛機 '+n+' 架推落海中，火勢減弱。','card');
+  }
+}
+/* 攻擊隊撲空後的處置 */
+function mwLost(S,g,opt){
+  g.lostDone=true;const foe=S.sides[mwFoe(g.side)];
+  if(opt==='home'){g.st='return';mwLog(S,g.side,'攻擊隊撲空，放棄搜索返航。','miss');return;}
+  if(opt==='follow'){
+    const esc=foe.ships.filter(s=>!s.sunk&&!s.cv).length;g.fuel-=10;
+    if(S.R()<Math.min(0.75,0.25+0.08*esc)){g.chase=S.t+45;mwLog(S,g.side,'攻擊隊發現一艘趕路的敵驅逐艦，循著它的航跡追去！');}
+    else mwLog(S,g.side,'攻擊隊沒看到落單的敵艦，白繞了一段，改為方形搜索。');
+  }
+}
+
 /* ---------- 一步（1 分鐘） ---------- */
 function mwStep(S){
-  if(S.over)return;
+  if(S.over||S.wait)return;
+  if(mwCardCheck(S))return;
   for(const sd of Object.values(S.sides)){
     if(S.t===0){mwLaunchScouts(S,sd);mwCapStep(S,sd);sd.scoutT=0;}
     // 沒有新的敵情、天上也沒有偵察機：約每 2 小時再派一輪（天黑前 3 小時停止）
@@ -467,4 +546,4 @@ function mwCheckEnd(S){
 }
 function mwRun(cfg,seed){const S=mwNew(cfg,seed);while(!S.over)mwStep(S);return S;}
 
-if(typeof module!=='undefined')module.exports={mwNew,mwStep,mwRun,mwScore,mwHHMM,mwShipPos,mwVolatile,MW_END,MW_MAP};
+if(typeof module!=='undefined')module.exports={mwAiPick,mwAnswer,mwCardOpts,mwNew,mwStep,mwRun,mwScore,mwHHMM,mwShipPos,mwVolatile,MW_END,MW_MAP};
