@@ -295,7 +295,7 @@ function hkSpent(u){return (u.tp||0)<=0&&(u.hm||0)<=0;}
 function subTargets(u){
   if(u.acted||hkSpent(u)||!atSea(u))return [];
   const rg=hkRange(u);if(!rg)return [];
-  return S.units.filter(e=>e.side==='atk'&&atSea(e)&&HK_P[e.type]&&!(e.ship&&shipOf(e))&&!doomed(e)&&rd(hexOf(u),hexOf(e))<=rg); // 船上的旅不單獨列為目標：打運輸船（滾裝船、登陸艦），船沉了旅一併損失
+  return S.units.filter(e=>e.side==='atk'&&atSea(e)&&HK_P[e.type]&&!(e.ship&&shipOf(e))&&rd(hexOf(u),hexOf(e))<=rg); // 船上的旅不單獨列為目標：打運輸船（滾裝船、登陸艦），船沉了旅一併損失
 }
 function hkPick(u,t){ // 選用武器：近距離優先魚雷（命中較高），較遠用魚叉；依手動偏好
   const d=rd(hexOf(u),hexOf(t)),p=hkPref();
