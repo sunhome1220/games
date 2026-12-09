@@ -15,7 +15,7 @@ const mwHHMM=t=>{const m=300+Math.round(t);return String(Math.floor(m/60)).padSt
 /* cfg：{J:{cv,esc:[類型…],air:{機型:架數},wpn:{機型:武器},doct}, U:{…}} */
 function mwNew(cfg,seed){
   const R=mwRng(seed||1);
-  const S={t:0,seed:seed||1,R,gid:0,groups:[],log:[],pend:[],over:false,winner:null,clouds:[],sides:{}};
+  const S={t:0,seed:seed||1,R,gid:0,groups:[],log:[],pend:[],fx:[],over:false,winner:null,clouds:[],sides:{}};
   for(let i=0;i<14;i++)S.clouds.push({x:R()*MW_MAP,y:R()*MW_MAP,r:30+R()*50});
   const j={x:150+R()*100,y:250+R()*300};
   const ang=(60+R()*60)*Math.PI/180, dist=400+R()*100;
@@ -234,7 +234,9 @@ function mwAttack(S,g){
   let C=caps.reduce((a,c)=>a+(c.pl[cfk]||0),0);
   const E=fk?g.pl[fk]:0;
   const txt=[];
-  // 1. 護航與上空掩護纏鬥
+  // 給畫面特效用的攻擊明細：每機種到場架數、被攔截、被防空擊落、命中
+  const fx={k:'atk',t:S.t,side:g.side,foe:foe.id,from:{x:g.x,y:g.y},ty:{},esc:E,cap:C};
+  for(const k of Object.keys(g.pl))if(MW_PLANES[k].role!=='F'&&g.pl[k])fx.ty[k]={n0:g.pl[k],cap:0,flak:0,hits:0,w:g.wpn[k]};
   if(C>0&&E>0){
     const cE=Math.min(C,E),cA=MW_PLANES[cfk].air,eA=MW_PLANES[fk].air;
     const lostE=mwKill(S,g,fk,mwBinom(S,cE,0.3*cA/(cA+eA)/MW_PLANES[fk].tough),'空戰');
@@ -251,7 +253,7 @@ function mwAttack(S,g){
     const P=MW_PLANES[k];if(P.role==='F'||!g.pl[k])continue;
     let c=C;if(P.role==='D'&&low)c=Math.round(C*0.3);
     const p=Math.min(0.6,c*0.03*(cfk?MW_PLANES[cfk].air:0)/10/P.tough*(P.role==='T'?1.3:1));
-    const k1=mwKill(S,g,k,mwBinom(S,g.pl[k],p),'攔截');shot+=k1;foe.kills+=k1;
+    const k1=mwKill(S,g,k,mwBinom(S,g.pl[k],p),'攔截');shot+=k1;foe.kills+=k1;if(fx.ty[k])fx.ty[k].cap=k1;
   }
   if(hasT&&C>0)foe.capLowT=S.t;
   // 3. 艦隊防空
@@ -262,7 +264,7 @@ function mwAttack(S,g){
   for(const k of Object.keys(g.pl)){
     const P=MW_PLANES[k];if(P.role==='F'||!g.pl[k])continue;
     const p=Math.min(0.5,AA*0.012*(P.role==='T'?1.2:0.8));
-    const k1=mwKill(S,g,k,mwBinom(S,g.pl[k],p),'防空');flak+=k1;foe.kills+=k1;
+    const k1=mwKill(S,g,k,mwBinom(S,g.pl[k],p),'防空');flak+=k1;foe.kills+=k1;if(fx.ty[k])fx.ty[k].flak=k1;
   }
   if(shot||flak)txt.push('轟炸機被攔截擊落 '+shot+' 架、被防空擊落 '+flak+' 架');
   // 4. 投彈：命中先排入佇列，這一分鐘結束時一起生效（同時結算）
@@ -274,7 +276,9 @@ function mwAttack(S,g){
     const h=mwBinom(S,g.pl[k],W.acc*accK);
     for(let i=0;i<h;i++)S.pend.push({side:foe.id,ship:tgt,w:g.wpn[k],by:g.side});
     if(h)hits.push(P.short+' '+W.name+' 命中 '+h+' 發');
+    fx.ty[k].hits=h;
   }
+  fx.ship=tgt;fx.aa=AA;S.fx.push(fx);
   mwLog(S,g.side,'攻擊隊抵達，目標「'+tgt.name+'」。'+txt.join('；')+(txt.length?'；':'')+(hits.length?hits.join('、')+'！':'全部落空。'),'atk');
   g.attacked=true;
 }

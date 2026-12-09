@@ -19,7 +19,7 @@ function mwmBegin(cfg,seed){
   $('setupW').hidden=true;$('god').checked=!MWM.player;MWM.god=!MWM.player;
   document.querySelector('[data-view=J]').textContent=MWM.player?(MWM.player==='J'?'我方艦隊':'敵方艦隊'):'日方艦隊';
   document.querySelector('[data-view=U]').textContent=MWM.player?(MWM.player==='U'?'我方艦隊':'敵方艦隊'):'美方艦隊';
-  mw3Clouds(MWM.S);mwvBuild(MWM.S);mwmTick(0);
+  mw3Clouds(MWM.S);mwvBuild(MWM.S);mwfxReset();mwmTick(0);
   if(MWM.player){MWM.pick={fleet:MWM.player};MWC.tgt.copy(mwvPos(MWM.S,0,MWM.pick));MWC.dist=9000;MWC.pitch=0.3;}else mwmView('all',true);
 }
 function mwmStep(){
@@ -83,7 +83,8 @@ function mwmLoop(now){
   const dt=MWM.last?Math.min(0.1,(now-MWM.last)/1000):0;MWM.last=now;MWM.wall+=dt;
   mwmTick(dt);
   const S=MWM.S;
-  if(S){mwvSync(S,MWM.frac,MWM.god?null:MWM.player);mw3Time(Math.min(S.t-1+MWM.frac,MW_END));}
+  if(S){const me=MWM.god?null:MWM.player;mwvSync(S,MWM.frac,me);mw3Time(Math.min(S.t-1+MWM.frac,MW_END));
+    mwfxFrame(S,MWM.speed?dt:0,me,me?mwvSeen(S,me).fleet:true);}
   const fp=S&&MWM.pick?mwvPos(S,MWM.frac,MWM.pick):null;
   if(MWM.pick&&!fp)MWM.pick=null;
   mwcStep(dt,fp);
@@ -93,7 +94,7 @@ function mwmLoop(now){
 function mwmResize(){const c=$('cv');mw3Resize(c.clientWidth,c.clientHeight);}
 
 window.addEventListener('load',()=>{
-  const cv=$('cv');mw3Init(cv);mwmResize();window.addEventListener('resize',mwmResize);
+  const cv=$('cv');mw3Init(cv);mwfxInit();mwmResize();window.addEventListener('resize',mwmResize);
   mwsInit();
   $('again').onclick=()=>{const c=MWM.lastCfg;$('end').hidden=true;mwmStartPlayer(c.cfg,c.side,c.seed);};
   $('again2').onclick=()=>{const c=MWM.lastCfg;$('end').hidden=true;mwmStartPlayer(c.cfg,c.side,0);};
@@ -108,5 +109,5 @@ window.addEventListener('load',()=>{
   const q=new URLSearchParams(location.search);
   if(q.has('auto'))mwmStart(+q.get('j')||0,+q.get('u')||0,+q.get('seed')||0);
   requestAnimationFrame(mwmLoop);
-  if(q.has('debug'))window.__mw={MWM,MWC,MW3,MWS,mwmStep,mwmView,mwvSync,mw3Time,mwmStartPlayer};
+  if(q.has('debug'))window.__mw={MWFX,mwfxAttack,MWM,MWC,MW3,MWS,mwmStep,mwmView,mwvSync,mw3Time,mwmStartPlayer};
 });
