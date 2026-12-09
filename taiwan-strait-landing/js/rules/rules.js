@@ -146,7 +146,7 @@ function targets(u){
   if(isMsl(u)){if(u.shots<=0||(u.fl&&!(u.mag&&u.mag.asm>0)))return [];
     if(u.type==='ssm'&&ssmStock(u)<=0)return [];
     const R=u.fl?fleetAgg(u).asmR:ssmHp(u)?kmH(120):kmH(160);
-    return S.units.filter(e=>e.side!==u.side&&atSea(e)&&!e.ship&&!isSubT(e)&&!doomed(e)&&rd(hexOf(u),hexOf(e))<=R);
+    return S.units.filter(e=>e.side!==u.side&&atSea(e)&&!e.ship&&!isSubT(e)&&rd(hexOf(u),hexOf(e))<=R);
     } // 船上的旅不單獨列為目標：打運輸船，船沉了旅一併損失
   const h=hexOf(u);if(h.isl==='CN')return [];
   // 海上的搶灘突擊（登陸艇、兩棲載具靠岸）只有搭兩棲艦的兩棲旅與陸戰旅做得到：滾裝船沒有登陸艇、只能進港口或浮動碼頭卸載；重型旅也不能搶灘（只能在港口卸載）——這兩種在海上沒有可攻擊的目標
@@ -162,7 +162,6 @@ function roLoss(u,n,why){ // 滾裝船團每少 1 艘，船上的旅按比例損
 // ---------- 艦艇火力同時結算（關卡選項 simulFire）----------
 // 同一回合內打到艦艇的傷害先記在 S.dmgQ（u.pend＝待生效步數），守方階段結束時一起生效：被打中的船當回合仍保有戰力、能還擊（雙方等於同時開火）。
 // 例外：關卡選項 surprise＝第 1 回合攻方階段（開戰奇襲）立即生效。主遊戲沒有這個選項時完全不動作。
-const doomed=u=>!!u&&!!u.pend&&u.pend>=u.hp; // 本回合已注定沉沒：不再列為目標
 const simulT=u=>isShip(u)&&!['ro','lst','cvy','fob'].includes(u.type);
 function simulOn(){return typeof MISSION!=='undefined'&&!!MISSION&&!!MISSION.D.simulFire&&!S._flush&&!(MISSION.D.surprise&&S.turn===1&&S.phase==='atk');}
 function simulQ(u,n,why){if(!simulOn()||!simulT(u)||!alive(u)||n<=0)return false;S.dmgQ=S.dmgQ||[];S.dmgQ.push({id:u.id,n,why:why||''});u.pend=(u.pend||0)+n;return true;}

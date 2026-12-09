@@ -16,7 +16,7 @@ const strait=h=>!!h&&h.t==='sea'&&rcToLL(h.c,h.r)[0]<120.9&&rcToLL(h.c,h.r)[1]>2
 const facSalvo=()=>Math.round(Math.min(10,(S.pools.plaFAC||0))*.8);
 function huntFleets(){
   const out=[],ac=S.airCtl||'mid';
-  for(const u of S.units.filter(x=>x.fl&&x.side==='def'&&alive(x)&&!doomed(x))){
+  for(const u of S.units.filter(x=>x.fl&&x.side==='def'&&alive(x))){
     const h=hexOf(u),inPort=h.t==='port';let p;
     if(inPort)p=KSEA.port;else if(u.revealed)p=1;else{p=KSEA.ctl[ac];if(S.turn%2===0)p*=KSEA.night;if(S.weather&&(S.weather.id==='bad'||tyThreat(S.weather)))p*=KSEA.wx;}
     if(!hitP(p,'huntLoc:'+(inPort?'port':'sea'))){out.push(u.fl.n+'：沒有找到（定位 '+Math.round(p*100)+'%）');continue;}
@@ -36,7 +36,7 @@ function droneWave(){
   log('舊戰機改裝無人機 '+n+' 架當誘餌飛向台灣：守方防空發射 '+r.I+' 枚攔截彈、擊落約 '+kill+' 架（剩 '+fmt1(P.plaDrone)+' 架；攔截彈還剩 '+adTot()+' 枚；架數與用法為推估）');
 }
 function antiCarrier(){
-  const ps=uscPieces().filter(u=>!cvOOA(u)&&!doomed(u));if(!ps.length||!S.pools||S.pools.plaLR<1)return;const mv=x=>x.prev?hd(TER[K(x.prev[0],x.prev[1])]||hexOf(x),hexOf(x)):kmH(60),u=ps.reduce((a,b)=>mv(b)<mv(a)?b:a); // 挑定位最準的那支
+  const ps=uscPieces().filter(u=>!cvOOA(u));if(!ps.length||!S.pools||S.pools.plaLR<1)return;const mv=x=>x.prev?hd(TER[K(x.prev[0],x.prev[1])]||hexOf(x),hexOf(x)):kmH(60),u=ps.reduce((a,b)=>mv(b)<mv(a)?b:a); // 挑定位最準的那支
   const moved=u.prev?hd(TER[K(u.prev[0],u.prev[1])]||hexOf(u),hexOf(u)):kmH(60);
   const pLoc=ASBM.loc[Math.min(3,moved)];
   const n=Math.min(ASBM.max,Math.floor(S.pools.plaLR));let h=0,I0=0,loc=0;

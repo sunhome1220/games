@@ -30,7 +30,7 @@ const psubTargetOk=e=>e.side==='def'&&alive(e)&&atSea(e)&&isShip(e)&&!isSubT(e)&
 function psubTargets(u){
   if(u.acted||(u.tp<=0&&u.hm<=0)||!atSea(u))return [];
   const R=Math.max(u.tp>0?PSUB.tpR:0,u.hm>0?PSUB.hmR:0);
-  return S.units.filter(e=>psubTargetOk(e)&&!doomed(e)&&rd(hexOf(u),hexOf(e))<=R);
+  return S.units.filter(e=>psubTargetOk(e)&&rd(hexOf(u),hexOf(e))<=R);
 }
 function psubP(t){
   if(t.type==='csg'){const A=usAswScreen(t);return Math.max(.08,PSUB.P.csg-.03*A);}
