@@ -146,7 +146,7 @@ function targets(u){
   if(isMsl(u)){if(u.shots<=0||(u.fl&&!(u.mag&&u.mag.asm>0)))return [];
     if(u.type==='ssm'&&ssmStock(u)<=0)return [];
     const R=u.fl?fleetAgg(u).asmR:ssmHp(u)?kmH(120):kmH(160);
-    return S.units.filter(e=>e.side!==u.side&&atSea(e)&&!e.ship&&!isSubT(e)&&rd(hexOf(u),hexOf(e))<=R);
+    return S.units.filter(e=>e.side!==u.side&&atSea(e)&&!e.ship&&!isSubT(e)&&!doomed(e)&&rd(hexOf(u),hexOf(e))<=R);
     } // 船上的旅不單獨列為目標：打運輸船，船沉了旅一併損失
   const h=hexOf(u);if(h.isl==='CN')return [];
   // 海上的搶灘突擊（登陸艇、兩棲載具靠岸）只有搭兩棲艦的兩棲旅與陸戰旅做得到：滾裝船沒有登陸艇、只能進港口或浮動碼頭卸載；重型旅也不能搶灘（只能在港口卸載）——這兩種在海上沒有可攻擊的目標
@@ -159,7 +159,21 @@ function roLoss(u,n,why){ // 滾裝船團每少 1 艘，船上的旅按比例損
   const b=u.boundTo&&S.units.find(x=>x.id===u.boundTo);if(!b||!alive(b))return;
   u.lossAcc=(u.lossAcc||0)+Math.min(n,u.hp)*mhpOf(b)/(u.mhp||TYPES.ro.hp);const k=Math.floor(u.lossAcc+1e-9);if(k<=0)return;u.lossAcc-=k;
   S._mir=true;try{damage(b,Math.min(k,b.hp),why);}finally{S._mir=false;}}
+// ---------- 艦艇火力同時結算（關卡選項 simulFire）----------
+// 同一回合內打到艦艇的傷害先記在 S.dmgQ（u.pend＝待生效步數），守方階段結束時一起生效：被打中的船當回合仍保有戰力、能還擊（雙方等於同時開火）。
+// 例外：關卡選項 surprise＝第 1 回合攻方階段（開戰奇襲）立即生效。主遊戲沒有這個選項時完全不動作。
+const doomed=u=>!!u&&!!u.pend&&u.pend>=u.hp; // 本回合已注定沉沒：不再列為目標
+const simulT=u=>isShip(u)&&!['ro','lst','cvy','fob'].includes(u.type);
+function simulOn(){return typeof MISSION!=='undefined'&&!!MISSION&&!!MISSION.D.simulFire&&!S._flush&&!(MISSION.D.surprise&&S.turn===1&&S.phase==='atk');}
+function simulQ(u,n,why){if(!simulOn()||!simulT(u)||!alive(u)||n<=0)return false;S.dmgQ=S.dmgQ||[];S.dmgQ.push({id:u.id,n,why:why||''});u.pend=(u.pend||0)+n;return true;}
+function simulFlush(){
+  const q=S.dmgQ||[];if(!q.length)return 0;S.dmgQ=[];S._flush=true;
+  log('【本回合交戰結算】雙方艦艇本回合受到的傷害同時生效（'+q.length+' 筆）');
+  try{for(const d of q){const u=S.units.find(x=>x.id===d.id);if(!u)continue;u.pend=0;if(alive(u))damage(u,d.n,d.why);}}finally{S._flush=false;}
+  S.units.forEach(u=>{if(u.pend)u.pend=0;});return q.length;
+}
 function damage(u,n,why){
+  if(simulQ(u,n,why))return;
   if(u.type==='ro'&&!S._mir)roLoss(u,n,why); // 船與船上的旅同進退：但旅在搶灘戰鬥中的損失不會讓外海的運輸艦跟著沉（損失的是登陸艇與部隊）；船被擊沉時船上的旅一併損失
   if(!S._mir&&u.type!=='ro'&&!(u.ship&&shipOf(u)&&shipOf(u).type==='ro')&&!(u.ship&&(!why||why==='地面戰鬥'))){const link=u.ship?S.units.find(x=>x.id===u.ship):u.boundTo?S.units.find(x=>x.id===u.boundTo):null;if(link&&alive(link)){S._mir=true;try{damage(link,n,why);}finally{S._mir=false;}if(!alive(u))return false;}} // 船與船上的旅同進退
   S.hits.push({c:u.c,r:u.r,t:S.turn,side:u.side,type:u.type,n:Math.min(n,u.hp),sea:atSea(u),why:why||'地面戰鬥',dead:n>=u.hp,cvn:u.type==='cv'&&u.cvi!=null?AIR.CV[u.cvi].n:null});

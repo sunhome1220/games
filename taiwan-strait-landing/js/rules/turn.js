@@ -16,7 +16,7 @@ const strait=h=>!!h&&h.t==='sea'&&rcToLL(h.c,h.r)[0]<120.9&&rcToLL(h.c,h.r)[1]>2
 const facSalvo=()=>Math.round(Math.min(10,(S.pools.plaFAC||0))*.8);
 function huntFleets(){
   const out=[],ac=S.airCtl||'mid';
-  for(const u of S.units.filter(x=>x.fl&&x.side==='def'&&alive(x))){
+  for(const u of S.units.filter(x=>x.fl&&x.side==='def'&&alive(x)&&!doomed(x))){
     const h=hexOf(u),inPort=h.t==='port';let p;
     if(inPort)p=KSEA.port;else if(u.revealed)p=1;else{p=KSEA.ctl[ac];if(S.turn%2===0)p*=KSEA.night;if(S.weather&&(S.weather.id==='bad'||tyThreat(S.weather)))p*=KSEA.wx;}
     if(!hitP(p,'huntLoc:'+(inPort?'port':'sea'))){out.push(u.fl.n+'：沒有找到（定位 '+Math.round(p*100)+'%）');continue;}
@@ -36,7 +36,7 @@ function droneWave(){
   log('舊戰機改裝無人機 '+n+' 架當誘餌飛向台灣：守方防空發射 '+r.I+' 枚攔截彈、擊落約 '+kill+' 架（剩 '+fmt1(P.plaDrone)+' 架；攔截彈還剩 '+adTot()+' 枚；架數與用法為推估）');
 }
 function antiCarrier(){
-  const ps=uscPieces().filter(u=>!cvOOA(u));if(!ps.length||!S.pools||S.pools.plaLR<1)return;const mv=x=>x.prev?hd(TER[K(x.prev[0],x.prev[1])]||hexOf(x),hexOf(x)):kmH(60),u=ps.reduce((a,b)=>mv(b)<mv(a)?b:a); // 挑定位最準的那支
+  const ps=uscPieces().filter(u=>!cvOOA(u)&&!doomed(u));if(!ps.length||!S.pools||S.pools.plaLR<1)return;const mv=x=>x.prev?hd(TER[K(x.prev[0],x.prev[1])]||hexOf(x),hexOf(x)):kmH(60),u=ps.reduce((a,b)=>mv(b)<mv(a)?b:a); // 挑定位最準的那支
   const moved=u.prev?hd(TER[K(u.prev[0],u.prev[1])]||hexOf(u),hexOf(u)):kmH(60);
   const pLoc=ASBM.loc[Math.min(3,moved)];
   const n=Math.min(ASBM.max,Math.floor(S.pools.plaLR));let h=0,I0=0,loc=0;
@@ -129,6 +129,7 @@ async function endPhase(){
   if(S.phase==='atk'&&!S.over&&!(typeof MISSION!=='undefined'&&MISSION&&S.ctrl.atk==='human'))heliAuto('atk'); // 共軍直-10 沒用完的批數
   if(S.phase==='def'){if(!(typeof MISSION!=='undefined'&&MISSION&&S.ctrl.def==='human')){afAuto();heliAuto();}S.mode=null;render();if(S.over)return;} // 關卡挑戰：玩家沒派完的空軍份額不自動出擊（要自己下令）
   if(allyHuman()){S.busy=true;try{await allyEndAuto();}finally{S.busy=false;}if(S.over)return;}
+  if(S.phase==='def'&&S.dmgQ&&S.dmgQ.length){simulFlush();render();if(S.over||(typeof MISSION!=='undefined'&&MISSION&&MISSION.done))return;} // 艦艇火力同時結算：本回合累積的傷害一起生效
   S.stats.tpHold=S.owner[TAIPEI]==='atk'?(S.stats.tpHold||0)+1:0;
   {const nn=conditions().filter(c=>c.atk).length;S.stats.winHold=nn>=2?(S.stats.winHold||0)+1:0;S.stats.fullHold=nn>=3?(S.stats.fullHold||0)+1:0;}
   econTick();
