@@ -34,6 +34,13 @@ function mwrLoss(S){
   h+='<tr><td>得分</td><td>'+S.score.J+'</td><td>'+S.score.U+'</td></tr></table>';
   return h;
 }
+function mwrCards(S,me){   // 重大決策與史實對照
+  const L=(S.pickLog||[]).filter(p=>!me||p.side===me);if(!L.length)return '';
+  let h='<h3>重大決策'+(me?'':'（雙方）')+'</h3><table class="loss">';
+  for(const p of L){const C=MW_CARDS[p.card],hp=typeof C.histPick==='object'?C.histPick[p.side]:C.histPick;
+    h+='<tr><td>'+mwHHMM(p.t)+(me?'':' '+MW_SIDES[p.side].flag)+'</td><td><b>'+C.title.split('：')[0]+'</b><br>'+(me?'你的選擇':'選擇')+'：'+C.opts[p.opt].name+(C.side&&C.side!==p.side?'':hp&&C.opts[hp]?'<br><small>史實：'+C.opts[hp].name+(hp===p.opt?'（與史實相同）':'')+'</small>':'')+'</td></tr>';}
+  return h+'</table>';
+}
 function mwrHTML(S,me){
   const w=S.winner;
   const title=w==='draw'?'平手':me?(w===me?'勝利':'敗北'):MW_SIDES[w].name+'獲勝';
@@ -42,6 +49,7 @@ function mwrHTML(S,me){
   h+='<h3>勝負關鍵</h3><ul>'+mwrKeys(S,me).map(x=>'<li>'+x+'</li>').join('')+'</ul>';
   if(me){const foe=S.sides[mwFoe(me)];h+='<p class="hint">對手方案：'+MW_CV[foe.cfg.cv].name+'｜'+(foe.cfg.name||'')+'</p>';}
   h+='<h3>損失</h3>'+mwrLoss(S);
+  h+=mwrCards(S,me);
   h+='<details><summary>完整戰況（含雙方）</summary><div class="full">'+S.log.map(l=>'<div class="ll '+(l.side||'n')+' '+(l.kind||'')+'"><b>'+mwHHMM(l.t)+'</b> '+(l.side?'<i>'+MW_SIDES[l.side].flag+'</i>':'')+l.msg+'</div>').join('')+'</div></details>';
   return h;
 }

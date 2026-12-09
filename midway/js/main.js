@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- 播放、介面 ---------- */
-const MWM={S:null,acc:0,speed:2,auto:true,acam:true,camSeen:new Set(),logN:0,pick:null,last:0,wall:0,frac:0};
+const MWM={S:null,acc:0,speed:2,auto:true,acam:true,cards:true,replay:null,camSeen:new Set(),logN:0,pick:null,last:0,wall:0,frac:0};
 const MW_SPEEDS=[0,2,8,30];   // 遊戲分鐘／真實秒
 const $=id=>document.getElementById(id);
 
@@ -14,8 +14,8 @@ function mwmStartPlayer(cfg,side,seed){
 /* 除錯：雙方都用預設方案（上帝視角） */
 function mwmStart(j,u,seed){MWM.player=null;mwmBegin({J:mwmCfg('J',j),U:mwmCfg('U',u),dist:MWS.dist},seed||Math.floor(Math.random()*1e6));}
 function mwmBegin(cfg,seed){
-  MWM.S=mwNew(cfg,seed);
-  MWM.acc=0;MWM.logN=0;MWM.camSeen.clear();MWM.overAt=MWM.calmAt=null;MWM.frac=0;MWM.pick=null;$('log').innerHTML='';$('end').hidden=true;
+  MWM.S=mwNew(cfg,seed);mwmHuman();
+  MWM.acc=0;MWM.logN=0;MWM.replay=null;$('cardW').hidden=true;MWM.camSeen.clear();MWM.overAt=MWM.calmAt=null;MWM.frac=0;MWM.pick=null;$('log').innerHTML='';$('end').hidden=true;
   $('setupW').hidden=true;$('god').checked=!MWM.player;MWM.god=!MWM.player;
   document.querySelector('[data-view=J]').textContent=MWM.player?(MWM.player==='J'?'我方艦隊':'敵方艦隊'):'日方艦隊';
   document.querySelector('[data-view=U]').textContent=MWM.player?(MWM.player==='U'?'我方艦隊':'敵方艦隊'):'美方艦隊';
@@ -45,6 +45,35 @@ function mwmAutoCam(S){
     mwmMsg('空襲來了：鏡頭轉到'+(foe.id===MWM.player?'我方':MWM.player?'敵方':MW_SIDES[foe.id].name)+'艦隊（上方「跟拍空襲」可關閉）');
   }
 }
+/* ---------- 重大決策卡 ---------- */
+function mwmHuman(){   // 玩家方是否由玩家自己選卡；關掉時正在等的卡交給指揮官
+  const S=MWM.S;if(!S)return;S.human={};
+  if(MWM.player&&MWM.cards)S.human[MWM.player]=true;
+  if(S.wait&&!S.human[S.wait.side]){mwAnswer(S,mwAiPick(S,S.sides[S.wait.side],S.wait.card));$('cardW').hidden=true;}
+}
+function mwmCardCtx(S,w){
+  const c=w.ctx,sd=S.sides[w.side],foe=S.sides[mwFoe(w.side)];
+  const guns=x=>x.ships.filter(s=>!s.sunk).reduce((a,s)=>a+s.gun,0);
+  if(w.card==='jstrike'||w.card==='ustrike'){const ready=Object.entries(sd.air).filter(([k])=>MW_PLANES[k].role!=='S').map(([k,a])=>MW_PLANES[k].short+' '+(a.ready+a.prep.reduce((x,p)=>x+p.n,0))).join('、');return '敵艦隊距離約 '+c.d+' km。艦上可用：'+ready+'。';}
+  if(w.card==='lost')return '攻擊隊 '+c.n+' 架；敵方可能有 '+foe.ships.filter(s=>!s.sunk&&!s.cv).length+' 艘護衛艦在附近。';
+  if(w.card==='cap')return '來襲約 '+c.n+' 架：俯衝轟炸機 '+c.D+'、魚雷機 '+c.T+'、戰鬥機 '+c.F+'。';
+  if(w.card==='dc')return '「'+mwCV(sd).name+'」火勢'+(c.fire<1?'局部':c.fire<2?'嚴重':'非常嚴重，再不處理會失控')+'。';
+  if(w.card==='dusk')return '敵艦隊估計在 '+c.d+' km 外。火砲：我方 '+guns(sd)+'、敵方 '+guns(foe)+'。';
+  return '';
+}
+function mwmCard(S){
+  const w=S.wait;
+  if(MWM.replay&&MWM.replay[w.card]&&w.opts.includes(MWM.replay[w.card])){mwAnswer(S,MWM.replay[w.card]);return;}   // 「同一場再看一次」照上次的選擇
+  if(!$('cardW').hidden&&MWM.cardShown===w)return;
+  MWM.cardShown=w;
+  const C=MW_CARDS[w.card];
+  let h='<span class="tag">重大決策・'+mwHHMM(S.t)+'</span><h2>'+C.title+'</h2><p class="situ">'+C.situ+'</p><p class="ctx">'+mwmCardCtx(S,w)+'</p>';
+  for(const k of w.opts){const o=C.opts[k];h+='<button class="card" data-pick="'+k+'"><b>'+o.name+'</b><small>'+o.desc+'</small></button>';}
+  h+='<details><summary>史實上怎麼做？</summary><p class="hist">'+C.hist+'</p></details>';
+  h+='<p class="foot">遊戲暫停中。上方「決策選卡」取消勾選，就交給指揮官依戰術自動決定。</p>';
+  $('cardBody').innerHTML=h;$('cardW').hidden=false;
+  $('cardBody').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{$('cardW').hidden=true;mwAnswer(S,b.dataset.pick);});
+}
 function mwmTick(dt){
   const S=MWM.S;if(!S)return;
   let rate=MW_SPEEDS[MWM.speed];
@@ -53,7 +82,8 @@ function mwmTick(dt){
   $('slow').hidden=!(hot&&MW_SPEEDS[MWM.speed]>0.25);
   if(!S.over){
     MWM.acc+=dt*rate;
-    let n=0;while(MWM.acc>=1&&!S.over&&n<60){MWM.acc-=1;mwmStep();n++;}
+    let n=0;while(MWM.acc>=1&&!S.over&&!S.wait&&n<60){MWM.acc-=1;mwmStep();n++;if(S.wait)MWM.acc=1;}
+    if(S.wait)mwmCard(S);
     if(S.over)MWM.acc=1;
   }
   MWM.frac=Math.min(1,MWM.acc);
@@ -129,8 +159,11 @@ function mwmResize(){const c=$('cv');mw3Resize(c.clientWidth,c.clientHeight);}
 window.addEventListener('load',()=>{
   const cv=$('cv');mw3Init(cv);mwfxInit();mwmResize();window.addEventListener('resize',mwmResize);
   mwsInit();
-  $('again').onclick=()=>{const c=MWM.lastCfg;$('end').hidden=true;mwmStartPlayer(c.cfg,c.side,c.seed);};
+  $('again').onclick=()=>{const c=MWM.lastCfg,rp=MWM.S&&MWM.S.picks;$('end').hidden=true;mwmStartPlayer(c.cfg,c.side,c.seed);MWM.replay=rp&&MWM.player?Object.assign({},rp[MWM.player]):null;};
   $('again2').onclick=()=>{const c=MWM.lastCfg;$('end').hidden=true;mwmStartPlayer(c.cfg,c.side,0);};
+  try{MWM.cards=localStorage.getItem('mw-cards')!=='0';}catch(e){}
+  $('cards').checked=MWM.cards;
+  $('cards').onchange=e=>{MWM.cards=e.target.checked;try{localStorage.setItem('mw-cards',MWM.cards?'1':'0');}catch(e){}mwmHuman();};
   $('reset').onclick=()=>{$('end').hidden=true;MWM.S=null;MWS.step=0;mwsRender();$('setupW').hidden=false;};
   $('god').onchange=e=>{MWM.god=e.target.checked;$('log').innerHTML='';MWM.logN=0;};
   document.querySelectorAll('#spd button').forEach((b,i)=>b.onclick=()=>mwmSpeed(i));
@@ -146,5 +179,5 @@ window.addEventListener('load',()=>{
   if(q.has('dist'))MWS.dist=+q.get('dist');
   if(q.has('auto'))mwmStart(+q.get('j')||0,+q.get('u')||0,+q.get('seed')||0);
   requestAnimationFrame(mwmLoop);
-  if(q.has('debug'))window.__mw={MWFX,mwfxAttack,MWM,MWC,MW3,MWS,mwmStep,mwmView,mwvSync,mw3Time,mwmStartPlayer};
+  if(q.has('debug'))window.__mw={mwAnswer,MWFX,mwfxAttack,MWM,MWC,MW3,MWS,mwmStep,mwmView,mwvSync,mw3Time,mwmStartPlayer};
 });
