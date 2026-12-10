@@ -90,3 +90,23 @@ function samDropF(h){const c=samCov(h,'ac').filter(u=>samMag(u)>0||samSite(u).sy
 function samStatus(u){const s=samSite(u),Y=samSys(u),m=u.mag;
   return (s?s.n:'防空營')+'：'+u.bat+' 個連；攔截彈 '+(s&&s.sys==='p'?'愛國者三型 '+(m.p3||0)+'、二型 '+(m.p2||0):s&&s.sys==='t'?'天弓三型 '+(m.tk||0):'AMRAAM（只對飛機）')+' 枚；'+
     (Y.bmR?'彈道飛彈防禦約 '+Y.bmR+' km、':'')+'對飛機約 '+Y.acR+' km；'+(S.phase==='atk'?'本階段還可接戰 '+samChLeft(u)+'／'+u.bat*SAM.ch:'每個攻方階段可接戰 '+u.bat*SAM.ch)+' 枚來襲（推估）';}
+
+// ---------- 反輻射作戰（防空壓制，2026-12-10；取代原本每回合 50% 機率的抽象「防空遭壓制 −1」）----------
+//  共軍以殲-16D 電戰機攜鷹擊-91／LD-10 反輻射飛彈壓制防空（公開資料有型號，數量與戰術未公開）。
+//  ★推估：每回合出動的打擊包數依制空（攻方優勢 3、均勢 2、守方優勢 1），再乘陸基戰機剩餘比例；每包 4 枚反輻射飛彈。
+//  只打得到「上一回合雷達開機接戰過」的防空營（雷達關機時反輻射飛彈沒有目標，這是守方的取捨：要攔截就得開機）；
+//  ★每包打掉 1 步的機率 40%（雷達可關機、誘餌與機動陣地會讓反輻射飛彈失效）；★防空營反擊：每架 5%（4 架一包）。
+const SEAD={pk:4,p:.4,loss:.05,n:{atk:3,mid:2,def:1}};
+function seadStrike(){
+  const out=[];if(!S.air)return out;const fr=Math.max(0,Math.min(1,S.air.PLA/Math.max(1,AIR.PLA)));
+  const n=takeInt((SEAD.n[S.airCtl||'mid']||2)*fr,'sead:n');if(n<=0)return out;
+  let hit=0,miss=0,shot=0,none=0;const names=[];
+  for(let i=0;i<n;i++){
+    const c=samList().filter(u=>samMag(u)>0&&u.emitT>=S.turn-1);if(!c.length){none++;continue;}
+    const t=pickBest(c,u=>samMag(u)+(u.emitT===S.turn?1e4:0));
+    if(hitP(SEAD.p,'sead:hit')){hit++;names.push((samSite(t)||{n:'防空營'}).n);damage(t,1,'反輻射飛彈');}else miss++;
+    const L=takeInt(SEAD.pk*SEAD.loss,'sead:loss');if(L){shot+=airLose('atk',L,'ad')||0;}
+  }
+  out.push('共軍反輻射作戰 '+n+' 批（每批 4 枚，推估）：'+(hit?'打掉 '+names.join('、')+' 各 1 步':'')+(miss?(hit?'、':'')+miss+' 批未命中':'')+(none?((hit||miss)?'、':'')+none+' 批找不到開機的雷達':'')+(shot?'；被擊落 '+shot+' 架':''));
+  return out;
+}
