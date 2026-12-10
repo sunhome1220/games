@@ -168,7 +168,8 @@ function airBattle(){
     airLedger('us','air',lu);
     out.push((i?'美第 '+(i+1)+' 航艦':'美航艦')+'艦載機 −'+lu+' 架');
     }}
-  if(P.rocAD>0&&hitP(.5,'airBattle')){P.rocAD--;out.push('守方防空遭壓制 −1');}
+  if(S.sam)out.push(...seadStrike()); /* 防空壓制改成明確的反輻射作戰（js/rules/sam.js） */
+  else if(P.rocAD>0&&hitP(.5,'airBattle')){P.rocAD--;out.push('守方防空遭壓制 −1');}
   S.fx.units.forEach(f=>{
     if(!fxActive(f))return;
     if(f.kind==='air'&&!isCSG(f)&&hitP(1/6,'airBattle')){f.hp--;out.push(f.n+' −1');}
