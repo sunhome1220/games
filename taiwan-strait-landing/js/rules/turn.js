@@ -104,6 +104,7 @@ async function beginPhase(side){
   phaseReset(side);
   if(side==='atk')S.turnStart={snap:snap(),lv:Object.assign({},S.fx.lv),owner:Object.assign({},S.owner)};
   if(window.TSL_RUMBLE&&humanTurn())TSL_RUMBLE('turn'); // 輪到自己操作時短震一下
+  if(typeof sndTurn==='function')sndTurn(); // 輪到自己操作時的提示音
   render();if(side==='atk'&&S.turn>1)captureHL('t'+(S.turn-1));await runEvents(side);if(S.over)return;
   await truceEval(side);if(S.over)return;
   await penghuEval();if(S.over)return;
