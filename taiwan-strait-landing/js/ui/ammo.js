@@ -5,7 +5,7 @@
 function ammoRows(u){
   const R=[],add=(n,v,m)=>{if(m>0||v>0)R.push({n,v:Math.max(0,v||0),m:Math.max(m||0,v||0)});},g=u.mag||{};
   if(u.fl){const A=fleetAgg(u);add(TX('防空'),g.ad,A.ad);add(fleetWn(u),g.asm,A.asm);}
-  else if(isEsc(u)&&SHIPW[u.type]){const W=SHIPW[u.type];add(TX('防空'),g.ad,W.ad);add(W.asmN,g.asm,W.asm);add(TX('對地'),g.lam,W.lam);}
+  else if(isEsc(u)&&SHIPW[u.type]){const W=SHIPW[u.type];add(TX('防空'),g.ad,W.ad);add(W.asmN,g.asm,W.asm);if(g.mst!=null)add(TX('海上打擊型戰斧'),g.mst,u.mst0||g.mst);add(TX('對地'),g.lam,W.lam);}
   else if(u.type==='dd')add(TX('防空'),g.ad,DDW.ad);
   else if(u.type==='ddh'&&SHIPW.ddh)add(TX('防空'),g.ad,SHIPW.ddh.ad);
   else if(u.type==='nme')add(TX('反艦'),g.asm,NME.asm);
@@ -35,12 +35,73 @@ function poolTrack(){if(S&&S.started&&S.pools)['rocAS','rocAS3','rocHCD','rocAAs
 function defLedgerBars(){
   // 全部換算成「枚」顯示（庫存內部用「點」：雄二／雄三／魚叉岸防每點約 100 枚，長程飛彈每點約 25 枚），不顯示小數；防空是相對規模的點數
   const P=S.pools;if(!P)return '';const row=(n,k,per)=>{const m=poolMax(k)*(per||1);return m>0?ammoBar(n,Math.round((P[k]||0)*(per||1)),Math.round(m)):'';};
-  return '<div class="eyebrow" style="margin-top:6px">'+TX('守方彈藥存量（全軍共用，單位：枚）')+'</div><div class="ammo">'+row(TX('雄二（岸置、艦射）'),'rocAS',100)+row(TX('雄三（岸置、艦射）'),'rocAS3',100)+row(TX('魚叉岸防'),'rocHCD',100)+row(TX('空射魚叉（F-16）'),'rocAAsh')+row(TX('空射雄二（經國號）'),'rocHf2A')+row(TX('空射雄三（經國號）'),'rocHf3A')+
+  return '<div class="ammo">'+row(TX('雄二（岸置、艦射）'),'rocAS',100)+row(TX('雄三（岸置、艦射）'),'rocAS3',100)+row(TX('魚叉岸防'),'rocHCD',100)+row(TX('空射魚叉（F-16）'),'rocAAsh')+row(TX('空射雄二（經國號）'),'rocHf2A')+row(TX('空射雄三（經國號）'),'rocHf3A')+
     row(TX('萬劍彈（空射對地）'),'rocWC')+row(TX('SLAM-ER（空射對地）'),'rocSlam')+row(TX('長程飛彈（雲峰、雄二E）'),'rocMsl',25)+
     row(TX('陸軍戰術飛彈（ATACMS）'),'rocAtc')+row(TX('海馬士火箭（莢艙）'),'rocGml')+row(TX('雷霆2000（發）'),'rocRkt')+row(TX('防空（點，相對規模）'),'rocAD')+row(TX('濱海攻擊無人機（架）'),'rocUav',1000)+row(TX('自殺無人艇（艘）'),'rocUsv',10)+'</div>'+
     (()=>{const n=(S.units||[]).filter(u=>u.side==='def'&&u.type==='ssm'&&alive(u)).length;return n?'<div class="adcap">'+TX('岸置反艦飛彈發射能力')+' <b>'+n+'</b> '+TX('個單位，每回合每單位約 1～2 次，每次')+' '+SSM_N+' '+TX('枚')+'<small>（'+TX('庫存多半用不完：瓶頸是發射車數量與射程（雄二／雄三約 160 km、魚叉岸防約 120 km），不是彈藥；空射飛彈庫存小，電腦每階段最多用 8%（至少 1 批）')+'）</small></div>':'';})()+
     '<div class="adcap">'+TX('陸上防空每回合最多接戰')+' <b>'+(S.sam?samCap():MSL.adCap)+'</b> '+TX('枚來襲')+'<small>（'+TX(S.sam?'各防空營的連數 × 8 枚；只保護各營彈道飛彈防禦範圍內的機場、港口、城市；★推估':'21 個連 × 8 枚，只保護機場、港口、城市；★推估')+'）</small></div>';
 }
+// ---------- 各軍彈藥存量（2026-12-10）：國軍、解放軍、美軍、日軍分頁 ----------
+//  看得到什麼：觀戰／雙方都由真人操作＝四軍確切數字；操作守方＝國軍（盟軍由你操作時加美軍、日軍），操作攻方＝解放軍；
+//  對方只看得到「情報估計」：守方靠美國情報（不介入時沒有），攻方靠自己的偵察；★估計誤差：美國情報 ±15%、共軍偵察 ±20%、對美日 ±25%（推估）
+const LEDF={TW:'國軍',PLA:'解放軍',US:'美軍',JP:'日軍'};
+function ledMax(k,v){S.ledMax=S.ledMax||{};if(!(S.ledMax[k]>=v))S.ledMax[k]=v;return S.ledMax[k];}
+const sumU=(f,g)=>S.units.filter(u=>alive(u)&&f(u)).reduce((a,u)=>a+(g(u)||0),0);
+function ledRows(F){ // 回傳 [[名稱,現有,滿載]]（只列有東西的）
+  const P=S.pools||{},R=[],add=(n,k,v)=>{const m=ledMax(F+':'+k,v);if(m>0)R.push([n,v,m]);};
+  if(F==='PLA'){
+    add(TX('短程彈道飛彈（枚）'),'srbm',S.msl?S.msl.srbm:0);add(TX('長程火箭（枚）'),'rkt',S.msl?S.msl.rkt:0);
+    add(TX('巡弋飛彈（點）'),'cm',P.plaCM||0);add(TX('反艦彈道飛彈 東風-21D／26（點）'),'lr',P.plaLR||0);add(TX('東風-17 高超音速（點）'),'hs',P.plaHS||0);
+    add(TX('艦載機 鷹擊-83K（枚）'),'cvw',sumU(u=>u.type==='cv'&&u.side==='atk',u=>u.wmag));
+    add(TX('艦射反艦飛彈（枚）'),'asm',sumU(u=>u.side==='atk'&&isEsc(u)&&u.mag,u=>u.mag.asm));
+    add(TX('潛艦 魚雷（齊射）'),'ptp',sumU(u=>u.type==='psub',u=>u.tp));add(TX('潛艦 鷹擊-18（枚）'),'phm',sumU(u=>u.type==='psub',u=>u.hm));
+    add(TX('改裝無人機（架）'),'drone',P.plaDrone||0);
+  }else if(F==='US'){
+    const us=u=>u.ally==='US';
+    add(TX('艦載機 LRASM（枚）'),'lrasm',sumU(u=>u.type==='csg',u=>u.wmag));
+    add(TX('SM-6 對艦／魚叉（枚）'),'asm',sumU(u=>us(u)&&isEsc(u)&&u.mag,u=>u.mag.asm));
+    add(TX('海上打擊型戰斧（枚）'),'mst',sumU(u=>us(u)&&u.mag,u=>u.mag.mst));
+    add(TX('戰斧 對地（枚）'),'lam',sumU(u=>us(u)&&u.mag,u=>u.mag.lam));
+    add(TX('防空飛彈（枚）'),'ad',sumU(u=>us(u)&&isEsc(u)&&u.mag,u=>u.mag.ad));
+    add(TX('攻擊潛艦 魚雷'),'tp',sumU(u=>u.type==='ssn',u=>u.tp));
+    add(TX('NMESIS 反艦飛彈（枚）'),'nme',sumU(u=>u.type==='nme',u=>u.mag&&u.mag.asm));add(TX('堤豐 反艦（枚）'),'mdt',sumU(u=>u.type==='mdt',u=>u.mag&&u.mag.asm));
+  }else if(F==='JP'){
+    const jp=u=>u.ally==='JP';
+    add(TX('艦射反艦飛彈（枚）'),'asm',sumU(u=>jp(u)&&u.mag,u=>u.mag.asm));add(TX('防空飛彈（枚）'),'ad',sumU(u=>jp(u)&&u.mag,u=>u.mag.ad));
+  }
+  return R;
+}
+function ledView(){ // 回傳 {F:'exact'|'est'|'none'}，沒列出的軍種不顯示
+  const h={atk:S.ctrl&&S.ctrl.atk==='human',def:S.ctrl&&S.ctrl.def==='human'},spect=(!h.atk&&!h.def)||(h.atk&&h.def)||S.sim||S.video,V={};
+  const usOn=S.units.some(u=>u.ally==='US'),jpOn=S.units.some(u=>u.ally==='JP');
+  if(spect){V.TW='exact';V.PLA='exact';if(usOn)V.US='exact';if(jpOn)V.JP='exact';return V;}
+  if(h.def){V.TW='exact';V.PLA=intelOK()?'est':'none';const own=typeof allyHuman==='function'&&allyHuman();if(usOn)V.US=own?'exact':'est';if(jpOn)V.JP=own?'exact':'est';return V;}
+  V.PLA='exact';V.TW='est';if(usOn)V.US='est';if(jpOn)V.JP='est';return V;
+}
+const ledErr=F=>{const h=S.ctrl&&S.ctrl.def==='human';return h?.15:F==='TW'?.2:.25;}; // ★估計誤差
+function ledEstBar(n,v,m,F,k){ // 情報估計：只給剩餘比例的範圍（成），中心依回合有固定的偏差，不洩漏確切數字
+  const r=m>0?v/m:0,w=ledErr(F),c=Math.max(0,Math.min(1,r+(HJ(F+k)-.5)*w)),lo=Math.max(0,Math.floor((c-w)*10)),hi=Math.min(10,Math.ceil((c+w)*10));
+  return '<div class="ab est"><span class="abn">'+n+'</span><span class="abt"><i class="'+ammoLv((lo+hi)/20)+'" style="margin-left:'+lo*10+'%;width:'+(hi-lo)*10+'%"></i></span><span class="abv">'+(lo===hi?lo:lo+'～'+hi)+'<small> 成</small></span></div>';
+}
+function ledgerHTML(){
+  const V=ledView(),Fs=Object.keys(LEDF).filter(F=>V[F]);if(!Fs.length)return '';
+  let tab=S.ledTab;const sel=S.sel&&alive(S.sel)?S.sel:null,selF=sel?(sel.ally||(sel.side==='atk'?'PLA':'TW')):null;
+  if(selF&&V[selF]&&S.ledSelId!==(sel&&sel.id)){tab=selF;S.ledSelId=sel.id;} // 點選某一軍的單位時自動切到那一頁
+  if(!V[tab])tab=Fs.find(F=>V[F]==='exact')||Fs[0];S.ledTab=tab;
+  const tabs='<div class="ledtabs">'+Fs.map(F=>'<button class="ghost'+(F===tab?' on':'')+'" data-led="'+F+'">'+TX(LEDF[F])+(V[F]==='est'?'<small class="pn">'+TX('估計')+'</small>':'')+'</button>').join('')+'</div>';
+  let body;
+  if(tab==='TW'&&V.TW==='exact')body=defLedgerBars();
+  else if(V[tab]==='none')body='<div class="hint">'+TX('沒有可靠情報：美國沒有提供情報時，看不到對方的彈藥存量。')+'</div>';
+  else{const rows=tab==='TW'?twLedRows():ledRows(tab);
+    body=(rows.length?'<div class="ammo">'+rows.map(([n,v,m],i)=>V[tab]==='est'?ledEstBar(n,v,m,tab,'r'+i):ammoBar(n,Math.round(v),Math.round(m))).join('')+'</div>':'<div class="hint">'+TX('目前沒有在場的單位。')+'</div>')+
+      (V[tab]==='est'?'<div class="adcap"><small>'+TX(S.ctrl&&S.ctrl.def==='human'?'美國情報估計：只知道大約還剩幾成，誤差約 ±15%（推估）':'偵察估計：只知道大約還剩幾成，誤差約 ±'+Math.round(ledErr(tab)*100)+'%（推估）')+'</small></div>':'');}
+  setTimeout(()=>{document.querySelectorAll('#ledger [data-led]').forEach(b=>b.onclick=()=>{S.ledTab=b.dataset.led;S.ledSelId=S.sel&&S.sel.id;const lg=$('#ledger');if(lg)lg.innerHTML=ledgerHTML();});},0);
+  return '<div class="eyebrow" style="margin-top:6px">'+TX('彈藥存量')+'</div>'+tabs+body;
+}
+// 國軍的估計版（攻方看）：同一組項目，換算成枚
+function twLedRows(){const P=S.pools||{},R=[],row=(n,k,per)=>{const m=poolMax(k)*(per||1);if(m>0)R.push([n,(P[k]||0)*(per||1),m]);};
+  row(TX('雄二（岸置、艦射）'),'rocAS',100);row(TX('雄三（岸置、艦射）'),'rocAS3',100);row(TX('魚叉岸防'),'rocHCD',100);row(TX('空射魚叉（F-16）'),'rocAAsh');row(TX('長程飛彈（雲峰、雄二E）'),'rocMsl',25);
+  row(TX('陸軍戰術飛彈（ATACMS）'),'rocAtc');row(TX('海馬士火箭（莢艙）'),'rocGml');row(TX('防空（點，相對規模）'),'rocAD');return R;}
 function renderInfoSide(){
   const el=$('#info');
   if(FARSEL&&FARINFO[FARSEL]&&!S.sel){const f=FARINFO[FARSEL];

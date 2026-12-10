@@ -143,7 +143,7 @@ function ghostFleetData(){ // 未進場的美軍航艦打擊群（半透明預�
   for(const id of ghostIds()){
     const f=S.fx.units.find(x=>x.id===id),ci=csgIdx(id),[c0,r0]=llToRC(USC_HOME[0],USC_LAT[ci]||USC_HOME[1]),h0=TER[K(c0,r0)];if(!h0||h0.t!=='sea')continue;
     const ring=nbrs(h0.c,h0.r).filter(x=>x&&x.t==='sea'&&!unitAt(x.k)),types=usEscorts().concat(['ssn']),ps=[{type:'csg',h:h0}].concat(types.map((t,i)=>ring[i]?{type:t,h:ring[i]}:null).filter(Boolean));
-    const rd=fxReady(f);L.push({ci,h0,ps,eta:rd!=null&&S.turn<rd?'航行中・第 '+rd+' 回合抵達':'待命・美國尚未參戰',units:ps.map((p,i)=>({id:-(500+ci*10+i),type:p.type,side:'def',ally:'US',c:p.h.c,r:p.h.r,hp:TYPES[p.type].hp,ghostFleet:true}))});
+    const rd=fxReady(f);L.push({ci,h0,ps,eta:(rd!=null&&S.turn<rd?'航行中・第 '+rd+' 回合抵達':'待命・美國尚未參戰')+'（尚未到場，不能操作）',units:ps.map((p,i)=>({id:-(500+ci*10+i),type:p.type,side:'def',ally:'US',c:p.h.c,r:p.h.r,hp:TYPES[p.type].hp,ghostFleet:true}))});
   }
   return L;
 }
