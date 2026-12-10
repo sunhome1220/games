@@ -45,7 +45,7 @@ function cvduelDef(id,usFirst){return {
   simulFire:true,surprise:!usFirst, // 艦艇火力同時結算（傷害在回合結束才生效）；標準版第 1 回合攻方階段是開戰奇襲，立即生效
   defAuto:true, // 台灣國軍由電腦指揮（玩家只操作美日盟軍）
   cvwManual:true, // 沒派出的艦載機不在階段結束時自動出擊：要玩家下令
-  lose(early){return {d:(early||'未能在時限內重創共軍航艦。')+'<br>可以試試讓艦載機先削弱護航艦、再集中 LRASM 齊射，或派攻擊潛艦接近航艦；標準版要分散兩支航艦、持續移動，降低被反艦彈道飛彈定位的機率。'};}
+  lose(early){return {extra:cvduelDebrief(this),d:(early||'未能在時限內重創共軍航艦。')+'<br>可以試試讓艦載機先削弱護航艦、再集中 LRASM 齊射，或派攻擊潛艦接近航艦；標準版要分散兩支航艦、持續移動，降低被反艦彈道飛彈定位的機率。'};}
 };}
 MISSION_DEFS.cvduel=cvduelDef('cvduel',false);
 MISSION_DEFS.cvduel_us=cvduelDef('cvduel_us',true);

@@ -14,6 +14,7 @@ MISSION_DEFS.carrier={
     '先打掉護航艦，削弱航艦的防空與反潛。',
     '沒有美軍情報：航艦的位置要靠自己的偵察。失能之後可以繼續打到沉沒，但台北與港口不能丟，否則最多只有 ★。'],
   note:'本關沿用主遊戲的規則與 2026 年的兵力，武器數字沒有為了關卡調整；調高難度的是情境（美日不介入）與評分條件（要守住台灣、要擊沉）。結局「攻方暫停攻台」是假設情境，不是對真實戰局的預測。',
+  skip:{label:'從第 2 回合開始',desc:'第 2 回合守方階段（開戰第一波之後）',at:side=>side==='def'&&S.turn>=2},
   ids:null,warned:null,
   init(){const cvs=S.units.filter(u=>u.type==='cv'&&u.side==='atk');this.ids=cvs.map(u=>u.id);this.warned={};this.snap={CV:JSON.parse(JSON.stringify(S.stats.cvUse||{})),UB:JSON.parse(JSON.stringify(S.stats.useBy||{})),U:Object.assign({},S.stats.use||{}),F:Object.assign({},S.stats.fired||{}),P:Object.assign({},S.pools),TW:S.air?S.air.TW:0,PLA:S.air?S.air.PLA:0,ships:S.units.filter(u=>u.fl&&alive(u)).reduce((a,u)=>a+u.hp,0)};this.nm={};cvs.forEach(u=>{this.nm[u.id]=u.cvi!=null&&AIR.CV[u.cvi]?AIR.CV[u.cvi].n:'共軍航艦';});}, // 開局時航艦棋子還沒擺上前不算；先記下艦名（沉沒後棋子就不在了）
   state(){ // 各艦失能／沉沒；守住＝台北與四個主要港口都不在攻方手上
@@ -34,7 +35,7 @@ MISSION_DEFS.carrier={
   },
   phase(side){
     if(side==='atk'&&S.turn>4){const r=this.res(true);if(r){missionWin(r);return true;}endGame('第 4 回合結束，共軍航艦仍保有戰力，任務失敗。','atk','任務失敗');return true;}return false;},
-  lose(early){return {d:(early||'未能在時限內重創航艦。')+'<br>可以試試先讓潛艦接近航艦、集中空軍與岸置飛彈同時齊射，或先打掉護航艦。'};}
+  lose(early){if(!this.ids)this.init();return {d:(early||'未能在時限內重創航艦。')+'<br>可以試試先讓潛艦接近航艦、集中空軍與岸置飛彈同時齊射，或先打掉護航艦。',extra:(this.ids||[]).map(id=>carrierDebrief(this.nm[id]||'共軍航艦',S.turn,0)).join('')};}
 };
 
 // 航艦的通稱：遼寧艦、山東艦、福建艦（內部記錄仍用「遼寧」「山東」「福建」）
@@ -47,5 +48,5 @@ function carrierDebrief(nm,t,st){
   const u=misDiff(C.use,C0.use).map(([k,v])=>k+' '+v+' 次'+byW(k)),f=misDiff(C.fired,C0.fired),tot=f.reduce((a,x)=>a+x[1],0),air=Math.round((C.air||0)-(C0.air||0));
   const i=AIR.CV.findIndex(c=>c.n===nm),wing=S.air&&i>=0?Math.max(0,AIR.CV[i].f-S.air.cvF[i]):0,escLost=(S.stats.escLost||{}).atk||0,sunk=H.some(h=>h.dead);
   return '<div class="mgoal"><b>我方付出</b>'+misList((u.length?u:['沒有出動紀錄']).concat(tot?['飛彈 '+tot+' 枚（'+f.map(([w,v])=>w+' '+v).join('、')+'）']:[]).concat(['被擊落戰機 '+air+' 架']))+'</div>'+
-    '<div class="mgoal"><b>共軍損失</b>'+misList([cvName(nm)+(sunk?'沉沒':'重創失能')+(Object.keys(by).length?'（'+Object.entries(by).map(([w,n])=>w+' 命中 '+n+' 次').join('、')+'）':''),'艦載機約 '+wing+' 架','護航艦 '+escLost+' 艘'])+'</div>';
+    '<div class="mgoal"><b>共軍損失</b>'+misList([cvName(nm)+(()=>{const cu=S.units.find(x=>x.type==='cv'&&x.cvi!=null&&AIR.CV[x.cvi]&&AIR.CV[x.cvi].n===nm);return sunk||!cu||!alive(cu)?'沉沒':cu.hp<=1?'重創失能':cu.hp<mhpOf(cu)?'受損（剩 '+pctU(cu)+'% 戰力）':'未受損';})()+(Object.keys(by).length?'（'+Object.entries(by).map(([w,n])=>w+' 命中 '+n+' 次').join('、')+'）':''),'艦載機約 '+wing+' 架','護航艦 '+escLost+' 艘'])+'</div>';
 }

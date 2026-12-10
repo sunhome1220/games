@@ -44,6 +44,7 @@ MISSION_DEFS.port={
       '<div class="mgoal"><b>攻方旅損失</b>：'+(((S.stats.bdeLost||{}).atk)||0)+' 個</div>'+
       '<div class="wz-note">用了 '+t+' 個回合。'+(st<3?'運輸船損失少、第 4 回合前完成可以拿到更多星。':'')+'</div>';
   },
+  skip:{label:'從第 2 回合開始',desc:'第 2 回合攻方階段（灘頭已建立）',at:side=>side==='atk'&&S.turn>=2},
   phase(side){if(side==='atk'&&S.turn>PORT_LIMIT){endGame('第 '+PORT_LIMIT+' 回合結束，港口沒有全部拿下並守住，任務失敗。','atk','任務失敗');return true;}return false;},
   lose(early){const T=portPick();return {d:(early||'未能在時限內奪下港口。')+'<br>港口：'+T.map(([k,n])=>n+(portHeld(k)?'（守住）':S.owner[SPOT[k]]==='atk'?'（設施被破壞）':'（未佔領）')).join('、')+'。可以試試先用空降或兩棲旅奪港，再讓滾裝船與重型旅進港卸載。'};}
 };
