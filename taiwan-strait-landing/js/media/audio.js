@@ -88,8 +88,8 @@ const SFX={
     sEnv(g,t,.3,.3,1.6);src.connect(fl);fl.connect(g);g.connect(sOut(null,.25));src.start(t);lfo.start(t);src.stop(t+2);lfo.stop(t+2);}, // 直升機：旋翼拍擊聲
   sonar(t){const v=sV();sTone(t,1.8,{f0:1180*v,f1:1150*v,peak:.2,a:.004,wet:.9});sTone(t,1.4,{f0:2360*v,f1:2300*v,peak:.03,a:.004,wet:.9});sTone(t+.6,1.2,{f0:1180*v,f1:1150*v,peak:.05,a:.01,wet:1});}, // 主動聲納：帶水中殘響的「乒」聲與回波
   turn(t){[[523.3,.07],[1444,.02],[2826,.008]].forEach(([f,p])=>sTone(t,1.1,{f0:f,peak:p,a:.004,wet:.3}));[[784,.05],[2164,.015]].forEach(([f,p])=>sTone(t+.14,1.2,{f0:f,peak:p,a:.004,wet:.3}));}, // 柔和的鐘聲（非整數泛音）
-  win(t){[0,4,7,12].forEach((n,i)=>sTone(t+i*.12,1.6,{type:'triangle',f0:293.7*2**(n/12),peak:.12,bus:SND.mus}));},
-  lose(t){[0,3,7].forEach((n,i)=>sTone(t+i*.25,2.2,{type:'sawtooth',f0:146.8*2**(n/12),peak:.05,bus:SND.mus}));sTone(t,2.4,{f0:73.4,peak:.2,bus:SND.mus});}
+  win(t){[[62,0,.5],[66,.5,.5],[69,1,.5],[74,1.5,2.5]].forEach(([n,d,l])=>{ORCH.trumpet(n,t+d,l,1.2);ORCH.horn(n-12,t+d,l,1);});[62,66,69].forEach(n=>ORCH.strings(n,t+1.5,2.5,1.2));ORCH.timp(50,t+1.5,1);ORCH.cym(t,1.5);}, // 勝利：D 大調銅管號角
+  lose(t){[57,55,53,50].forEach((n,k)=>ORCH.lowstr(n-12,t+k*.9,1,1));[62,65,69].forEach(n=>ORCH.strings(n,t+3.6,3,.9));ORCH.horn(62,t+3.6,3,.8);ORCH.timp(38,t,1);}, // 失敗：低音弦樂下行，停在 D 小調
 };
 // 依地圖位置定位：畫面左右＝左右聲道；在畫面外越遠越悶、越小（2D 地圖才算，3D 或算不出來時置中）
 function sPos(cr){
@@ -122,25 +122,58 @@ function sfxFx(o){
     case 'dead':sfx('boom',0,true,o.at);break;
   }
 }
-// ---- 配樂：D 小調的弦樂鋪底＋低音＋戰鼓；緊張度依戰況（0＝開場與待命、1＝交戰、2＝登陸或決戰）----
-const MUS={bpm:72,prog:[[62,65,69],[58,62,65],[53,57,60],[57,61,64]]}; // Dm、B♭、F、A（MIDI 音高）
+// ---- 配樂（合成管弦樂，2026-12-10）：D 小調、每 8 小節一句；依戰況分三段（0＝開場與待命、1＝交戰、2＝登陸或最後兩回合）----
+//  樂器全部用振盪器合成：弦樂群（5 組微走音鋸齒波＋顫音＋慢起音）、低音弦樂跳弓、法國號／小號（濾波包絡）、定音鼓、軍鼓、鈸、合唱（共振峰）；配樂專用音樂廳殘響
+const MUS={bpm:76,
+  prog:[[50,[62,65,69]],[46,[62,65,70]],[43,[62,67,70]],[45,[61,64,69]],[50,[62,65,69]],[48,[60,64,67]],[46,[62,65,70]],[45,[61,64,69]]], // Dm B♭ Gm A Dm C B♭ A（低音、和弦）
+  mel:[[74,2],[77,1],[81,1],[79,3],[77,1],[76,2],[74,2],[77,1],[76,1],[74,2],[72,2],[70,2],[69,4],[0,4],[74,2],[77,1],[81,1],[82,2],[81,2],[79,2],[77,1],[76,1],[74,4],[73,4]]}; // 主題（MIDI 音高、拍數；0＝休止）
 const mtof=n=>440*2**((n-69)/12);
 function musLevel(){if(typeof S==='undefined'||!S||!S.started)return 0;if(S.over)return 0;
   const landed=S.units&&S.units.some(u=>u.side==='atk'&&!u.ship&&hexOf(u)&&(hexOf(u).isl==='TW'||hexOf(u).isl==='PH'));return landed||S.turn>=S.T-1?2:1;}
+function mBus(){if(SND.mbus)return SND.mbus;const c=SND.ctx,g=c.createGain(),rv=c.createConvolver(),rg=c.createGain();rv.buffer=SND.rev?SND.rev.buffer:sMakeIR(c);rg.gain.value=.7;
+  g.connect(SND.mus);g.connect(rv);rv.connect(rg);rg.connect(SND.mus);SND.mbus=g;return g;}
+function mOsc(t,dur,f,{type='sawtooth',peak=.05,a=.3,r=.4,det=0,vib=0,cut=2000,cut2=null,q=.7,dest}={}){
+  const c=SND.ctx,o=c.createOscillator(),fl=c.createBiquadFilter(),g=c.createGain();o.type=type;o.frequency.value=f;o.detune.value=det;
+  if(vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5+NR();lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(vib,t+Math.min(dur,.6));l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+dur+r+.1);}
+  fl.type='lowpass';fl.Q.value=q;fl.frequency.setValueAtTime(cut2?cut*.3:cut,t);if(cut2){fl.frequency.linearRampToValueAtTime(cut2,t+Math.min(a*1.5,dur));fl.frequency.linearRampToValueAtTime(cut,t+dur);}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+Math.max(a,dur));g.gain.linearRampToValueAtTime(0,t+Math.max(a,dur)+r);
+  o.connect(fl);fl.connect(g);g.connect(dest||mBus());o.start(t);o.stop(t+Math.max(a,dur)+r+.1);}
+const ORCH={
+  strings(n,t,dur,v=1){for(let i=0;i<5;i++)mOsc(t,dur,mtof(n),{peak:.018*v,a:.45,r:.9,det:(i-2)*7+(NR()-.5)*4,vib:9,cut:2400});},          // 弦樂群
+  lowstr(n,t,dur,v=1){for(let i=0;i<3;i++)mOsc(t,dur,mtof(n),{peak:.03*v,a:.35,r:.8,det:(i-1)*8,vib:6,cut:900});},                          // 大提琴＋低音提琴長音
+  spic(n,t,v=1){for(let i=0;i<2;i++)mOsc(t,.11,mtof(n),{peak:.05*v,a:.012,r:.12,det:(i-.5)*10,cut:1400,cut2:2600});},                      // 跳弓（短促）
+  horn(n,t,dur,v=1){for(let i=0;i<3;i++)mOsc(t,dur,mtof(n),{peak:.03*v,a:.12,r:.5,det:(i-1)*5,vib:4,cut:900,cut2:2200,q:1.2});},          // 法國號（溫暖）
+  trumpet(n,t,dur,v=1){for(let i=0;i<2;i++)mOsc(t,dur,mtof(n),{peak:.03*v,a:.05,r:.3,det:(i-.5)*6,vib:5,cut:1800,cut2:4200,q:1.4});},     // 小號（明亮）
+  stab(ch,t,v=1){ch.forEach(n=>{for(let i=0;i<2;i++)mOsc(t,.22,mtof(n),{peak:.03*v,a:.01,r:.25,det:(i-.5)*8,cut:1200,cut2:3500,q:1.3});});}, // 銅管重音
+  timp(n,t,v=1){const c=SND.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(mtof(n)*1.04,t);o.frequency.exponentialRampToValueAtTime(mtof(n),t+.08);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.32*v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(g);g.connect(mBus());o.start(t);o.stop(t+1.7);
+    sNoise(t,.25,{f0:400,f1:120,col:'b',peak:.12*v,a:.003,bus:mBus()});},                                                                  // 定音鼓
+  snare(t,v=1){sNoise(t,.12,{type:'bandpass',f0:1900,f1:1500,q:.8,col:'w',peak:.07*v,a:.002,bus:mBus()});},                               // 軍鼓
+  cym(t,dur){sNoise(t,dur,{type:'highpass',f0:4500,f1:7000,col:'w',peak:.05,a:dur*.9,bus:mBus()});},                                       // 鈸聲漸強
+  choir(n,t,dur,v=1){const c=SND.ctx,o=c.createOscillator(),g=c.createGain(),o2=c.createOscillator();o.type='sawtooth';o2.type='sawtooth';o.frequency.value=mtof(n);o2.frequency.value=mtof(n);o2.detune.value=9;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05*v,t+.8);g.gain.setValueAtTime(.05*v,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+1);
+    const mix=c.createGain();mix.gain.value=1;[[800,6],[1150,7],[2900,9]].forEach(([f,q],i)=>{const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;o.connect(b);o2.connect(b);const bg=c.createGain();bg.gain.value=[1,.6,.25][i];b.connect(bg);bg.connect(g);});
+    g.connect(mBus());o.start(t);o2.start(t);o.stop(t+dur+1.1);o2.stop(t+dur+1.1);}                                                         // 合唱「啊」
+};
 function musBar(t){
-  const L=SND.level=musLevel(),ch=MUS.prog[SND.beat%MUS.prog.length],bar=4*60/MUS.bpm;SND.beat++;
-  ch.forEach((n,i)=>{sTone(t,bar*.95,{type:'sawtooth',f0:mtof(n),peak:.035,a:bar*.35,bus:SND.musPad,det:i*4-4});sTone(t,bar*.95,{type:'sawtooth',f0:mtof(n),peak:.03,a:bar*.35,bus:SND.musPad,det:7});});
-  if(L>=1){sTone(t,bar*.9,{f0:mtof(ch[0]-24),peak:.18,a:.05,bus:SND.mus});
-    for(let b=0;b<4;b++){const tb=t+b*bar/4;if(b===0||b===2||L>=2)sTone(tb,.4,{f0:110,f1:42,peak:L>=2?.42:.32,a:.004,bus:SND.mus});
-      if(L>=2&&(b===1||b===3))sNoise(tb,.25,{type:'bandpass',f0:240,f1:160,q:1.2,peak:.18,a:.004,bus:SND.mus});}}
+  const L=SND.level=musLevel(),i=SND.beat%MUS.prog.length,[bass,ch]=MUS.prog[i],bt=60/MUS.bpm,bar=4*bt;SND.beat++;
+  ORCH.lowstr(bass,t,bar*.95,L>=1?1:.8);ch.forEach(n=>ORCH.strings(n,t,bar*.95,L>=2?1.15:1));                                // 弦樂鋪底
+  // 主題：每 8 小節一句，依拍數在這一小節內演奏；待命＝法國號，決戰＝小號高八度＋法國號
+  {let pos=0;const start=(i%8)*4;for(const [n,d] of MUS.mel){if(pos>=start+4||pos>=32)break;
+      if(n&&pos>=start){const s0=(pos-start)*bt,len=d*bt*.92;if(L>=2){ORCH.trumpet(n,t+s0,len,1);ORCH.horn(n-12,t+s0,len,.8);}else ORCH.horn(n-12,t+s0,len,L>=1?1:.85);}
+      pos+=d;}}
+  if(L===0){if(i%2===0)ORCH.timp(bass<45?bass+12:bass,t,.5);return;}
+  for(let b=0;b<8;b++)ORCH.spic(bass+(b%2?12:0),t+b*bt/2,L>=2?1.1:.85);                                                      // 低音弦樂八分音符跳弓
+  ORCH.timp(bass<45?bass+12:bass,t,.8);ORCH.timp(bass<45?bass+12:bass,t+2*bt,.6);
+  if(L>=2){ORCH.stab(ch.map(n=>n-12),t+3*bt,1);ORCH.snare(t+bt,.8);ORCH.snare(t+3*bt,.9);for(let k=0;k<4;k++)ORCH.timp(bass<45?bass+12:bass,t+3*bt+k*bt/4,.35+k*.1);
+    ORCH.choir(ch[0],t,bar*.95,.9);if(i%4===3)ORCH.cym(t+2*bt,2*bt);}
 }
 function sndMusic(){
   if(!SND.ctx)return;if(SND.timer){clearInterval(SND.timer);SND.timer=null;}
   if(SND.files.music){const a=SND.files.music;a.loop=true;a.volume=SND.vol.mus*2;if(sndMusOn())a.play().catch(()=>{});else a.pause();return;}
   if(!sndMusOn())return;
-  if(!SND.musPad){const c=SND.ctx;SND.musPad=c.createBiquadFilter();SND.musPad.type='lowpass';SND.musPad.frequency.value=900;SND.musPad.connect(SND.mus);}
   SND.next=Math.max(SND.next,SND.ctx.currentTime+.1);
-  SND.timer=setInterval(()=>{if(!sndMusOn()||document.hidden)return;const bar=4*60/MUS.bpm;while(SND.next<SND.ctx.currentTime+1){SND.musPad.frequency.value=SND.level>=2?1500:SND.level>=1?1100:800;musBar(SND.next);SND.next+=bar;}},250);
+  SND.timer=setInterval(()=>{if(!sndMusOn()||document.hidden)return;const bar=4*60/MUS.bpm;while(SND.next<SND.ctx.currentTime+1.2){musBar(SND.next);SND.next+=bar;}},250);
 }
 function sndTurn(){setTimeout(()=>{if(typeof humanTurn==='function'&&humanTurn())sfx('turn');},200);}
 function sndEnd(win){if(!SND.ctx||SND.mode==='off')return;if(SND.timer){clearInterval(SND.timer);SND.timer=null;}SFX[win?'win':'lose'](SND.ctx.currentTime+.05);setTimeout(()=>sndMusic(),6000);}
