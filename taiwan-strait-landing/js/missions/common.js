@@ -58,7 +58,7 @@ function missionWin(r){
   setTimeout(()=>missionResult(r,true),1800); // 等擊沉的動畫播完
 }
 function missionResult(r,win){
-  S.over=true;MISSION.done=true;render();
+  S.over=true;MISSION.done=true;render();if(typeof sndEnd==='function')sndEnd(!!win);
   const box=missionBox('<div class="eyebrow">🎯 任務挑戰 · '+MISSION.D.title+'</div><h3 class="verdict '+(win?'def':'atk')+'">'+(win?'任務成功':'任務失敗')+'</h3>'+
     (win?'<div class="mstarrow">'+missionStars(r.stars||1)+'</div>':'')+'<p>'+(r.d||'')+'</p>'+(r.extra||'')+
     '<div class="btns" style="margin-top:12px"><button id="misAgain">再挑戰一次</button><button class="ghost" id="misFull">完整戰報</button><button class="ghost" id="misMap">檢視地圖</button></div>');

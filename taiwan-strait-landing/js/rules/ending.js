@@ -221,6 +221,7 @@ function endGame(early,side,label){
   let lim=false;
   {const st=strategicTag(v,lim);v={s:v.s,t:v.t+(/（.*代價）|慘勝/.test(v.t)||lim?'':st.tag),d:v.d+' '+st.text};}
   log('作戰結束：'+v.t);
+  if(typeof sndEnd==='function'){const hm=S.ctrl.def==='human'?'def':S.ctrl.atk==='human'?'atk':null;sndEnd(hm?v.s===hm:true);}
   S.result={side:v.s,n,early:!!early,limited:lim};
   // 人類只操作守方時，三項改從守方角度顯示（守住＝✓）；其他模式維持攻方角度。下方列出判斷依據。
   const defView=!S.sim&&!S.video&&S.ctrl.def==='human'&&S.ctrl.atk!=='human';

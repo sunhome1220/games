@@ -471,6 +471,7 @@ function fxSub(o){
 }
 
 function runFx(o){
+  if(typeof sfxFx==='function')sfxFx(o); // 音效（js/media/audio.js）：發射聲，命中聲依飛行時間延後
   if(o.t==='toast'){toast(o.s,o.ms);return;}
   if(o.t==='capx'){const PP=fxPos,a=PP(o.from),b=PP(o.to),m=[a[0]+(b[0]-a[0])*.55,a[1]+(b[1]-a[1])*.55];
     fxFlight(a,m,'plane',()=>{fxShot([b[0],b[1]-20],m,{arc:-20,dur:420,color:'#ffd9d0',trail:'#ff6a4a',w:1.2,r:2,style:'mis',shape:'sam',end:()=>{fxFlash(m,3,22,'#ff9a3c',420);fxSparks(m,8,24,'#ffd45a',420);fxText(m,'遭艦載機攔截','def',1100);}});});return;}
