@@ -356,7 +356,7 @@ function renderCtrl(){
   else if(S.sel)hint='綠色＝可移動，橘色＝可登陸，紫色＝可空降；橘圈＝可攻擊目標。再點一次單位可取消選取。';
   else hint=S.phase==='atk'?'點選紅色單位下令。先把兩棲部隊從沿岸出航，下一回合搶灘。':'點選藍色單位下令。飛彈單位可射擊約 160 km 內海上的攻方船團。'+defLedger();
   $('#hint').textContent=hint;$('#fsHint').textContent=hint;
-  poolTrack();{const lg=$('#ledger');if(lg){const on=S.started&&S.phase==='def'&&humanTurn()&&!S.sim;lg.hidden=!on;lg.innerHTML=on?defLedgerBars():'';}}
+  poolTrack();{const lg=$('#ledger');if(lg){const hum=S.ctrl&&(S.ctrl.atk==='human'||S.ctrl.def==='human'),on=S.started&&(humanTurn()||!hum||S.sim); /* 自己操作的階段，或觀戰時一直顯示 */lg.hidden=!on;lg.innerHTML=on?ledgerHTML():'';}}
   const fs1=$('#fsStrike'),fs2=$('#fsEnd');fs1.hidden=bs.hidden;fs1.disabled=bs.disabled;fs1.textContent=bs.textContent;fs1.classList.toggle('on',bs.classList.contains('on'));fs2.hidden=$('#btnEnd').hidden;fs2.disabled=$('#btnEnd').disabled;if(S.video){fs1.hidden=true;fs2.hidden=true;}
   const fa=$('#fsAssist');fa.hidden=ba.hidden;fa.disabled=ba.disabled;
   $('#mbText').textContent=$('#phaseTitle').textContent;const m1=$('#mbStrike'),m2=$('#mbAssist'),m3=$('#mbEnd');
