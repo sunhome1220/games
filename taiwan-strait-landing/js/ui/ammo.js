@@ -5,7 +5,7 @@
 function ammoRows(u){
   const R=[],add=(n,v,m)=>{if(m>0||v>0)R.push({n,v:Math.max(0,v||0),m:Math.max(m||0,v||0)});},g=u.mag||{};
   if(u.fl){const A=fleetAgg(u);add(TX('防空'),g.ad,A.ad);add(fleetWn(u),g.asm,A.asm);}
-  else if(isEsc(u)&&SHIPW[u.type]){const W=SHIPW[u.type];add(TX('防空'),g.ad,W.ad);add(W.asmN,g.asm,W.asm);add(TX('對地'),g.lam,W.lam);}
+  else if(isEsc(u)&&SHIPW[u.type]){const W=SHIPW[u.type];add(TX('防空'),g.ad,W.ad);add(W.asmN,g.asm,W.asm);if(g.mst!=null)add(TX('海上打擊型戰斧'),g.mst,u.mst0||g.mst);add(TX('對地'),g.lam,W.lam);}
   else if(u.type==='dd')add(TX('防空'),g.ad,DDW.ad);
   else if(u.type==='ddh'&&SHIPW.ddh)add(TX('防空'),g.ad,SHIPW.ddh.ad);
   else if(u.type==='nme')add(TX('反艦'),g.asm,NME.asm);

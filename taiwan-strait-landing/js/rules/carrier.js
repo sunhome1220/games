@@ -123,7 +123,7 @@ function cvwHit(side,c,t,k){
 // 玩家操作攻方：航艦的手動命令（艦隊齊射、指定艦載機目標）
 const cvOwn=u=>u&&alive(u)&&(u.type==='cv'&&u.side==='atk'||u.type==='csg'&&allyHuman());
 const cvwSp=(sd,c)=>(sd==='atk'?cvwA(c.i):S.cvwA&&S.cvwA.def&&S.cvwA.def[c.ui])||cvwSplit(sd,c);
-function volleyShooters(cv,t){return S.units.filter(e=>e.grp===cv.id&&isEsc(e)&&alive(e)&&e.shots>0&&e.mag&&e.mag.asm>0&&(!t||rd(hexOf(e),hexOf(t))<=SHIPW[e.type].asmR));}
+function volleyShooters(cv,t){return S.units.filter(e=>e.grp===cv.id&&isEsc(e)&&alive(e)&&e.shots>0&&e.mag&&(e.mag.asm>0||e.mag.mst>0)&&(!t||!!escWpn(e,t)));}
 function volleyTargets(cv){const sh=volleyShooters(cv);return [...new Set(sh.flatMap(escTargets))];}
 function cvwManualInfo(cv){const sd=cv.side,c=cvwCarriers(sd).find(x=>x.u===cv);if(!c)return null;return {c,n:cvwBudget(sd,c,cvwSp(sd,c)),foes:cvwFoes(sd,c)};}
 function cvwManual(cv,t){
@@ -172,7 +172,7 @@ const SHIPW={
   d52:{ad:48,adR:kmH(200),asm:8,asmN:'鷹擊-18',asmR:kmH(540),lam:8,salvo:4,chan:6},
   f54:{ad:32,adR:kmH(40),asm:8,asmN:'鷹擊-83',asmR:kmH(220),lam:0,salvo:4,chan:3},
   cg:{ad:106,adR:kmH(160),asm:8,asmN:'魚叉',asmR:kmH(120),lam:16,salvo:4,chan:10},
-  ddg:{ad:80,adR:kmH(160),asm:8,asmN:'魚叉',asmR:kmH(120),lam:8,salvo:4,chan:8}};
+  ddg:{ad:80,adR:kmH(160),asm:4,asmN:'SM-6（對艦模式）',asmR:kmH(240),lam:8,salvo:2,chan:8}};
 // ★chan＝每艘一波能同時接戰的來襲飛彈數（推估；柏克級有 3 具 SPG-62 照射雷達、提康德羅加級 4 具，可分時導引多枚）；航艦自身近迫防禦另可處理 2 枚（攔截率 50%）
 // ★休斯齊射模型參數（推估）：反艦飛彈尋標命中率 0.8；艦隊防空每枚來襲發射 2 枚攔截彈，單枚攔截率 0.7（彈道飛彈 0.5）
 const seekOf=t=>t&&(t.type==='ro'||t.type==='cvy')?SALVO.pSeekMerch:SALVO.pSeek; // 沒有護航防空的商船改裝運輸船（滾裝船、補給船）：體積大、航速慢、沒有干擾與誘餌，★尋標命中率 0.9（其餘軍艦 0.8）
@@ -201,12 +201,21 @@ const ESC_PLA=['d55','d52','d52','f54','f54']; // ★戰時航艦護航 5 艘：
 const usEscorts=()=>((+S.era||2026)<=2027?['cg','ddg','ddg','ddg']:['ddg','ddg','ddg','ddg']).concat(['tak']);
 const SUPPLY_LOSS=.7;
 function supMult(u){if(!u||!u.hadSup)return 1;return S.units.some(e=>e.grp===u.id&&e.type==='tak'&&alive(e))?1:SUPPLY_LOSS;} // 美航艦：神盾驅逐艦 2～4 艘，有時加巡洋艦；巡洋艦預計 2020 年代末退役
+// 柏克級對艦武器（2026-12-10 依公開資料修正）：占多數的 Flight IIA（約 DDG-85 起）出廠就沒有魚叉發射器，只有 Flight I／早期 Flight II 有；
+//  現役對艦武器是 SM-6 的對艦模式（主要用途是防空，★每艘撥 4 枚對艦、射程約 240 km）與海上打擊型戰斧（MST，射程約 1,600 km）。
+//  MST：2025 會計年度第 4 季達到初期作戰能力，預計 2027 會計年度達到初始作戰能力，先配發柏克級（Naval News 2025、Army Recognition 2026）；
+//  ★每艘配置：2026 年 2 枚、2027～2028 年 4 枚、2029 年起 8 枚（實際裝載量未公開）。
+const MST={n:'海上打擊型戰斧',R:kmH(1600),salvo:4};
+const mstLoad=()=>{const y=+S.era||2026;return y>=2029?8:y>=2027?4:2;};
+const escRange=u=>{const W=SHIPW[u.type],g=u.mag||{};return Math.max(g.asm>0?W.asmR:0,g.mst>0?MST.R:0);};
+// 這一發用哪一種：近的用 SM-6（或魚叉等艦射飛彈），射程外才用 MST
+const escWpn=(m,t)=>{const W=SHIPW[m.type],g=m.mag||{},d=rd(hexOf(m),hexOf(t));if(g.asm>0&&d<=W.asmR)return {k:'asm',n:Math.min(W.salvo,g.asm),nm:W.asmN};if(g.mst>0&&d<=MST.R)return {k:'mst',n:Math.min(MST.salvo,g.mst),nm:MST.n};return null;};
 function spawnEscorts(cv,types,side,ally){
   const used=new Set();
   for(const t of types){
     const h=nbrs(cv.c,cv.r).concat(nbrs(cv.c,cv.r).flatMap(n=>nbrs(n.c,n.r))).find(x=>x&&x.t==='sea'&&!used.has(x.k)&&canStack({side},x.k));
     if(!h)continue;used.add(h.k);const W=SHIPW[t];
-    const e=mkUnit(side,t,h.k,{});e.esc=true;e.grp=cv.id;e.mag={ad:W.ad,asm:W.asm,lam:W.lam};if(ally)e.ally=ally;S.units.push(e);
+    const e=mkUnit(side,t,h.k,{});e.esc=true;e.grp=cv.id;e.mag={ad:W.ad,asm:W.asm,lam:W.lam};if(t==='ddg'&&ally==='US'){e.mag.mst=mstLoad();e.mst0=e.mag.mst;}if(ally)e.ally=ally;S.units.push(e);
   }
 }
 // 航艦移動後，護航艦跟上：移到航艦相鄰的海域格（盡量就近）
@@ -250,23 +259,23 @@ function salvoCalc(t,n,bm,key,prof){
   return {n,I,surv,hits};
 }
 function fireSalvo(m,t){
-  const W=SHIPW[m.type];if(!m.mag||m.mag.asm<=0)return false;
-  const n=Math.min(W.salvo,m.mag.asm);m.mag.asm-=n;m.shots=Math.max(0,(m.shots||1)-1);if(m.shots<=0)m.acted=true;m.revealed=true;
-  const r=salvoHit(t,n,'salvo:'+m.type+'>'+t.type,undefined,W.asmN),big=isBigShip(t),steps=r.steps;
+  const W=SHIPW[m.type],wp=m.mag?escWpn(m,t):null;if(!wp||wp.n<=0)return false;
+  const n=wp.n;m.mag[wp.k]-=n;m.shots=Math.max(0,(m.shots||1)-1);if(m.shots<=0)m.acted=true;m.revealed=true;
+  const r=salvoHit(t,n,'salvo:'+m.type+'>'+t.type,undefined,wp.nm),big=isBigShip(t),steps=r.steps;
   fxSalvo([m.c,m.r],t,r);
-  log(uname(m)+'以 '+n+' 枚'+W.asmN+'攻擊 '+uname(t)+'：對方防空發射 '+r.I+' 枚攔截彈，約 '+Math.round(r.surv*10)/10+' 枚突破，命中 '+r.hits+' 枚'+salvoStepTxt(t,steps,'，未造成重創')+'（齊射模型，參數為推估）');
-  if(steps)damage(t,steps,W.asmN+'齊射');
+  log(uname(m)+'以 '+n+' 枚'+wp.nm+'攻擊 '+uname(t)+'：對方防空發射 '+r.I+' 枚攔截彈，約 '+Math.round(r.surv*10)/10+' 枚突破，命中 '+r.hits+' 枚'+salvoStepTxt(t,steps,'，未造成重創')+'（齊射模型，參數為推估）');
+  if(steps)damage(t,steps,wp.nm+'齊射');
   checkInstant();return true;
 }
 function escTargets(u){
-  if(!isEsc(u)||u.shots<=0||!u.mag||u.mag.asm<=0)return [];const W=SHIPW[u.type];
-  return S.units.filter(e=>e.side!==u.side&&atSea(e)&&isShip(e)&&!isSubT(e)&&!subHidden(e)&&rd(hexOf(u),hexOf(e))<=W.asmR);
+  if(!isEsc(u)||u.shots<=0||!u.mag||!(u.mag.asm>0||u.mag.mst>0))return [];const R=escRange(u);
+  return S.units.filter(e=>e.side!==u.side&&atSea(e)&&isShip(e)&&!isSubT(e)&&!subHidden(e)&&rd(hexOf(u),hexOf(e))<=R);
 }
 const escVal=e=>e.type==='cv'||e.type==='csg'?(cvOOA(e)?.5:6):e.type==='tak'?5:isEsc(e)?4:e.type==='lst'||e.type==='ro'?3.5:e.type==='cvy'?3:e.type==='dd'||e.type==='ff'?2.5:1;
 // 協同齊射：射程內能打到同一目標的護航艦一起發射，用數量飽和對方防空（現實中的艦隊戰術）
 function fireVolley(shooters,t){
   let n=0;const names=[],mix={};
-  for(const m of shooters){const k=Math.min(SHIPW[m.type].salvo,m.mag.asm);if(k<=0)continue;m.mag.asm-=k;n+=k;mix[SHIPW[m.type].asmN]=(mix[SHIPW[m.type].asmN]||0)+k;m.shots=0;m.acted=true;m.revealed=true;names.push(TYPES[m.type].s);fxq({t:'hmr',from:[m.c,m.r],to:[t.c,t.r],hit:false,atc:true});}
+  for(const m of shooters){const wp=escWpn(m,t);if(!wp||wp.n<=0)continue;const k=wp.n;m.mag[wp.k]-=k;n+=k;mix[wp.nm]=(mix[wp.nm]||0)+k;m.shots=0;m.acted=true;m.revealed=true;names.push(TYPES[m.type].s);fxq({t:'hmr',from:[m.c,m.r],to:[t.c,t.r],hit:false,atc:true});}
   if(!n)return false;
   const r=salvoHit(t,n,'salvo:'+shooters[0].side+'>'+t.type,undefined,mix),big=isBigShip(t),steps=r.steps;
   log(SIDE[shooters[0].side]+'艦隊協同齊射（'+names.join('、')+'）共 '+n+' 枚反艦飛彈攻擊 '+uname(t)+'：對方防空發射 '+r.I+' 枚攔截彈，約 '+Math.round(r.surv*10)/10+' 枚突破，命中 '+r.hits+' 枚'+salvoStepTxt(t,steps,'，未造成重創')+'（齊射模型，參數為推估）');
