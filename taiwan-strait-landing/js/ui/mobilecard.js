@@ -4,10 +4,14 @@
 let UCmin=false;try{UCmin=localStorage.getItem('tsl-ucard-min')==='1';}catch(e){}
 const UC={closedKey:null,key:null,min:UCmin};
 function ucSetMin(v){UC.min=v;try{localStorage.setItem('tsl-ucard-min',v?'1':'0');}catch(e){}syncUCard();}
-const ucFloat=()=>matchMedia('(max-width:960px)').matches;
+// 桌機（2026-12-10 起）也預設用可拖曳的浮動視窗；可按卡片上的「⇲」固定回右側欄，側欄的「↗ 浮動視窗」再切回來（記在這台裝置）
+let UCdock=false;try{UCdock=localStorage.getItem('tsl-ucard-dock')==='1';}catch(e){}
+const ucNarrow=()=>matchMedia('(max-width:960px)').matches;
+const ucFloat=()=>ucNarrow()||!UCdock;
+function ucSetDock(v){UCdock=v;try{localStorage.setItem('tsl-ucard-dock',v?'1':'0');}catch(e){}if(v){const b=$('#ucBody'),el=$('#info');if(b&&el&&b.innerHTML){el.innerHTML=b.innerHTML;b.innerHTML='';}$('#ucard').hidden=true;$('#ucChip').hidden=true;}UC.key=null;render();}
 function syncUCard(){
   const el=$('#info'),cd=$('#ucard');if(!cd)return;
-  if(!ucFloat()){cd.hidden=true;return;}
+  if(!ucFloat()){cd.hidden=true;$('#ucChip').hidden=true;if(el.innerHTML&&!el.querySelector('#ucUndock')&&(el.querySelector('h2')||el.querySelector('.stats'))){el.insertAdjacentHTML('afterbegin','<button class="lnk" id="ucUndock" style="float:right" title="改成可拖曳的浮動視窗">↗ 浮動視窗</button>');$('#ucUndock').onclick=()=>ucSetDock(false);}return;}
   const fresh=el.innerHTML!=='',src=fresh?el:$('#ucBody'),has=!!(src.querySelector('h2')||src.querySelector('.stats'));
   const key=(FARSEL&&!S.sel?'far:'+FARSEL:S.sel?'u'+S.sel.id:S.hoverId?'u'+S.hoverId:S.hover?(S.baseSel===S.hover?'b':'h')+S.hover:'')+'|'+S.turn;
   if(key!==UC.key){UC.key=key;UC.closedKey=null;}
@@ -19,20 +23,22 @@ function syncUCard(){
 }
 function ucPlace(){
   const cd=$('#ucard');let pos=null;try{pos=JSON.parse(localStorage.getItem('tsl-ucard-pos')||'null');}catch(e){}
+  if((!pos||typeof pos.fx!=='number')&&!ucNarrow()){const mw=document.querySelector('.mapwrap'),r=mw?mw.getBoundingClientRect():null,w=cd.offsetWidth||360,h=cd.offsetHeight||300; // 桌機預設：地圖區的右下角，不壓到側欄
+    if(r){cd.classList.add('moved');cd.style.left=Math.max(4,Math.min(innerWidth-w-4,Math.min(r.right,innerWidth)-w-16))+'px';cd.style.top=Math.max(4,Math.min(innerHeight-h-4,Math.min(r.bottom,innerHeight)-h-16))+'px';return;}}
   if(!pos||typeof pos.fx!=='number'){cd.classList.remove('moved');cd.style.left=cd.style.top='';return;}
   cd.classList.add('moved');const w=cd.offsetWidth||220,h=cd.offsetHeight||140;
   cd.style.left=Math.max(4,Math.min(innerWidth-w-4,pos.fx*innerWidth))+'px';cd.style.top=Math.max(4,Math.min(innerHeight-h-4,pos.fy*innerHeight))+'px';
 }
 (function(){
   const cd=$('#ucard');if(!cd)return;let d=null;
-  cd.addEventListener('pointerdown',e=>{if(e.target.closest('#ucClose,#ucMin,button'))return;if(e.target.closest('#ucBody')&&!e.target.closest('h2,.eyebrow,.stats'))return; // 內容區：手指滑動是捲動，不是拖曳視窗
+  cd.addEventListener('pointerdown',e=>{if(e.target.closest('#ucClose,#ucMin,#ucDock,button'))return;if(e.target.closest('#ucBody')&&!e.target.closest('h2,.eyebrow,.stats'))return; // 內容區：手指滑動是捲動，不是拖曳視窗
     const r=cd.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};try{cd.setPointerCapture(e.pointerId);}catch(x){}});
   cd.addEventListener('pointermove',e=>{if(!d)return;d.moved=true;cd.classList.add('moved');const w=cd.offsetWidth,h=cd.offsetHeight;
     cd.style.left=Math.max(4,Math.min(innerWidth-w-4,e.clientX-d.dx))+'px';cd.style.top=Math.max(4,Math.min(innerHeight-h-4,e.clientY-d.dy))+'px';});
   const end=()=>{if(!d)return;if(d.moved){try{localStorage.setItem('tsl-ucard-pos',JSON.stringify({fx:parseFloat(cd.style.left)/innerWidth,fy:parseFloat(cd.style.top)/innerHeight}));}catch(e){}}d=null;};
   cd.addEventListener('pointerup',end);cd.addEventListener('pointercancel',end);
   $('#ucClose').onclick=()=>{UC.closedKey=UC.key;cd.hidden=true;if(S&&S.baseSel){S.baseSel=null;render();}};
-  $('#ucMin').onclick=()=>ucSetMin(true);$('#ucChip').onclick=()=>ucSetMin(false);
+  $('#ucMin').onclick=()=>ucSetMin(true);$('#ucChip').onclick=()=>ucSetMin(false);{const dk=$('#ucDock');if(dk)dk.onclick=()=>ucSetDock(true);}
   cd.addEventListener('dblclick',()=>{try{localStorage.removeItem('tsl-ucard-pos');}catch(e){}ucPlace();}); // 連點兩下回到右下角
   addEventListener('resize',()=>{if(!cd.hidden)ucPlace();else syncUCard();});
 })();
