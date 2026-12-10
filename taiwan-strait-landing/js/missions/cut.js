@@ -42,6 +42,7 @@ MISSION_DEFS.cut={
       '<div class="mgoal"><b>各武器貢獻</b>'+misList(rows.length?rows:['（沒有）'])+'</div>'+
       '<div class="mgoal"><b>攻方被殲滅的旅</b>：'+bl+' 個；<b>運輸與補給船團損失</b>：'+(((S.stats.lstSunk||0)+(S.stats.cvySunk||0)))+' 支</div>';
   },
+  skip:{label:'從第 3 回合開始',desc:'第 3 回合守方階段（第一波已登陸、滾裝船開始渡海）',at:side=>side==='def'&&S.turn>=3},
   phase(side){
     if(side==='def'&&!MISSION.done&&S.turn<=CUT_LIMIT){const n=this.count();toast('任務進度：已打掉 '+n+' 艘滾裝船（★ '+CUT_STARS[0]+'／★★ '+CUT_STARS[1]+'／★★★ '+CUT_STARS[2]+'），第 '+S.turn+'／'+CUT_LIMIT+' 回合',4200);}
     if(side==='atk'&&S.turn>CUT_LIMIT){

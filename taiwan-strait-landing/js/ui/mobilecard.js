@@ -68,7 +68,8 @@ function ucPlace(){
 })();
 function render(){focusOwnOnce();coachUpdate();
   if(typeof MISSION!=='undefined'&&MISSION)MISSION.tick();
-  /* 關卡挑戰：檢查過關條件 */if(S.rec)recordFrame();
+  /* 關卡挑戰：檢查過關條件 */if(typeof MISSION!=='undefined'&&MISSION&&MISSION.ffOn&&!S.over)return; /* 任務快轉中：不重畫地圖，到節點再畫 */
+  if(S.rec)recordFrame();
   else{renderAll();if(typeof v3On==='function'&&v3On())v3Sync();if(typeof jankPing==='function')jankPing();
   textZoomFix();
   cnPendSync();
