@@ -430,7 +430,8 @@ function fxCarrierAir(o){
       else fxFlight(src,G.b,'asm',()=>fxImpact(G.b,last&&o.hit,true,true)); // 艦載機的反艦飛彈
     },j*130*fxK());
     // 調頭返航：朝自己的航艦飛回去，快到航艦時才淡出（降落）
-    setTimeout(()=>flyBack(G.p,ang,G.a,(p,an,k,sc,bk)=>{g.setAttribute('transform','translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+') rotate('+(an*180/Math.PI).toFixed(0)+') scale('+sc.toFixed(3)+' '+(sc*(1-.28*bk)).toFixed(3)+')');
+    const home=()=>{const u=o.cvid!=null&&S.units.find(x=>x.id===o.cvid&&alive(x));if(!u)return G.a;const c=cen(u.c,u.r),sp=stackPos(u);return [c[0]+sp[0],c[1]+sp[1]];}; // 航艦在戰機出擊期間可能已移動：飛回它現在的位置
+    setTimeout(()=>flyBack(G.p,ang,home(),(p,an,k,sc,bk)=>{g.setAttribute('transform','translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+') rotate('+(an*180/Math.PI).toFixed(0)+') scale('+sc.toFixed(3)+' '+(sc*(1-.28*bk)).toFixed(3)+')');
       g.setAttribute('opacity',k<.85?1:Math.max(0,1-(k-.85)/.15));},()=>g.remove(),{ms:Math.min(2600,500+G.dp*1.6)}),(G.n*130+80)*fxK());
   });
 }

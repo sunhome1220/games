@@ -114,7 +114,7 @@ function cvwBudget(side,c,sp){
 function cvwHit(side,c,t,k){
   c.u.wmag-=k;const cov=adCover(t).length>0;
   const r=salvoHit(t,k,'cvw:'+side+'>'+t.type,undefined,c.nm),big=isBigShip(t),steps=r.steps;
-  fxq({t:'cva',from:[c.u.c,c.u.r],to:[t.c,t.r],hit:r.hits>0,side,n:Math.max(1,Math.min(3,Math.ceil(k/4))),R:c.w.asmR,ad:cov?(r.hits>0?'pass':'int'):undefined});
+  fxq({t:'cva',cvid:c.u.id,from:[c.u.c,c.u.r],to:[t.c,t.r],hit:r.hits>0,side,n:Math.max(1,Math.min(3,Math.ceil(k/4))),R:c.w.asmR,ad:cov?(r.hits>0?'pass':'int'):undefined});
   const L=cov?cvwLose(c,takeInt(CVW.loss*k/CVW.per,'cvwL:'+side)):0;
   const txt=k+' 枚'+c.nm+'攻擊 '+uname(t)+'（距離 '+Math.round(rd(hexOf(c.u),hexOf(t))*10)/10+' 格）：對方防空發射 '+r.I+' 枚攔截彈，約 '+Math.round(r.surv*10)/10+' 枚突破，命中 '+r.hits+' 枚'+salvoStepTxt(t,steps)+(L?'，打擊機被擊落 '+L+' 架':'');
   if(steps)damage(t,steps,c.n+'艦載機（'+c.nm+'）');

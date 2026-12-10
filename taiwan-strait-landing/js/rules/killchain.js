@@ -70,6 +70,9 @@ function ssmHit(t,why){ // 一次精準命中：回傳戰報文字
   t.mT=S.turn+1;t.revealed=true;fxq({t:'txt',at:[t.c,t.r],s:'機動受損',col:'def'});return '1 輛發射車機動受損，無法轉移陣地，整個單位到下一個攻方階段結束都維持暴露';
 }
 let fireMixOf='魚叉'; // 這一發的彈種（扣庫存前依當時比例決定）
+// 共軍打擊動畫的起點：空軍與巡弋飛彈約三成畫成從實際的共軍航艦棋子起飛（原本是畫面上固定的一個海上點，航艦不在那裡時看起來像從空海射出、戰機飛回空海）；彈道飛彈從大陸發射
+function fxOrgPla(pk){const cvs=pk&&pk.k==='g'?S.units.filter(u=>u.type==='cv'&&u.side==='atk'&&alive(u)&&!cvOOA(u)):[];
+  if(cvs.length&&NR()<.3){const c=cvs[Math.floor(NR()*cvs.length)];return {from:[c.c,c.r]};}return {org:orgPick('pla')};}
 function fireMissile(m,t){
   if(window.__fm)window.__fm.push(t.type+(atSea(t)?'@sea':'@land'));
   if(m.type==='ssn')return ssnFire(m,t);if(m.type==='nme')return nmeFire(t);if(m.type==='mdt')return mdtFire(t);
@@ -113,7 +116,7 @@ function strike(t,wp){ // wp：玩家在確認面板指定的火力（電腦與�
     fxq({t:'air',at:[t.c,t.r],hit:false,tsea:false,org:orgPick('pla'),k:pk.hs?'hs':pk.k==='g'?'cm':'bm'});
     log('火力打擊 '+hname(h)+'：沒有找到可打擊的'+tname(t)+'營級部隊，打到空的陣地（'+(t.glL?t.glL.txt:'')+'；推估）');checkInstant();return;}
   const PM=pkgMod(pk,h,t),ok=hitP((mob?lchKillP(pk):pNeed(need))*PM.m,'st:'+t.type+':'+pk.k); // 機動發射車：已定位後依武器數量計算
-  fxq({t:'air',at:[t.c,t.r],hit:ok,tsea:atSea(t),org:orgPick(S.pools&&S.pools.plaCV>0&&NR()<.3?'plaCV':'pla'),k:pk.hs?'hs':pk.k!=='g'?'bm':NR()<.5&&S.pools.plaCM>0?'cm':'bomb',ad:!pk.hs&&S.pools.rocAD>0&&!S.sead&&!atSea(t)?(ok?'pass':'int'):undefined});
+  fxq({t:'air',at:[t.c,t.r],hit:ok,tsea:atSea(t),...fxOrgPla(pk),k:pk.hs?'hs':pk.k!=='g'?'bm':NR()<.5&&S.pools.plaCM>0?'cm':'bomb',ad:!pk.hs&&S.pools.rocAD>0&&!S.sead&&!atSea(t)?(ok?'pass':'int'):undefined});
   if(ok){if(isLch(t)&&t.veh!=null){t.locN=Math.max(0,(t.locN||0)-1);
     const x=ssmHit(t,'火力打擊');
     log('火力打擊命中 '+hname(h)+' 的 '+tname(t)+'：'+x+'（'+(PM.txt?PM.txt+'；':'')+lastTxt()+'）');
