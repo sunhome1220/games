@@ -7,6 +7,20 @@ function ucSetMin(v){UC.min=v;try{localStorage.setItem('tsl-ucard-min',v?'1':'0'
 // 桌機（2026-12-10 起）也預設用可拖曳的浮動視窗；可按卡片上的「⇲」固定回右側欄，側欄的「↗ 浮動視窗」再切回來（記在這台裝置）
 let UCdock=false;try{UCdock=localStorage.getItem('tsl-ucard-dock')==='1';}catch(e){}
 const ucNarrow=()=>matchMedia('(max-width:960px)').matches;
+const UC_LAND='(max-width:960px) and (orientation:landscape) and (max-height:540px)';
+const ucLand=()=>matchMedia(UC_LAND).matches;
+function ucDockSync(){
+  const cd=$('#ucard'),on=!!(cd&&!cd.hidden&&ucLand()),was=document.body.classList.contains('ucdock');
+  document.body.classList.toggle('ucdock',on);
+  if(on&&!was&&S.sel&&!S.sel.ghost)requestAnimationFrame(()=>ucSelVis());
+}
+function ucSelVis(){
+  const u=S.sel,w=document.querySelector('.mapwrap');if(!u||!w||typeof mapCenterK!=='function')return;
+  const g=document.querySelector('#map [data-id="'+u.id+'"]'),r=w.getBoundingClientRect();
+  if(g){const b=g.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;if(x>r.left+20&&x<r.right-20&&y>r.top+20&&y<r.bottom-20)return;}
+  mapCenterK(K(u.c,u.r));
+}
+try{matchMedia(UC_LAND).addEventListener('change',()=>{ucPlace();ucDockSync();});}catch(e){}
 const ucFloat=()=>ucNarrow()||!UCdock;
 function ucSetDock(v){UCdock=v;try{localStorage.setItem('tsl-ucard-dock',v?'1':'0');}catch(e){}if(v){const b=$('#ucBody'),el=$('#info');if(b&&el&&b.innerHTML){el.innerHTML=b.innerHTML;b.innerHTML='';}$('#ucard').hidden=true;$('#ucChip').hidden=true;}UC.key=null;render();}
 function syncUCard(){
@@ -16,13 +30,15 @@ function syncUCard(){
   const key=(FARSEL&&!S.sel?'far:'+FARSEL:S.sel?'u'+S.sel.id:S.hoverId?'u'+S.hoverId:S.hover?(S.baseSel===S.hover?'b':'h')+S.hover:'')+'|'+S.turn;
   if(key!==UC.key){UC.key=key;UC.closedKey=null;}
   const chip=$('#ucChip');
-  if(!has||UC.closedKey===key){cd.hidden=true;chip.hidden=true;return;}
+  if(!has||UC.closedKey===key){cd.hidden=true;chip.hidden=true;ucDockSync();return;}
   if(fresh){$('#ucBody').innerHTML=el.innerHTML;el.innerHTML='';}
   const h2=$('#ucBody').querySelector('h2'),ey=$('#ucBody').querySelector('.eyebrow');chip.textContent='▢ '+((h2||ey||{}).textContent||'資訊');
   cd.hidden=UC.min;chip.hidden=!UC.min;if(!UC.min)ucPlace();
+  ucDockSync();
 }
 function ucPlace(){
   const cd=$('#ucard');let pos=null;try{pos=JSON.parse(localStorage.getItem('tsl-ucard-pos')||'null');}catch(e){}
+  if(ucLand()){cd.classList.remove('moved');cd.style.left=cd.style.top='';return;}
   if((!pos||typeof pos.fx!=='number')&&!ucNarrow()){const mw=document.querySelector('.mapwrap'),r=mw?mw.getBoundingClientRect():null,w=cd.offsetWidth||360,h=cd.offsetHeight||300; // 桌機預設：地圖區的右下角，不壓到側欄
     if(r){cd.classList.add('moved');cd.style.left=Math.max(4,Math.min(innerWidth-w-4,Math.min(r.right,innerWidth)-w-16))+'px';cd.style.top=Math.max(4,Math.min(innerHeight-h-4,Math.min(r.bottom,innerHeight)-h-16))+'px';return;}}
   if(!pos||typeof pos.fx!=='number'){cd.classList.remove('moved');cd.style.left=cd.style.top='';return;}
@@ -31,13 +47,13 @@ function ucPlace(){
 }
 (function(){
   const cd=$('#ucard');if(!cd)return;let d=null;
-  cd.addEventListener('pointerdown',e=>{if(e.target.closest('#ucClose,#ucMin,#ucDock,button'))return;if(e.target.closest('#ucBody')&&!e.target.closest('h2,.eyebrow,.stats'))return; // 內容區：手指滑動是捲動，不是拖曳視窗
+  cd.addEventListener('pointerdown',e=>{if(ucLand())return;if(e.target.closest('#ucClose,#ucMin,#ucDock,button'))return;if(e.target.closest('#ucBody')&&!e.target.closest('h2,.eyebrow,.stats'))return; // 內容區：手指滑動是捲動，不是拖曳視窗
     const r=cd.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};try{cd.setPointerCapture(e.pointerId);}catch(x){}});
   cd.addEventListener('pointermove',e=>{if(!d)return;d.moved=true;cd.classList.add('moved');const w=cd.offsetWidth,h=cd.offsetHeight;
     cd.style.left=Math.max(4,Math.min(innerWidth-w-4,e.clientX-d.dx))+'px';cd.style.top=Math.max(4,Math.min(innerHeight-h-4,e.clientY-d.dy))+'px';});
   const end=()=>{if(!d)return;if(d.moved){try{localStorage.setItem('tsl-ucard-pos',JSON.stringify({fx:parseFloat(cd.style.left)/innerWidth,fy:parseFloat(cd.style.top)/innerHeight}));}catch(e){}}d=null;};
   cd.addEventListener('pointerup',end);cd.addEventListener('pointercancel',end);
-  $('#ucClose').onclick=()=>{UC.closedKey=UC.key;cd.hidden=true;if(S&&S.baseSel){S.baseSel=null;render();}};
+  $('#ucClose').onclick=()=>{UC.closedKey=UC.key;cd.hidden=true;ucDockSync();if(S&&S.baseSel){S.baseSel=null;render();}};
   $('#ucMin').onclick=()=>ucSetMin(true);$('#ucChip').onclick=()=>ucSetMin(false);{const dk=$('#ucDock');if(dk)dk.onclick=()=>ucSetDock(true);}
   cd.addEventListener('dblclick',()=>{try{localStorage.removeItem('tsl-ucard-pos');}catch(e){}ucPlace();}); // 連點兩下回到右下角
   addEventListener('resize',()=>{if(!cd.hidden)ucPlace();else syncUCard();});
@@ -108,10 +124,12 @@ $('#btnAI').onclick=()=>{
 
 // ---- 選目標模式（航艦的艦隊齊射／艦載機對艦／對地；2026-12-11）----
 // 手機按下命令後自動縮小資訊卡；地圖上方出現提示列（目標數、下一個、取消）；畫面外的目標在地圖邊緣用綠色箭頭指出方向（點箭頭捲過去）；點錯地方說明原因、不取消模式
-const TGT_MODES={volley:'艦隊齊射',cvw:'艦載機對艦',cvwL:'艦載機對地'};
+const TGT_MODES={volley:'艦隊齊射',cvw:'艦載機對艦',cvwL:'艦載機對地',ssn:'潛艦攻擊'};
+const tgtLbl=m=>m==='ssn'?(S.ssnW==='tp'?'魚雷攻擊':'魚叉攻擊'):TGT_MODES[m];
 const TGT={auto:false,i:-1};
 function tgtCells(){
-  const cv=S.sel;if(!cv||!TGT_MODES[S.mode]||!cvOwn(cv))return [];
+  const cv=S.sel;if(S.mode==='ssn'&&cv&&cv.type==='ssn'){const h0=hexOf(cv);return ssnTargets(cv,S.ssnW).map(u=>K(u.c,u.r)).sort((a,b)=>hd(h0,TER[a])-hd(h0,TER[b]));}
+  if(!cv||!TGT_MODES[S.mode]||!cvOwn(cv))return [];
   let L=[];
   if(S.mode==='volley'){const o=S.volOnly&&S.units.find(x=>x.id===S.volOnly);L=(o?escTargets(o):volleyTargets(cv)).map(u=>K(u.c,u.r));}
   else if(S.mode==='cvw'){const I=cvwManualInfo(cv);L=I&&I.n>0?I.foes.map(u=>K(u.c,u.r)):[];}
@@ -127,10 +145,10 @@ function tgtToggle(u,mode){
   S.mode=mode;TGT.i=-1;
   if(ucNarrow()&&!UC.min){TGT.auto=true;UC.min=true;}
   render();const L=tgtCells();
-  if(!L.length){toast(TGT_MODES[mode]+'：目前沒有可打的目標',2500);return;}
+  if(!L.length){toast(tgtLbl(mode)+'：目前沒有可打的目標',2500);return;}
   const r=document.querySelector('.mapwrap').getBoundingClientRect(),inV=L.filter(k=>{const q=tgtScr(k);return q&&q.x>r.left&&q.x<r.right&&q.y>r.top&&q.y<r.bottom;});
   if(!inV.length)tgtNext();
-  toast(TGT_MODES[mode]+'：點地圖上的橘圈目標（共 '+L.length+' 個'+(L.length>inV.length?'，畫面外的看綠色箭頭':'')+'）',3500);
+  toast(tgtLbl(mode)+'：點地圖上的橘圈目標（共 '+L.length+' 個'+(L.length>inV.length?'，畫面外的看綠色箭頭':'')+'）',3500);
 }
 function tgtNext(){const L=tgtCells();if(!L.length)return;TGT.i=(TGT.i+1)%L.length;mapCenterK(L[TGT.i]);tgtSync();}
 function tgtDone(){S.volOnly=null;if(TGT.auto){TGT.auto=false;UC.min=false;try{UC.min=localStorage.getItem('tsl-ucard-min')==='1';}catch(e){}}TGT.i=-1;tgtSync();}
@@ -141,7 +159,7 @@ function tgtSync(){
   if(!bar){bar=document.createElement('div');bar.id='tgtBar';document.body.appendChild(bar);
     bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tgtNx')tgtNext();else if(b.id==='tgtX'){S.mode=null;tgtDone();render();}});}
   const L=tgtCells(),w=document.querySelector('.mapwrap'),r=w.getBoundingClientRect();
-  bar.innerHTML='<span><b>'+TGT_MODES[S.mode]+'</b>：點橘圈（'+L.length+'）</span>'+(L.length>1?'<button class="ghost" id="tgtNx">下一個▶</button>':'')+'<button class="ghost" id="tgtX">✕取消</button>';
+  bar.innerHTML='<span><b>'+tgtLbl(S.mode)+'</b>：點橘圈（'+L.length+'）</span>'+(L.length>1?'<button class="ghost" id="tgtNx">下一個▶</button>':'')+'<button class="ghost" id="tgtX">✕取消</button>';
   bar.hidden=false;bar.style.left=Math.max(8,r.left+8)+'px';bar.style.top=Math.max(8,r.top+52)+'px';
   const top=bar.getBoundingClientRect().bottom+8,eb=$('#mbar'),ebt=eb&&eb.getClientRects().length&&eb.getBoundingClientRect().height?eb.getBoundingClientRect().top-24:r.bottom,R={left:r.left,right:r.right,top:Math.max(r.top,top),bottom:Math.min(r.bottom,ebt)},cx=(R.left+R.right)/2,cy=(R.top+R.bottom)/2,hw=(R.right-R.left)/2,hh=(R.bottom-R.top)/2,pad=24,seen=[];
   for(const k of L){const q=tgtScr(k);if(!q)break;if(q.x>r.left&&q.x<r.right&&q.y>r.top&&q.y<r.bottom)continue;

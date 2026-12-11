@@ -120,7 +120,8 @@ function targetRings(){
   if(!S||!S.started||!humanTurn())return [];
   let rings=[];
     if(S.mode==='strike'){if(S.phase==='atk')rings=S.units.filter(u=>u.side==='def'&&strikeable(u)).map(u=>[u,'strike']);else if(S.phase==='def'&&S.dfire>0&&lrOK())rings=stgTargets().map(u=>[u,'strike']);}
-    else if(S.mode==='volley'&&S.sel&&cvOwn(S.sel))rings=volleyTargets(S.sel).map(u=>[u,'strike']);
+    else if(S.mode==='volley'&&S.sel&&cvOwn(S.sel)){const o=S.volOnly&&S.units.find(x=>x.id===S.volOnly);rings=(o?escTargets(o):volleyTargets(S.sel)).map(u=>[u,'strike']);}
+    else if(S.mode==='ssn'&&S.sel&&S.sel.type==='ssn')rings=ssnTargets(S.sel,S.ssnW).map(u=>[u,'strike']);
     else if(S.mode==='afS'||S.mode==='afL'||S.mode==='afC')rings=afRings().map(u=>[u,'strike']);
     else if(S.mode==='hlS'||S.mode==='hlL')rings=heliRings().map(u=>[u,'strike']);
     else if(S.mode==='cvw'&&S.sel&&cvOwn(S.sel)){const I=cvwManualInfo(S.sel);rings=I&&I.n>0?I.foes.map(u=>[u,'strike']):[];}

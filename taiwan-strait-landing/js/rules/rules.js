@@ -236,6 +236,7 @@ function claim(side,h){
 // 復原與防呆：人類操作的普通移動／出航可以撤銷（在做任何其他動作前）；結束階段時若還有沒用的火力或可行動單位，需再按一次確認
 function humanMove(u,k,kind){
   if(u.dest!=null)u.dest=null; // 手動下令：取消這個旅的航行目的地
+  if(u.qb)u.qb=false; // 手動下令：取消排隊上船
   const keep=(kind==='move'||kind==='sail')?{id:u.id,turn:S.turn,phase:S.phase,c:u.c,r:u.r,acted:u.acted,hp:u.hp,owner:Object.assign({},S.owner),logN:S.log.length?S.log[0].n:0}:null;
   doMove(u,k,kind);
   S.undo=keep&&alive(u)&&u.hp===keep.hp?Object.assign(keep,{stamp:LOGN}):null;
@@ -265,6 +266,7 @@ function doMove(u,k,kind){
   if(u.type==='psub'&&kind==='sail')u.loud=hd(from,h)>SPD.subQuiet;
   if(u.type==='hk'&&kind==='sail'){u.loud=hd(from,h)>SPD.subQuiet;if(u.loud&&!subHidden(u))log(subNm(u)+'高速航行約 '+Math.round(hd(from,h)*KM_HEX)+' km（超過 '+Math.round(SPD.subQuiet*KM_HEX)+' km），噪音大，下一次被反潛發現的機率加倍');}
   if(kind==='sail'&&isBde(u)&&!u.ship&&isLand(from)&&from.isl==='CN')embark(u,from);
+  if(kind==='move'&&u.ship&&isLand(from)&&from.isl==='CN'&&isLand(h))unembark(u); // 在港口已裝船（排隊上船）卻改走陸路：船回運力池
   u.c=h.c;u.r=h.r;u.moved=true;if(u.type==='cv'||u.type==='csg'||u.type==='ddh')escFollow(u); // 護航艦跟著航艦移動
   if(u.ship&&(kind==='sail'||kind==='move')){const sh=shipOf(u);if(sh){sh.c=u.c;sh.r=u.r;}}
   if(u.ship&&kind==='land'){const sh=shipOf(u);if(sh){sh.boundTo=null;sh.ret=true;sh.retT=S.turn;}u.ship=null;} // 上岸後船留在外海卸載，下回合起返航

@@ -396,6 +396,8 @@ function landWhy(u){
 // 單位狀態說明：移動與載運：海上、運輸船、返航、航艦失能
 function stMove(u,h,st){
   if(atSea(u))st.push('海上航行中');
+  if(u.qb)st.push('排隊上船中（每回合自動往港口移動，有船就裝船）');
+  if(isBde(u)&&u.side==='atk'&&u.ship&&isLand(h)&&h.isl==='CN')st.push('已在港口裝上'+(shipOf(u)?TYPES[shipOf(u).type].n:'運輸船')+'，點海面即可出航；改走陸路會下船');
   if(u.pend)st.push(S.ctrl&&S.ctrl[u.side]==='human'?'本回合已受傷害 −'+u.pend+' 步，回合結束時同時生效；這回合仍能作戰':'本回合遭命中，實際戰果要到回合結束才知道');
   if(isBde(u)&&u.side==='atk'&&isLand(h)&&h.isl==='CN'&&!u.ship&&freeShipKind(u,h)===null)st.push(S.pools&&S.pools.plaLift>(S.roReserve||0)&&h.t!=='port'?'登陸艦已用完；滾裝船要靠碼頭，先把這個旅移到大陸的港口格（福州、平潭、泉州、廈門、汕頭）才能裝船':'沒有可用的運輸船，要等船返航才能出海');
   else if(isBde(u)&&u.side==='atk'&&isLand(h)&&h.isl==='CN'&&!u.ship&&freeShipKind(u,h)==='ro'){const w=roRisk();if(w)st.push('這個旅出航會搭滾裝船（兩棲艦已用完）。'+w);}

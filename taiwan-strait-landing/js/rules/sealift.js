@@ -72,6 +72,11 @@ function embark(u,h){
   log(uname(u)+' 裝上'+TYPES[kind].n+'（剩 兩棲艦群 '+fmt1(P.plaLst)+'、滾裝船團 '+fmt1(P.plaLift)+'）');
   if(kind==='ro'&&typeof humanTurn==='function'&&humanTurn()){const w=roRisk();if(w)toast(w,5200);} // 只提醒，不限制
 }
+function unembark(u){ // 還在大陸港口、尚未出航就下船：運輸船回到運力池（排隊上船後改走陸路）
+  const sh=shipOf(u);u.ship=null;if(!sh)return;const P=S.pools;
+  if(sh.type==='lst')P.plaLst++;else P.plaLift++;
+  S.units=S.units.filter(x=>x!==sh);
+}
 function liftTurn(){ // 攻方階段開始：卸載完的運輸船返航大陸港口，靠港後裝載一回合再回到運力池
   const P=S.pools,t=S.turn;P.plaLst+=(S.lstBack&&S.lstBack[t])||0;
   const ports=Object.values(TER).filter(h=>h.t==='port'&&h.isl==='CN');if(!ports.length)return;

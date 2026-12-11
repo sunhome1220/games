@@ -30,6 +30,39 @@ function destRun(){ // 攻方階段開始：自動前進並提示一次
   if(R.hit)t.push(R.hit+' 個旅遭攻擊，航行中止，請重新下令');if(R.stuck)t.push(R.stuck+' 個旅前進不了，已取消航行');if(R.wait)t.push(R.wait+' 個旅等待運輸船');
   if(t.length){log('自動航行：'+t.join('；'));toast(t.join('；'),4200);}
 }
+// 排隊上船（2026-12-11，使用者選擇）：大陸上等運輸船的旅設 u.qb；每個攻方階段開始先往最近的大陸港口走，
+// 有船可裝（freeShipKind）就在原地裝船、不消耗這回合的移動（玩家照常點海面出航；有航行目的地的旅接著由 destRun 出航）
+const qbOK=u=>!!u&&u.side==='atk'&&isBde(u)&&!isAirT(u)&&alive(u)&&!u.dropped&&!u.ship&&isLand(hexOf(u))&&hexOf(u).isl==='CN';
+const qbWait=u=>qbOK(u)&&freeShipKind(u,hexOf(u))===null;
+function qbPort(u){ // 最近的大陸港口格（港口格滿了就在旁邊等，前面的旅出航後再進港）
+  const h=hexOf(u);if(h.t==='port')return h;let b=null,bd=1e9;
+  for(const q of terList('cnPort',x=>x.t==='port'&&x.isl==='CN')){const d=hd(h,q);if(d<bd){bd=d;b=q;}}
+  return b;
+}
+function qbStep(u){ // → 'board'|'walk'|'wait'|null
+  if(!u.qb)return null;if(!qbOK(u)){u.qb=false;return null;}
+  if(u.moved||u.acted)return null;const h=hexOf(u);
+  if(freeShipKind(u,h)){embark(u,h);u.qb=false;return 'board';}
+  const q=qbPort(u);if(!q||q===h)return 'wait';
+  let best=null,bd=hd(h,q);
+  for(const [k,v] of reach(u)){if(v.kind!=='move')continue;const d=hd(TER[k],q);if(d<bd){bd=d;best=k;}}
+  if(!best)return 'wait';
+  doMove(u,best,'move');
+  if(freeShipKind(u,hexOf(u))){embark(u,hexOf(u));u.qb=false;return 'board';}
+  return 'walk';
+}
+function qbRun(){ // 攻方階段開始：排隊的旅往港口走、有船就裝
+  if(!(S.ctrl&&S.ctrl.atk==='human')||S.sim||S.video)return;
+  const us=S.units.filter(u=>u.qb);if(!us.length)return;const R={board:0,walk:0,wait:0};
+  for(const u of us){const r=qbStep(u);if(r)R[r]++;}
+  S.undo=null;
+  const t=[];if(R.board)t.push(R.board+' 個旅已在港口裝船，點海面即可出航');if(R.walk)t.push(R.walk+' 個旅往港口移動');if(R.wait)t.push(R.wait+' 個旅在港口等船');
+  if(t.length){log('排隊上船：'+t.join('；'));toast(t.join('；'),4200);}
+}
+function qbSet(us,on){
+  let n=0,b=0;for(const u of us){if(!qbOK(u))continue;u.qb=on;n++;if(on){const r=qbStep(u);if(r==='board')b++;}}
+  S.undo=null;toast(on?n+' 個旅排隊上船'+(b?'（'+b+' 個已裝船）':'')+'：每回合自動往港口移動，有船就裝船（不會自動出航）':'已取消排隊',3600);render();
+}
 function destPick(k){ // 點地圖設定目的地：單旅或全部待命旅
   const all=!!S.destAll,sel=S.sel;S.mode=null;S.destAll=false;
   if(!destValid(k)){toast('目的地要是海面，或台灣、澎湖可登陸的海岸格',3000);render();return;}
