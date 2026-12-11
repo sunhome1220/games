@@ -126,9 +126,9 @@ const cvwSp=(sd,c)=>(sd==='atk'?cvwA(c.i):S.cvwA&&S.cvwA.def&&S.cvwA.def[c.ui])|
 function volleyShooters(cv,t){return S.units.filter(e=>e.grp===cv.id&&isEsc(e)&&alive(e)&&e.shots>0&&e.mag&&(e.mag.asm>0||e.mag.mst>0)&&(!t||!!escWpn(e,t)));}
 function volleyTargets(cv){const sh=volleyShooters(cv);return [...new Set(sh.flatMap(escTargets))];}
 function cvwManualInfo(cv){const sd=cv.side,c=cvwCarriers(sd).find(x=>x.u===cv);if(!c)return null;return {c,n:cvwBudget(sd,c,cvwSp(sd,c)),foes:cvwFoes(sd,c)};}
-function cvwManual(cv,t){
+function cvwManual(cv,t,kk){
   const I=cvwManualInfo(cv);if(!I||I.n<=0||!I.foes.includes(t))return false;
-  const cov=adCover(t).length>0,k=cov?I.n:Math.min(I.n,Math.max(2,2*t.hp));I.c.u.cvwB=I.n-k;
+  const cov=adCover(t).length>0,k=kk>0?Math.min(I.n,kk):cov?I.n:Math.min(I.n,Math.max(2,2*t.hp));I.c.u.cvwB=I.n-k;
   const R=cvwHit(cv.side,I.c,t,k);if(R.L){S.stats.cvwLost=S.stats.cvwLost||{atk:0,def:0};S.stats.cvwLost[cv.side]+=R.L;}
   log(I.c.n+'艦載機（指定目標）：'+R.txt+'（本回合對艦份額剩 '+I.c.u.cvwB+' 枚；參數為推估）');return true;
 }
@@ -215,7 +215,7 @@ function spawnEscorts(cv,types,side,ally){
   for(const t of types){
     const h=nbrs(cv.c,cv.r).concat(nbrs(cv.c,cv.r).flatMap(n=>nbrs(n.c,n.r))).find(x=>x&&x.t==='sea'&&!used.has(x.k)&&canStack({side},x.k));
     if(!h)continue;used.add(h.k);const W=SHIPW[t];
-    const e=mkUnit(side,t,h.k,{});e.esc=true;e.grp=cv.id;e.mag={ad:W.ad,asm:W.asm,lam:W.lam};if(t==='ddg'&&ally==='US'){e.mag.mst=mstLoad();e.mst0=e.mag.mst;}if(ally)e.ally=ally;S.units.push(e);
+    const e=mkUnit(side,t,h.k,{});e.esc=true;e.shots=1;e.grp=cv.id;e.mag={ad:W.ad,asm:W.asm,lam:W.lam};if(t==='ddg'&&ally==='US'){e.mag.mst=mstLoad();e.mst0=e.mag.mst;}if(ally)e.ally=ally;S.units.push(e);
   }
 }
 // 航艦移動後，護航艦跟上：移到航艦相鄰的海域格（盡量就近）

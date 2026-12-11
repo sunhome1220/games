@@ -168,10 +168,7 @@ function allyTomahawk(sel,id){
 }
 function tomClick(id){ // 點大陸基地：用戰斧巡弋飛彈打擊（先跳出升級警告）
   if(!tomOn()||!cnTargets().includes(id))return false;
-  const sel=S.sel;(async()=>{
-    if(!(await confirmBox('對大陸本土縱深打擊會升高衝突：美軍每次打擊會讓中方累積 0.5 次回擊（美國尚未公開參戰、屬代理打擊時為 0.25），回擊的對象是美日基地與部隊；大陸的民間與經濟損失也會增加。確定要用戰斧巡弋飛彈打擊「'+CNB[id].n+'」嗎？')))return;
-    if(!tomShooters(sel).length)return;allyTomahawk(sel,id);S.mode=null;render();
-  })();return true;
+  S.usPend={kind:'tom',cv:S.sel.id,t:id,n:1};render();return true; // 先出確認面板（艘數、預覽命中與升級警告），按確認才發射
 }
 function uscPiece(){return S.units.find(u=>u.type==='csg'&&alive(u));}
 function uscSync(){let first=null;for(const id of CSGS){const u=uscSync1(id);if(u&&!first)first=u;}ssnSync();landSync();return first;}

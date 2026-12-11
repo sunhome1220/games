@@ -127,8 +127,13 @@ function renderInfoSide(){
     o+=fleetPanelHTML(u);o+=hkPanelHTML(u);o+=subMisPanelHTML(u);o+=heloPanelHTML(u);if(u.type==='heli'&&heliB(u.hb))o+=heliPanelHTML(heliB(u.hb));if(h.t==='air'&&h.isl==='TW')o+=afPanelHTML(h.k);
     if(humanTurn()&&allyHuman()&&S.phase==='def'&&u.ally&&u.side==='def'){const ts=tomShooters(u);
       if(ts.length||(u.type==='csg'&&S.units.some(e=>e.grp===u.id&&e.mag&&e.mag.lam>0)))o+='<div class="cvord"><button class="ghost" id="btnTom"'+(ts.length?'':' disabled')+
-          '>戰斧巡弋飛彈縱深打擊<small class="pn">（可發射 '+ts.length+' 艘、每次 '+LAM.per+' 枚）</small></button></div><div class="hint">按下後點地圖上的大陸基地；會先警告升級後果。</div>';
+          '>戰斧巡弋飛彈縱深打擊<small class="pn">（可發射 '+ts.length+' 艘、每次 '+LAM.per+' 枚）</small></button></div><div class="hint">按下後點地圖上的大陸基地，再選艘數確認（面板會顯示命中率與升級警告）。</div>';
       }
+    {const cvg=isEsc(u)&&u.grp?S.units.find(x=>x.id===u.grp):null;
+      if(cvg&&humanTurn()&&u.side===S.phase&&cvOwn(cvg)&&u.mag&&(u.mag.asm!==undefined||u.mag.mst!==undefined)){
+        const et=escTargets(u),R=Math.round(escRange(u)*KM_HEX),why=u.shots<=0?'本階段已發射':!(u.mag.asm>0||u.mag.mst>0)?'對艦飛彈已用完':!et.length?R+' km 內沒有看得到的敵艦':'射程 '+R+' km 內目標 '+et.length;
+        o+='<div class="cvord"><button class="ghost" id="btnEscFire"'+(et.length?'':' disabled')+'>對艦射擊<small class="pn">（只由這艘發射；'+why+'）</small></button></div>';
+        setTimeout(()=>{const b=document.getElementById('btnEscFire');if(b)b.onclick=()=>{S.usPend=null;if(S.mode==='volley'&&S.volOnly===u.id){S.mode=null;tgtDone();render();return;}S.mode=null;S.volOnly=u.id;tgtToggle(cvg,'volley');};},0);}}
     if(destMan()&&destOK(u)){
       o+='<div class="cvord"><button class="ghost" id="btnDest">'+(S.mode==='dest'&&!S.destAll?'取消選目的地':'🧭 設定航行目的地')+'</button><button class="ghost" id="btnDestAll">'+(S.mode==='dest'&&S.destAll?'取消選目的地':'🧭 全部待命旅同往')+'</button>'+(u.dest!=null?'<button class="ghost" id="btnDestNo">取消航行</button>':'')+'</div>'+
         (u.dest!=null?'<div class="hint">航行中 → '+hname(TER[u.dest])+'（約還需 '+destEta(u)+' 回合）；每個階段自動前進，遇襲或進入登陸範圍會停下。</div>':'<div class="hint">按下後點遠處的海面或台灣海岸格，之後自動前進；不用每回合重點。</div>');}

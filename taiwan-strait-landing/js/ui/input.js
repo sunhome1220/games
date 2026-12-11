@@ -38,8 +38,9 @@ async function mapClickAt(pick){
     if(S.mode==='cvwL'){ok=cvwManualLand(cv,{u:u&&u.side!==cv.side?u:null,af:k,port:k});if(!ok)why='這裡不是作戰半徑內的對地目標（敵方地面部隊、機場或港口）';}
     else if(!u)why='這裡沒有敵方船艦';
     else if(u.side===cv.side)why='這是己方單位';
-    else if(S.mode==='volley'){const sh=volleyTargets(cv).includes(u)?volleyShooters(cv,u):[];if(sh.length){fireVolley(sh,u);ok=true;}else why=uname(u)+'超出艦隊齊射射程';}
-    else{ok=cvwManual(cv,u);if(!ok)why=uname(u)+'不在艦載機打擊距離內，或本回合份額已用完';}
+    else if(S.mode==='volley'){const only=S.volOnly&&S.units.find(x=>x.id===S.volOnly),okT=only?escTargets(only).includes(u):volleyTargets(cv).includes(u)&&volleyShooters(cv,u).length>0;
+      if(okT){S.usPend={kind:'ship',cv:cv.id,t:u.id,wp:USPREF.wp,n:0,only:only?only.id:null};render();return;}why=uname(u)+(only?'超出這艘的射程':'超出艦隊齊射射程');}
+    else{const I=cvwManualInfo(cv);if(I&&I.n>0&&I.foes.includes(u)){S.usPend={kind:'cvw',cv:cv.id,t:u.id,n:0};render();return;}why=uname(u)+'不在艦載機打擊距離內，或本回合份額已用完';}
     if(ok){S.mode=null;tgtDone();render();return;}
     toast(why+'：請點橘圈目標，或按「✕ 取消」',3000);return;
   }
