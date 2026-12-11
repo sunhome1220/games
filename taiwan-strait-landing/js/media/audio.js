@@ -28,7 +28,7 @@ function sndInit(){
   SND.mus=c.createGain();SND.mus.gain.value=SND.vol.mus;SND.mus.connect(SND.out);
   SND.fx=c.createGain();SND.fx.gain.value=SND.vol.fx;SND.fx.connect(SND.out);
   SND.rev=c.createConvolver();SND.rev.buffer=sMakeIR(c);const rg=c.createGain();rg.gain.value=.55;SND.rev.connect(rg);rg.connect(SND.fx);
-  SND.noise={w:sMakeNoise(c,'w'),p:sMakeNoise(c,'p'),b:sMakeNoise(c,'b')};
+  SND.noise={w:sMakeNoise(c,'w'),p:sMakeNoise(c,'p'),b:sMakeNoise(c,'b')};SND.rotor=sMakeRotor(c);
   SND.shaper=c.createWaveShaper();{const k=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;k[i]=Math.tanh(x*2.2);}SND.shaper.curve=k;}
   for(const [k,u] of Object.entries(SND_FILES)){const a=new Audio(u);a.preload='auto';a.addEventListener('canplaythrough',()=>{SND.files[k]=a;},{once:true});}
   sndMusic();
@@ -60,6 +60,27 @@ function sCrackle(t,dur,n,peak){for(let i=0;i<n;i++){const u=Math.pow(NR(),1.8),
 const sV=()=>.88+NR()*.24; // 每次略有不同：音高與長短的隨機微調（動畫用亂數，不吃戰局種子）
 function sGate(k,gap){const n=performance.now();if(SND.voices>14||(SND.last[k]&&n-SND.last[k]<gap))return false;SND.last[k]=n;SND.voices++;setTimeout(()=>{SND.voices=Math.max(0,SND.voices-1);},900);return true;}
 function sFile(k){const a=SND.files[k];if(!a)return false;try{const b=a.cloneNode();b.volume=Math.min(1,SND.vol.fx*2.5*(1-.5*SP.far));b.play();}catch(e){return false;}return true;}
+// ---- 呼嘯而過（2026-12-11）：飛機、直升機沿動畫路徑移動——都卜勒變調（播放速度與濾波頻率隨徑向速度變化）、左右聲道由起點移到終點、最接近時最響、遠處較悶 ----
+// 旋翼聲緩衝區：2 秒內主旋翼 42 次拍擊（4 片槳葉×約 5.2 轉／秒★推估）＋尾旋翼 5 倍頻的細碎嗡聲；長度剛好是拍擊週期的整數倍，循環播放不會接縫
+function sMakeRotor(c){const sr=c.sampleRate,n=sr*2,b=c.createBuffer(1,n,sr),d=b.getChannelData(0),per=n/42,tp=n/210;let lp=0;
+  for(let i=0;i<n;i++){const u=(i%per)/sr,v=(i%tp)/sr,k=Math.floor(i/per);lp=lp*.55+(NR()*2-1)*.45;
+    d[i]=lp*Math.exp(-u/.009)*(.85+.15*Math.sin(k*1.7))+Math.sin(2*Math.PI*85*u)*Math.exp(-u/.022)*.55+lp*Math.exp(-v/.002)*.12;}
+  return b;}
+function sPanOf(cr){sPos(cr);return {pan:SP.pan,far:SP.far};}
+function sFlyP(f){if(f&&f.p0)return [f.p0,f.p1];const a=Math.max(-.9,SP.pan-.6),b=Math.min(.9,SP.pan+.6);return [{pan:a,far:SP.far},{pan:b,far:SP.far}];}
+function sFly(t,dur,f){
+  const c=SND.ctx,n=96,far=(f.p0.far+f.p1.far)/2,rate=new Float32Array(n),gain=new Float32Array(n),pan=new Float32Array(n),cut=new Float32Array(n);
+  for(let i=0;i<n;i++){const u=i/(n-1),x=u*2-1,dd=Math.sqrt(x*x+f.h*f.h);rate[i]=1/(1+f.m*x/dd);
+    gain[i]=Math.max(.0001,f.h*f.h/(dd*dd)*Math.min(1,(1-Math.abs(x))*10)*(1-.55*far));pan[i]=f.p0.pan+(f.p1.pan-f.p0.pan)*u;cut[i]=(2500+13500*f.h/dd)*Math.pow(.1,far);}
+  const g=c.createGain(),lp=c.createBiquadFilter(),pn=c.createStereoPanner?c.createStereoPanner():null;
+  lp.type='lowpass';lp.frequency.setValueCurveAtTime(cut,t,dur);g.gain.value=0;g.gain.setValueCurveAtTime(gain,t,dur);
+  g.connect(lp);let last=lp;if(pn){pn.pan.setValueCurveAtTime(pan,t,dur);lp.connect(pn);last=pn;}
+  last.connect(SND.fx);const sw=c.createGain();sw.gain.value=f.wet*(1+far);last.connect(sw);sw.connect(SND.rev);
+  f.layers.forEach(L=>{const s=c.createBufferSource(),fl=c.createBiquadFilter(),lg=c.createGain();s.buffer=L.buf;s.loop=true;
+    s.playbackRate.setValueCurveAtTime(rate,t,dur);fl.type=L.type||'bandpass';fl.Q.value=L.q||.7;fl.frequency.setValueCurveAtTime(rate.map(r=>r*L.f),t,dur);
+    lg.gain.value=L.peak;s.connect(fl);fl.connect(lg);lg.connect(g);s.start(t,NR()*Math.max(0,L.buf.duration-.2));s.stop(t+dur+.05);});
+  setTimeout(()=>{try{g.disconnect();}catch(e){}},(dur+3)*1000);
+}
 // ---- 音效 ----
 const SFX={
   launch_bm(t){const v=sV();sNoise(t,.12,{type:'lowpass',f0:2500,f1:400,col:'p',peak:.5,a:.002}); // 點火爆聲
@@ -78,14 +99,10 @@ const SFX={
   boom_sea(t){SFX.boom(t,false);sNoise(t+.12,1.8,{type:'bandpass',f0:1400,f1:420,q:.5,col:'p',peak:.32,a:.12,wet:.4});sNoise(t+.5,1.6,{type:'highpass',f0:2500,f1:1200,col:'p',peak:.07,a:.3});}, // 海面：多一層水柱落下的嘩啦聲
   splash(t){sNoise(t,1.2*sV(),{type:'bandpass',f0:1200,f1:380,q:.5,col:'p',peak:.25,a:.06,wet:.4});},  // 未命中落海
   intercept(t){const v=sV();sNoise(t,.09,{type:'highpass',f0:2200,f1:1400,col:'w',peak:.35,a:.001});sNoise(t+.01,.9*v,{f0:900,f1:120,col:'b',peak:.35,a:.004,wet:.8});sCrackle(t+.03,.6,10,.07);}, // 空中攔截：高空爆炸，較遠、較散
-  jet(t){const c=SND.ctx,v=sV(),src=c.createBufferSource(),bp=c.createBiquadFilter(),dl=c.createDelay(),lfo=c.createOscillator(),lg=c.createGain(),g=c.createGain(),dur=2.6*v;
-    src.buffer=SND.noise.p;src.loop=true;bp.type='bandpass';bp.Q.value=.7;bp.frequency.setValueAtTime(2200,t);bp.frequency.exponentialRampToValueAtTime(380,t+dur);
-    dl.delayTime.value=.004;lfo.frequency.value=.35;lg.gain.value=.003;lfo.connect(lg);lg.connect(dl.delayTime); // 鑲邊（flanger）：噴射機掠過時的「咻——」掃頻
-    sEnv(g,t,.9,.5,dur-.9);src.connect(bp);bp.connect(g);bp.connect(dl);dl.connect(g);g.connect(sOut(null,.3));src.start(t,NR()*2);lfo.start(t);src.stop(t+dur+.1);lfo.stop(t+dur+.1);
-    sNoise(t+.2,dur*.8,{f0:180,f1:90,col:'b',peak:.25,a:.6});}, // 戰機掠過：都卜勒降頻＋低頻引擎轟鳴
-  heli(t){const c=SND.ctx,src=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
-    src.buffer=SND.noise.b;src.loop=true;fl.type='lowpass';fl.frequency.value=420;lfo.type='sawtooth';lfo.frequency.value=11.5;lg.gain.value=.22;lfo.connect(lg);lg.connect(g.gain);
-    sEnv(g,t,.3,.3,1.6);src.connect(fl);fl.connect(g);g.connect(sOut(null,.25));src.start(t);lfo.start(t);src.stop(t+2);lfo.stop(t+2);}, // 直升機：旋翼拍擊聲
+  jet(t,f){const d=f&&f.dur||2.8,P=sFlyP(f),N=SND.noise;               // 戰機呼嘯而過：噴流轟鳴＋低頻引擎＋渦輪高頻嘯音，整段隨都卜勒變調
+    sFly(t,d,{p0:P[0],p1:P[1],m:.24,h:.28,wet:.3,layers:[{buf:N.p,f:950,q:.45,peak:.9},{buf:N.b,type:'lowpass',f:240,peak:1.1},{buf:N.w,f:4300,q:9,peak:.55},{buf:N.w,f:8600,q:6,peak:.12}]});},
+  heli(t,f){const d=f&&f.dur||3.4,P=sFlyP(f);                          // 直升機飛過：主旋翼拍擊（約 21 次／秒）＋尾旋翼嗡聲＋渦輪軸引擎嘯音
+    sFly(t,d,{p0:P[0],p1:P[1],m:.06,h:.4,wet:.25,layers:[{buf:SND.rotor,type:'lowpass',f:3200,q:.5,peak:1.2},{buf:SND.noise.w,f:5600,q:14,peak:.1}]});},
   sonar(t){const v=sV();sTone(t,1.8,{f0:1180*v,f1:1150*v,peak:.2,a:.004,wet:.9});sTone(t,1.4,{f0:2360*v,f1:2300*v,peak:.03,a:.004,wet:.9});sTone(t+.6,1.2,{f0:1180*v,f1:1150*v,peak:.05,a:.01,wet:1});}, // 主動聲納：帶水中殘響的「乒」聲與回波
   turn(t){[[523.3,.07],[1444,.02],[2826,.008]].forEach(([f,p])=>sTone(t,1.1,{f0:f,peak:p,a:.004,wet:.3}));[[784,.05],[2164,.015]].forEach(([f,p])=>sTone(t+.14,1.2,{f0:f,peak:p,a:.004,wet:.3}));}, // 柔和的鐘聲（非整數泛音）
   win(t){[[62,0,.5],[66,.5,.5],[69,1,.5],[74,1.5,2.5]].forEach(([n,d,l])=>{ORCH.trumpet(n,t+d,l,1.2);ORCH.horn(n-12,t+d,l,1);});[62,66,69].forEach(n=>ORCH.strings(n,t+1.5,2.5,1.2));ORCH.timp(50,t+1.5,1);ORCH.cym(t,1.5);}, // 勝利：D 大調銅管號角
@@ -101,24 +118,24 @@ function sPos(cr){
 }
 function sfx(name,delayMs,arg,cr){
   if(!sndFxOn()||!SFX[name])return;if(!sGate(name,name==='boom'||name==='boom_sea'?90:60))return;
-  const go=()=>{if(!sndFxOn())return;sPos(cr);if(!sFile(name))SFX[name](SND.ctx.currentTime+.01,arg);SP={pan:0,far:0};};
+  const go=()=>{if(!sndFxOn())return;if(arg&&arg.fly){arg.p0=sPanOf(arg.a);arg.p1=sPanOf(arg.b||arg.a);if(Math.abs(arg.p1.pan-arg.p0.pan)<.5){const m=(arg.p0.pan+arg.p1.pan)/2;arg.p0.pan=Math.max(-.9,m-.5);arg.p1.pan=Math.min(.9,m+.5);}}sPos(cr);if(!sFile(name))SFX[name](SND.ctx.currentTime+.01,arg);SP={pan:0,far:0};};
   if(delayMs>0)setTimeout(go,delayMs);else go();
 }
 // ---- 動畫對應的音效：在 runFx 開始時呼叫；發射聲在發射點、命中聲在目標點，依飛行時間延後 ----
 function sfxFx(o){
   if(!sndFxOn()||!o)return;const k=typeof fxK==='function'?fxK():1,arr=()=>{try{return fxArrive(o)*k;}catch(e){return 800*k;}};
   const src=o.from||null,dst=o.to||o.at||null;
-  const end=(hit,sea,ad)=>{const d=arr();if(ad==='int'&&!hit)sfx('intercept',d,null,dst);else if(hit)sfx(sea?'boom_sea':'boom',d,null,dst);else if(sea)sfx('splash',d,null,dst);else sfx('arty',d,null,dst);};
+  const fly=(a,b,lo,hi)=>({fly:1,a,b,dur:Math.max(lo,Math.min(hi,arr()/1000))}),end=(hit,sea,ad)=>{const d=arr();if(ad==='int'&&!hit)sfx('intercept',d,null,dst);else if(hit)sfx(sea?'boom_sea':'boom',d,null,dst);else if(sea)sfx('splash',d,null,dst);else sfx('arty',d,null,dst);};
   switch(o.t){
-    case 'air':sfx(o.k==='bm'||o.k==='hs'?'launch_bm':o.k==='bomb'?'jet':'launch_cm',0,null,src||dst);end(o.hit,o.tsea,o.ad);break;
+    case 'air':if(o.k==='bomb')sfx('jet',0,fly(src,dst,2.2,4.5),src||dst);else sfx(o.k==='bm'||o.k==='hs'?'launch_bm':'launch_cm',0,null,src||dst);end(o.hit,o.tsea,o.ad);break;
     case 'salvo':sfx('launch_asm',0,null,src);end(o.hits>0,true,o.I>0&&!o.hits?'int':null);break;
     case 'msl':case 'tfa':sfx('launch_asm',0,null,src);end(o.hit,o.tsea||o.sea,o.ad);break;
     case 'hmr':sfx('launch_bm',0,null,src);end(o.hit,false);break;
     case 'atk':sfx('arty',0,null,src);end(o.hit,o.tsea,null);break;
     case 'sub':sfx('sonar',0,null,src);end(o.hit,true,null);break;
-    case 'cva':case 'capx':sfx('jet',0,null,src);if(o.t==='cva')end(o.hit,true,o.ad);else sfx('intercept',arr(),null,dst);break;
-    case 'drop':sfx('jet',0,null,dst);break;
-    case 'helo':sfx('heli',0,null,dst);break;
+    case 'cva':case 'capx':sfx('jet',0,fly(src,dst,2.2,4.5),src);if(o.t==='cva')end(o.hit,true,o.ad);else sfx('intercept',arr(),null,dst);break;
+    case 'drop':sfx('jet',0,fly(src||dst,dst,2.4,4.5),dst);break;
+    case 'helo':sfx('heli',0,fly(src||dst,dst,2.8,5.5),dst);break;
     case 'dead':sfx('boom',0,true,o.at);break;
   }
 }
