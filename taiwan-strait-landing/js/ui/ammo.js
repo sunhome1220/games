@@ -138,7 +138,7 @@ function renderInfoSide(){
       const dm=all=>{S.sel=u;if(S.mode==='dest'&&!!S.destAll===all){S.mode=null;S.destAll=false;}else{S.mode='dest';S.destAll=all;S.atkPend=null;}render();};
       if(bd1)bd1.onclick=()=>dm(false);if(bd2)bd2.onclick=()=>dm(true);if(bd3)bd3.onclick=()=>{destCancel(u);render();};
       const bl2=document.getElementById('btnLam');if(bl2)bl2.onclick=()=>{S.sel=u;if(S.mode==='strike'&&S.lamOn){S.mode=null;S.lamOn=false;}else{S.mode='strike';S.lamOn=true;S.atkPend=null;}render();};const bt=document.getElementById('btnTom');if(bt)bt.onclick=()=>{S.sel=u;S.mode=S.mode==='tom'?null:'tom';render();};const bv=document.getElementById('btnVolley'),
-        bc=document.getElementById('btnCvw'),bl=document.getElementById('btnCvwL');if(bl)bl.onclick=()=>{S.sel=u;S.mode=S.mode==='cvwL'?null:'cvwL';render();};if(bv)bv.onclick=()=>{S.sel=u;S.mode=S.mode==='volley'?null:'volley';render();};if(bc)bc.onclick=()=>{S.sel=u;S.mode=S.mode==='cvw'?null:'cvw';render();};},0);
+        bc=document.getElementById('btnCvw'),bl=document.getElementById('btnCvwL');if(bl)bl.onclick=()=>tgtToggle(u,'cvwL');if(bv)bv.onclick=()=>tgtToggle(u,'volley');if(bc)bc.onclick=()=>tgtToggle(u,'cvw');},0);
     if(matchMedia('(hover:none)').matches)o+='<button class="ghost" id="btnDetail" data-id="'+u.id+'">詳細資料（照片、說明、規則）</button>';
   } else if(h.t==='air'&&h.isl==='TW'){const lv=afLevel(h.k);
     o+='<h2 style="color:var(--def)">'+(h.name||'機場')+'</h2>';
