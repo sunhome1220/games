@@ -113,7 +113,7 @@ function renderInfoSide(){
   const u=S.sel&&alive(S.sel)?S.sel:(S.hover&&S.baseSel!==S.hover?(hu&&K(hu.c,hu.r)===S.hover?hu:unitAt(S.hover)):null); // 點基地標籤：顯示機場本身
   const h=u?hexOf(u):(S.hover?TER[S.hover]:null);
   if(!h){el.innerHTML='<div class="k">點選地圖上的單位或地格查看資料。</div>';return;}
-  let o='<div class="eyebrow">'+hname(h)+' · '+TERN[h.t]+(h.town?'（城鎮）':'')+(h.cliff?' · 斷崖':'')+(h.mud?' · 泥灘潮間帶':'')+(MINOR_PORTS[h.k]?' · 次要港口：'+MINOR_PORTS[h.k]+'（占領後補給 +2，不計入勝負條件）':'')+
+  let o='<div class="eyebrow">'+hname(h)+' · '+TERN[h.t]+(h.town?'（城鎮）':'')+(h.cliff?' · 斷崖':'')+(h.mud?' · 泥灘潮間帶':'')+(h.coastal&&tideRange(h)>=1.5?' · 潮差約 '+tideRange(h).toFixed(1)+' m'+(tideRange(h)>=TIDE_STRAND?'（兩棲艦卸載後退潮擱淺）':''):'')+(MINOR_PORTS[h.k]?' · 次要港口：'+MINOR_PORTS[h.k]+'（占領後補給 +2，不計入勝負條件）':'')+
       ((S.bh&&S.bh[h.k]&&S.turn-S.bh[h.k]>=1&&S.owner[h.k]==='atk')?' · 灘頭堡（補給 +2）':'')+(isLand(h)?' · '+SIDE[S.owner[h.k]]+'控制':'')+'</div>';
   if(u){
     const T=TYPES[u.type];
@@ -218,7 +218,7 @@ function landCoach(){
   const u=S.sel;
   if(u&&alive(u)&&u.side==='atk'&&u.ship&&!u.moved&&!u.acted){
     const sh=shipOf(u),ro=!!sh&&sh.type==='ro';for(const v of reach(u).values())if(v.kind==='land')return ['登陸：選地點','橘色格子＝可登陸，點一格就上岸（上岸後這個旅本回合不能再動）。地圖上的「★推薦」標籤是守軍少、離目標近的位置；工具列的「登陸提示」可以開關標籤。'];
-    return ro?['登陸：滾裝船',(u.type==='arm'?'重型旅要在已控制的港口或浮動碼頭（已占領的灘頭）卸載，現在還沒有。':'浪高超過 1.25 m 時，滾裝船不能放出兩棲裝甲車，只能在港口或浮動碼頭卸載。')+'詳細原因看資訊卡。']:['登陸：還沒靠岸','這個旅現在沒有可登陸的格子。綠色格子＝可航行的海面，往岸邊靠近，下回合再登陸；詳細原因看資訊卡。'];
+    return ro?['登陸：滾裝船',(u.type==='arm'?'重型旅要在已控制的港口或浮動碼頭（已占領的灘頭，地圖上綠色虛線格＋⚓）卸載，現在還沒有。':'浪高超過 1.25 m 時，滾裝船不能放出兩棲裝甲車，只能在港口或浮動碼頭（地圖上綠色虛線格＋⚓）卸載。')+'詳細原因看資訊卡。']:['登陸：還沒靠岸','這個旅現在沒有可登陸的格子。綠色格子＝可航行的海面，往岸邊靠近，下回合再登陸；詳細原因看資訊卡。'];
   }
   if(!u&&S.units.some(x=>x.side==='atk'&&x.ship&&alive(x)&&!x.moved&&!x.acted))return ['登陸：你有部隊在海上','點選海上的船（或船上的旅），亮橘色的格子就是可登陸的位置，綠色是可航行的海面；「登陸提示」標籤會指出適合的地點。'];
   const fl=S.stats&&S.stats.firstLand;

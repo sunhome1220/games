@@ -39,7 +39,7 @@ function baseMarkersSVG(){
   let o='';
   for(const [id,B] of Object.entries(CNB)){
     const pt=P['c'+id];if(!pt)continue;const [x,y]=pt,hp=cnShown(id),tg=dOn&&cnTargets().includes(id);
-    const shape=B.kind==='rkt'?'<polygon class="mcb" points="-9,-7 9,-7 0,9"/>':B.kind==='rf'?'<polygon class="mcb" points="0,-10 10,0 0,10 -10,0"/>':B.kind==='air'?'<polygon class="mcb" points="0,-9 9,7 -9,7"/>':B.kind==='navy'?'<rect class="mcb" x="-8" y="-8" width="16" height="16"/>':B.kind==='isr'?'<polygon class="mcb" points="0,-10 3,-3 10,0 3,3 0,10 -3,3 -10,0 -3,-3"/>':'<circle class="mcb" r="8"/>';
+    const shape=B.kind==='rkt'?'<polygon class="mcb" points="-9,-7 9,-7 0,9"/>':B.kind==='rf'?'<polygon class="mcb" points="0,-10 10,0 0,10 -10,0"/>':B.kind==='air'?'<polygon class="mcb" points="0,-9 9,7 -9,7"/>':B.kind==='navy'?'<rect class="mcb" x="-8" y="-8" width="16" height="16"/>':B.kind==='brg'?'<rect class="mcb" x="-11" y="-6" width="22" height="12" rx="2"/>':B.kind==='isr'?'<polygon class="mcb" points="0,-10 3,-3 10,0 3,3 0,10 -3,3 -10,0 -3,-3"/>':'<circle class="mcb" r="8"/>';
     const pd=(S.cnPend&&S.cnPend.id===id)||(S.afPend&&S.afPend.x.cn===id);
     o+='<g class="mcg'+(hp>0?'':' off')+(pd?' pend':'')+'" data-cn="'+id+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+US.toFixed(3)+')"><circle r="24" fill="transparent" class="hit"/>'+
         shape+'<text class="mnum" y="4">'+hp+'</text>'+(tg?'<circle class="ttg d" r="16"/>':'')+'<text class="mlb" x="'+(B.side==='l'?-13:13)+'" y="3"'+(B.side==='l'?' text-anchor="end"':'')+'>'+B.n+'</text></g>';
@@ -56,7 +56,7 @@ function ringScaleSync(){const m=document.querySelector('#map');if(!m)return;let
   const ik=(1/k).toFixed(4);if(m.__ik!==ik){m.__ik=ik;m.style.setProperty('--ik',ik);}}
 function textZoomFix(){ringScaleSync(); // 放大到 500% 以上時，地名、浪高等文字以自己的座標為中心縮小（不用 CSS transform-box：iOS Safari 對 SVG 文字支援不完整，會跑位）
   const k=typeof ZOOM!=='undefined'&&ZOOM>5?5/ZOOM:1;
-  document.querySelectorAll('#map .lbl,#map .wxl,#map .mport,#map .big,#map .fxt,#map .btag,#map .ltg').forEach(e=>{if(k===1){if(e.__tz){e.removeAttribute('transform');e.__tz=0;}return;}const x=+
+  document.querySelectorAll('#map .lbl,#map .wxl,#map .mport,#map .fpier,#map .big,#map .fxt,#map .btag,#map .ltg').forEach(e=>{if(k===1){if(e.__tz){e.removeAttribute('transform');e.__tz=0;}return;}const x=+
       (e.getAttribute('x')||e.getAttribute('data-x'))||0,y=+(e.getAttribute('y')||e.getAttribute('data-y'))||0;e.setAttribute('transform','translate('+x+' '+y+') scale('+
       k.toFixed(4)+') translate('+(-x)+' '+(-y)+')');e.__tz=1;});
 }
@@ -100,7 +100,15 @@ const MINE_SVG=(cx,cy,q,sea)=>{const f=n=>n.toFixed(1),st='stroke="#ffd45a" stro
   if(sea){const r=4*q;let h='';for(let i=0;i<8;i++){const a=i*Math.PI/4;h+='M'+f(cx+Math.cos(a)*r)+' '+f(cy+Math.sin(a)*r)+'L'+f(cx+Math.cos(a)*r*1.65)+' '+f(cy+Math.sin(a)*r*1.65);}
     return '<path d="'+h+'" '+st+' stroke-width="'+f(1.1*q)+'"/><circle cx="'+f(cx)+'" cy="'+f(cy)+'" r="'+f(r)+'" fill="#1d1d1d" stroke="#ffd45a" stroke-width="'+f(1*q)+'"/>';}
   const rx=5.2*q,ry=3.2*q;return '<ellipse cx="'+f(cx)+'" cy="'+f(cy)+'" rx="'+f(rx)+'" ry="'+f(ry)+'" fill="#1d1d1d" stroke="#ffd45a" stroke-width="'+f(1*q)+'"/><path d="M'+f(cx-rx*.45)+' '+f(cy-ry*.4)+'l'+f(rx*.9)+' '+f(ry*.8)+'M'+f(cx+rx*.45)+' '+f(cy-ry*.4)+'l'+f(-rx*.9)+' '+f(ry*.8)+'" '+st+' stroke-width="'+f(.9*q)+'"/>';};
-function mapMarksSVG(){let o='';
+function pierSVG(){ // 可用的浮動碼頭（floatPier：攻方占領、浪高 ≤1.25 m 的台灣海岸格）：人類操作攻方時標出，滾裝船可在這些格子卸載
+  if(!S.started||!(S.ctrl&&S.ctrl.atk==='human')||S.video)return '';let o='',hx='';const q=Math.max(.55,SC);
+  for(const h of terList('twPierCand',x=>x.isl==='TW'&&isLand(x)&&x.coastal&&!x.cliff&&!x.mud&&x.t!=='mtn')){if(!floatPier(h))continue;const [x,y]=cen(h.c,h.r);
+    hx+='<polygon points="'+hexPts(x,y,R*.9)+'"/>';
+    o+='<text class="fpier" data-hk="'+h.k+'" style="font-size:'+(16*q).toFixed(1)+'px" x="'+x.toFixed(1)+'" y="'+(y+R*.25).toFixed(1)+'"><title>浮動碼頭：滾裝船可在這裡卸載</title>⚓</text>';}
+  return hx?'<g class="fpierHex" pointer-events="none" stroke-width="'+(R*.14).toFixed(1)+'" stroke-dasharray="'+(R*.28).toFixed(1)+' '+(R*.18).toFixed(1)+'">'+hx+'</g>'+o:'';}
+function mapMarksSVG(){let o=pierSVG();
+  for(const b of BRIDGES){if(!brgCut(b.n))continue;const A=TER[b.a],B=TER[b.b];if(!A||!B)continue;const [x1,y1]=cen(A.c,A.r),[x2,y2]=cen(B.c,B.r),x=(x1+x2)/2,y=(y1+y2)/2,d=R*.32; // 斷橋：橋中間畫紅色 ✕
+    o+='<path class="brgcut" stroke-width="'+(R*.16).toFixed(1)+'" d="M'+(x-d).toFixed(1)+' '+(y-d).toFixed(1)+'L'+(x+d).toFixed(1)+' '+(y+d).toFixed(1)+'M'+(x+d).toFixed(1)+' '+(y-d).toFixed(1)+'L'+(x-d).toFixed(1)+' '+(y+d).toFixed(1)+'"/>';}
   for(const k of Object.keys(MINOR_PORTS)){const h=TER[k];if(!h)continue;const [x,y]=cen(h.c,h.r);o+='<text class="mport" data-hk="'+k+'" style="font-size:'+(14*Math.max(.55,SC)).toFixed(1)+'px" x="'+(x+R*.7).toFixed(1)+'" y="'+(y-R*.35).toFixed(1)+'">⚓</text>';} // 次要港口標記畫在單位之上
   // 布雷區：只有守方（或旁觀、影片）看得到；攻方不知道雷區在哪裡，觸雷時才從戰報知道。海格＝近海水雷（海軍閔江級布雷艇），陸地格＝灘頭地雷（火山布雷車，M136 只能布陸上）
   if(!(S.ctrl&&S.ctrl.atk==='human'&&S.ctrl.def!=='human'))Object.keys(S.mines||{}).forEach(k=>{const h=TER[k];if(!h)return;const [x,y]=cen(h.c,h.r),sea=h.t==='sea',q=Math.max(.55,SC),f=n=>n.toFixed(1),cx=x,cy=y+R*.5;

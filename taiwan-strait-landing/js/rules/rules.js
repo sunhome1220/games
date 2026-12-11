@@ -33,11 +33,16 @@ const floatPier=h=>!!h&&h.isl==='TW'&&isLand(h)&&h.coastal&&!h.cliff&&!h.mud&&h.
 // 滾裝船外海泛水（2026-12-11）：Dahm（CMSI，2023）記錄 2022、2023 年演習中滾裝船在外海用跳板放出兩棲裝甲車自行上岸。
 // 搭滾裝船的兩棲旅、陸戰旅（裝備兩棲裝甲車）在浪高 ≤1.25 m 時可搶灘或強攻登陸，突擊多 −1（★推估：沒有登陸艇、從跳板逐車放出較慢）；重型旅的戰車不能泛水
 const roLaunch=(u,h)=>{const sh=u&&u.ship&&shipOf(u);return !!sh&&sh.type==='ro'&&(u.type==='amph'||u.type==='mar')&&!!h&&wxWave(h)<=1.25;};
+// 726 型氣墊登陸艇（2026-12-11）：071 船塢登陸艦每艘塢艙放 4 艘、076 約 2 艘；Wikipedia（Type 726 LCAC）列服役約 16 艘，每艘載 1 輛主戰車或 2 輛 05 式步戰車。
+// 遊戲：搭兩棲艦（lst）的旅可在泥灘潮間帶登陸（氣墊艇越過灘塗）；重型旅搭兩棲艦每回合最多 1 個旅可由氣墊艇搶灘（★推估：16 艘 × 12 小時約 6 趟 ≈ 一個重型旅的裝甲車輛）
+const LCAC_N=y=>+y>=2028?21:16; // ★2028 起加上建造中的 5 艘
+const lcacOn=u=>{const sh=u&&u.ship&&shipOf(u);return !!sh&&sh.type==='lst'&&(S.pools.plaLcac||0)>0;};
+const lcacArm=u=>u.type==='arm'&&lcacOn(u)&&S.lcacT!==S.turn;
 function validLanding(u,h){
   if(h.isl==='JP')return false; // 日本島嶼：目前沒有日本地面部隊棋子，暫不開放登陸
-  if(!isLand(h)||!h.coastal||h.cliff||h.mud||h.t==='mtn'||h.k===TAIPEI)return false;
+  if(!isLand(h)||!h.coastal||h.cliff||(h.mud&&!lcacOn(u))||h.t==='mtn'||h.k===TAIPEI)return false;
   const sh=shipOf(u),ro=sh&&sh.type==='ro';
-  if(u.type==='arm')return (h.t==='port'&&S.owner[h.k]==='atk'&&!S.portDown[h.k])||(ro&&floatPier(h));
+  if(u.type==='arm')return (h.t==='port'&&S.owner[h.k]==='atk'&&!S.portDown[h.k])||(ro&&floatPier(h))||(lcacArm(u)&&h.t!=='port'&&!unitsAt(h.k).some(e=>e.side!==u.side));
   if(ro&&h.t!=='port'&&!floatPier(h)&&!roLaunch(u,h))return false; // 滾裝船團：港口、浮動碼頭，或兩棲裝甲車外海泛水（roLaunch）
   return true;
 }
@@ -49,13 +54,29 @@ function opposedLanding(u,h){
   if(!validLanding(u,h))return false;const us=unitsAt(h.k);
   return us.length>0&&us.every(e=>e.side!==u.side&&!isShip(e));
 }
+// 潮汐擱淺（古寧頭效應，2026-12-11）：台灣海峽潮汐共振，西岸中段潮差最大。1986 年海岸工程研討會論文（ICCE）：台中附近潮差約 5.85 m、南端約 0.64 m、北端約 0.90 m。
+// 一回合 12 小時內必有一次滿潮與乾潮，登陸可以選滿潮；但灘岸登陸艦卸載後碰上退潮會擱淺，要等下一次漲潮才退得出去（1949 年古寧頭：登陸船隻退潮擱淺、遭焚毀，無法回航載運第二梯隊）。
+// 遊戲：搭兩棲艦在潮差 ≥3 m 的海岸登陸後，船晚一回合回航（留在原地，仍可能遭攻擊）。潮差依緯度內插（★推估：只有上述三點有來源，平均值取春潮最大值約七成）；東岸約 1 m、澎湖約 2.5 m（★推估）
+const TIDE_W=[[21.9,.6],[22.6,.7],[23.0,1.0],[23.5,2.6],[23.9,3.8],[24.3,4.1],[24.8,3.6],[25.05,2.0],[25.3,.9]];
+function tideRange(h){
+  if(!h||!isLand(h))return 0;if(h.isl==='PH')return 2.5;if(h.isl!=='TW')return 0;
+  const [lon,lat]=rcToLL(h.c,h.r);if(lon>121.2&&lat<24.9)return 1.0;if(lon>121.45&&lat>=24.9)return .9; // 東岸；北海岸（基隆一帶，論文的北端約 0.9 m）
+  const W=TIDE_W;if(lat<=W[0][0])return W[0][1];if(lat>=W[W.length-1][0])return W[W.length-1][1];
+  for(let i=0;i+1<W.length;i++){const [a,p]=W[i],[b,q]=W[i+1];if(lat>=a&&lat<=b)return p+(q-p)*(lat-a)/(b-a);}
+  return 1.0;
+}
+const TIDE_STRAND=3;
+function shipRelease(u,h){ // 上岸後船留在外海卸載，下回合起返航；兩棲艦在大潮差海岸會退潮擱淺，晚一回合
+  const sh=shipOf(u);u.ship=null;if(!sh)return;sh.boundTo=null;sh.ret=true;sh.retT=S.turn;
+  const tr=tideRange(h);if(sh.type==='lst'&&tr>=TIDE_STRAND){sh.retT=S.turn+1;log(TYPES[sh.type].n+'在 '+hname(h)+' 外卸載：潮差約 '+tr.toFixed(1)+' m，退潮擱淺，下一回合漲潮後才能返航（期間仍可能遭攻擊）');}
+}
 function landAssault(u,h){
   const foes=()=>unitsAt(h.k).filter(e=>e.side!==u.side&&!isShip(e));
   log(uname(u)+' 對 '+hname(h)+' 強攻登陸（守軍 '+foes().length+' 個單位）');
   let n=0;while(alive(u)&&foes().length&&n<2){attack(u,pickBest(foes(),x=>-x.hp));n++;}
   u.moved=true;u.acted=true;
   if(alive(u)&&hexOf(u).k===h.k&&isLand(hexOf(u))){ // 打光守軍並已推進佔領：和一般登陸一樣處理船
-    const sh=shipOf(u);if(sh){sh.boundTo=null;sh.ret=true;sh.retT=S.turn;}u.ship=null;
+    shipRelease(u,h);
     if(S.stats.firstLand===null&&h.isl==='TW')S.stats.firstLand=S.turn;
     fxq({t:'land',at:[h.c,h.r]});log(uname(u)+' 強攻登陸成功，佔領 '+hname(h));mineCheck(u,h);
   }else if(alive(u))log(uname(u)+' 強攻登陸 '+hname(h)+' 未能奪下，仍在船上');
@@ -72,12 +93,14 @@ function riverX(a,b){if(!a||!b||a===b)return null;const key=a.k<b.k?a.k+'|'+b.k:
   for(const [n,P] of ALL){for(let i=0;i+1<P.length;i++){const c=P[i],d=P[i+1];if(cr(p,q,c)*cr(p,q,d)<0&&cr(c,d,p)*cr(c,d,q)<0){hit=n;break;}}if(hit)break;}
   RIVX.set(key,hit);return hit;}
 const foeNear=(side,h,km)=>S.units.some(e=>e.side!==side&&alive(e)&&!isShip(e)&&isLand(hexOf(e))&&hexOf(e).isl===h.isl&&hd(hexOf(e),h)<=kmH(km));
+const brgCut=n=>!!S.cn&&Object.keys(CNB).some(id=>CNB[id].br===n&&S.cn[id]<=0); // 平潭的橋被縱深打擊打斷（完整度 0）
+const brgNb=k=>BRIDGES.filter(b=>(b.a===k||b.b===k)&&!brgCut(b.n)).map(b=>b.a===k?b.b:b.a); // 這格走得通的橋另一端
 function landReach(u,res){
   const start=hexOf(u);const best=new Map([[start.k,TYPES[u.type].mv]]);const q=[[start,TYPES[u.type].mv]];
   while(q.length){
     const [h,mp]=q.shift();
     if(h!==start&&inZOC(u.side,h))continue;
-    for(const n of nbrs(h.c,h.r).concat((BRIDGE_NB[h.k]||[]).map(k=>TER[k]))){
+    for(const n of nbrs(h.c,h.r).concat(brgNb(h.k).map(k=>TER[k]))){
       if(!isLand(n))continue;
       const cost=moveCost(u,n)+Math.max(0,hd(h,n)-1); // 走橋：橋另一端不相鄰，每多一格加 1 點移動（橋面是道路，不算地形成本）
       if(cost>mp&&!(h===start))continue;
@@ -264,7 +287,7 @@ function endPhaseGuard(){ // 回傳 true＝先擋下並提示
   return true;
 }
 function doMove(u,k,kind){
-  const from=hexOf(u);const h=TER[k];
+  const from=hexOf(u);const h=TER[k];const shT=u.ship&&shipOf(u)?shipOf(u).type:null;
   if(kind==='drop'&&u.ship){const sh=shipOf(u);if(sh){sh.boundTo=null;sh.ret=false;}u.ship=null;} // 從四川艦機降：艦留在海上（不回兩棲艦群運力池）
   if(kind==='land'&&opposedLanding(u,h)){landAssault(u,h);return;}
   if(u.type==='psub'&&kind==='sail')u.loud=hd(from,h)>SPD.subQuiet;
@@ -273,10 +296,10 @@ function doMove(u,k,kind){
   if(kind==='move'&&u.ship&&isLand(from)&&from.isl==='CN'&&isLand(h))unembark(u); // 在港口已裝船（排隊上船）卻改走陸路：船回運力池
   u.c=h.c;u.r=h.r;u.moved=true;if(u.type==='cv'||u.type==='csg'||u.type==='ddh')escFollow(u); // 護航艦跟著航艦移動
   if(u.ship&&(kind==='sail'||kind==='move')){const sh=shipOf(u);if(sh){sh.c=u.c;sh.r=u.r;}}
-  if(u.ship&&kind==='land'){const sh=shipOf(u);if(sh){sh.boundTo=null;sh.ret=true;sh.retT=S.turn;}u.ship=null;} // 上岸後船留在外海卸載，下回合起返航
+  if(u.ship&&kind==='land')shipRelease(u,h); // 上岸後船留在外海卸載，下回合起返航（大潮差海岸的兩棲艦晚一回合）
   if(isLand(h))claim(u.side,h);
   if((kind==='land'||kind==='drop')&&S.stats.firstLand===null&&h.isl==='TW')S.stats.firstLand=S.turn;
-  if(kind==='land'){fxq({t:'land',at:[h.c,h.r]});u.acted=true;log(uname(u)+' 於 '+hname(h)+' 登陸');mineCheck(u,h);}
+  if(kind==='land'){fxq({t:'land',at:[h.c,h.r]});u.acted=true;const lc=u.type==='arm'&&shT==='lst'&&h.t!=='port';if(lc)S.lcacT=S.turn;log(uname(u)+' 於 '+hname(h)+' 登陸'+(lc?'（726 氣墊登陸艇運送戰車上灘；本回合氣墊艇已用於這個重型旅）':h.mud?'（726 氣墊登陸艇越過泥灘潮間帶）':''));mineCheck(u,h);}
   else if(kind==='drop'){
     u.acted=true;u.dropped=true;
     const heli=u.type==='aas',vb=heli?'機降':'空降',lift=heli?'直升機群':'運輸機群';
