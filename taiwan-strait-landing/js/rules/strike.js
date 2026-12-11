@@ -41,7 +41,7 @@ function cnIntercept(n,eng){const k=Math.min(1,(S.pools.plaAD||0)/6),pk=ROCLR.ip
 // ── 命中率依目標而不同（★推估）──
 // 距離：從台灣發射，300 km 內只過沿岸一層防空；更深的目標要多穿過防空網，每多 300 km 再多半層接戰（江西、安徽的火箭軍駐地約 500～900 km）；ATACMS 300 km 內可用（與海馬士共用庫存，見 lrWpn），更遠只有雄二E
 // 硬度（突破後命中並造成損傷的機率）：火箭軍駐地有加固掩體與坑道 25%；機場、軍港 33%（同攻方打台灣機場）；指揮中心（地下化）20%；雷達與電子偵察站 40%；碼頭邊的船與集結中的車輛（軟目標、密集）45%
-const CNHARD={rkt:.25,rf:.25,air:.33,navy:.33,stg:.45,isrHQ:.2,isrRad:.4};
+const CNHARD={brg:.2,rkt:.25,rf:.25,air:.33,navy:.33,stg:.45,isrHQ:.2,isrRad:.4};
 const TWLL=[120.7,24.3];
 function kmTo(lon,lat){const k=Math.PI/180,dx=(lon-TWLL[0])*111*Math.cos(((lat+TWLL[1])/2)*k),dy=(lat-TWLL[1])*111;return Math.hypot(dx,dy);}
 function cnHitP(tg,nw){ // tg：基地 id 或 {u}；nw＝這次齊射幾波（預設目前齊射，沒有就 1）；回傳 {p（每包命中率）,km,eng,hard,IC（整個齊射）,n（總枚數）}
@@ -62,6 +62,7 @@ function cnValue(tg){
   if(B.kind==='rf'){const per=(MSL.srbmLaunch/MSL.srbmPer)/Object.values(CNB).filter(x=>x.kind==='rf').reduce((a,x)=>a+x.hp,0);return (S.msl&&S.msl.srbm>0?per*left*CN_STEP_PER_PKG:0);} // 每級約少發射 5 包／回合
   if(B.kind==='air'){const per=(S.fire||20)*.4/Object.values(CNB).filter(x=>x.kind==='air').reduce((a,x)=>a+x.hp,0);return per*left*CN_STEP_PER_PKG+(S.cn[tg]<=2&&S.pools.plaAir>0?.5*.3:0);}
   if(B.kind==='navy')return S.cn[tg]<=1&&S.pools.plaNavy>0?1:.2; // 打到癱瘓才傷及港內艦艇
+  if(B.kind==='brg'){if(S.cn[tg]>1)return .05;const n=S.units.filter(u=>u.side==='atk'&&alive(u)&&isBde(u)&&!u.ship&&hexOf(u)&&hexOf(u).pt).length;return .1+.3*n;} // 斷橋：困住平潭島上要走橋的旅（★推估）
   if(B.kind==='isr')return 6*(.2/Object.values(CNB).filter(x=>x.kind==='isr').reduce((a,x)=>a+x.hp,0))*left; // 共軍每回合約 6 步火力損失來自需要定位的目標，每級少找到約 5%
   return .2;
 }
@@ -71,7 +72,7 @@ const CNPEND={};
 const cnShown=id=>{const now=Date.now(),L=(CNPEND[id]||[]).filter(x=>x>now);CNPEND[id]=L;return Math.min(CNB[id].hp,S.cn[id]+L.length);};
 function repairCN(){ // 攻方每 2 回合搶修一級（同守方機場）
   if(S.turn%2||!S.cn)return;
-  for(const id of Object.keys(CNB)){if(S.cn[id]<CNB[id].hp){S.cn[id]++;log('攻方搶修大陸 '+CNB[id].n+(S.cn[id]>=CNB[id].hp?'，恢復運作':'，仍受損'));}}
+  for(const id of Object.keys(CNB)){if(S.cn[id]<CNB[id].hp&&!(CNB[id].kind==='brg'&&S.cn[id]<=0)){S.cn[id]++;log('攻方搶修大陸 '+CNB[id].n+(S.cn[id]>=CNB[id].hp?'，恢復運作':'，仍受損'));}}
 }
 function cnTargets(){return Object.keys(CNB).filter(id=>S.cn[id]>0&&CNB[id].kind!=='stg');}
 // 沿岸集結中的攻方部隊與船隻（登船前最脆弱）：部隊與車輛擠在港區、船靠碼頭、裝載要好幾天，衛星（含商業衛星）看得到——每步每階段定位 ★60%，夜間 ×0.7、雲雨或颱風 ×0.6
@@ -91,7 +92,7 @@ function humanCN(id){ // 守方玩家點大陸基地：能打就打；不能打�
   S.cnPend={id,n:S.cnPend&&S.cnPend.n,wp:S.cnPend&&S.cnPend.wp};render();return true; // 先顯示目標資訊與命中率，按「確認發射」才打（可改點其他目標切換）
 }
 // ---- 縱深打擊確認面板：選定目標→顯示資訊、武器、攔截、命中率→確認發射 ----
-const CN_FX={rf:'火箭軍駐地與預備陣地受損一級，之後的飛彈發射能量下降（飛彈與發射車多已疏散）',air:'跑道與機堡受損一級，共軍出擊架次下降',navy:'港區設施受損一級；打到癱瘓才傷及港內艦艇',isr:'指揮與偵察受損一級，共軍定位台灣目標的能力下降'};
+const CN_FX={rf:'火箭軍駐地與預備陣地受損一級，之後的飛彈發射能量下降（飛彈與發射車多已疏散）',air:'跑道與機堡受損一級，共軍出擊架次下降',navy:'港區設施受損一級；打到癱瘓才傷及港內艦艇',isr:'指揮與偵察受損一級，共軍定位台灣目標的能力下降',brg:'第一次命中損及部分車道（仍可通行），第二次命中斷橋：地面部隊不能走橋往返平潭，只能搭船；遊戲期間修不好'};
 function cnPendInfo(){ // 回傳 {html,ok,nw,mx,wp,tg} 或 null
   const P=S.cnPend;if(!P)return null;let tg,nm,fx,extra='';
   if(P.id){if(!CNB[P.id])return null;tg=P.id;nm=CNB[P.id].n;fx=(CN_FX[CNB[P.id].kind]||'基地受損一級');extra='狀態 '+S.cn[P.id]+'／'+CNB[P.id].hp+' 級';}
@@ -171,9 +172,10 @@ function strikeCN(id,by){
     else if(B.kind==='rf')fx='駐地與預備陣地受損，火箭軍發射能量下降（飛彈與機動發射車多已疏散，不在駐地）';
     else if(B.kind==='air'){fx='跑道與機堡受損，出擊架次下降';if(S.cn[id]<=1&&P.plaAir>0&&hitP(.5,'strikeCNair'))fx+='，地面戰機 −'+airLose('atk',4,'ground')+' 架（推估：強化機堡外）';}
     else if(B.kind==='isr')fx='指揮與偵察受損，共軍定位台灣目標的能力下降';
+    else if(B.kind==='brg')fx=S.cn[id]<=0?'橋跨落海，斷橋（地面部隊只能搭船往返平潭）':'部分車道受損，仍可通行';
     else if(B.kind==='navy'){fx='港區設施受損';if(S.cn[id]<=0&&P.plaNavy>0){P.plaNavy--;fx+='，仍在港內的艦艇受創（攻方護航艦隊 −1，推估）';}}
     else{const us=S.units.filter(u=>u.side==='atk'&&hexOf(u).isl==='CN'),sh=us.filter(u=>u.type==='cvy'||u.type==='lst'||u.type==='ro');if(us.length){const u=pickBest(sh.length?sh:us,tgtVal);damage(u,1,'大陸集結區遭打擊');fx=TYPES[u.type].n+' 損失 '+stpU(u,1);}} // 港口裝載中的船團是最好打的目標，優先被打到
-    if(S.cn[id]<=0)fx+=(fx?'，':'')+B.n+'已癱瘓';
+    if(S.cn[id]<=0&&B.kind!=='brg')fx+=(fx?'，':'')+B.n+'已癱瘓';
   }
   S.cnLog.push({t:S.turn,id,by,hit});
   log(who+'縱深打擊 '+B.n+'（'+itx+'）'+(hit?'：命中'+(fx?'，'+fx:''):'：未命中（'+lastTxt()+'）'));

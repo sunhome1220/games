@@ -93,12 +93,14 @@ function riverX(a,b){if(!a||!b||a===b)return null;const key=a.k<b.k?a.k+'|'+b.k:
   for(const [n,P] of ALL){for(let i=0;i+1<P.length;i++){const c=P[i],d=P[i+1];if(cr(p,q,c)*cr(p,q,d)<0&&cr(c,d,p)*cr(c,d,q)<0){hit=n;break;}}if(hit)break;}
   RIVX.set(key,hit);return hit;}
 const foeNear=(side,h,km)=>S.units.some(e=>e.side!==side&&alive(e)&&!isShip(e)&&isLand(hexOf(e))&&hexOf(e).isl===h.isl&&hd(hexOf(e),h)<=kmH(km));
+const brgCut=n=>!!S.cn&&Object.keys(CNB).some(id=>CNB[id].br===n&&S.cn[id]<=0); // 平潭的橋被縱深打擊打斷（完整度 0）
+const brgNb=k=>BRIDGES.filter(b=>(b.a===k||b.b===k)&&!brgCut(b.n)).map(b=>b.a===k?b.b:b.a); // 這格走得通的橋另一端
 function landReach(u,res){
   const start=hexOf(u);const best=new Map([[start.k,TYPES[u.type].mv]]);const q=[[start,TYPES[u.type].mv]];
   while(q.length){
     const [h,mp]=q.shift();
     if(h!==start&&inZOC(u.side,h))continue;
-    for(const n of nbrs(h.c,h.r).concat((BRIDGE_NB[h.k]||[]).map(k=>TER[k]))){
+    for(const n of nbrs(h.c,h.r).concat(brgNb(h.k).map(k=>TER[k]))){
       if(!isLand(n))continue;
       const cost=moveCost(u,n)+Math.max(0,hd(h,n)-1); // 走橋：橋另一端不相鄰，每多一格加 1 點移動（橋面是道路，不算地形成本）
       if(cost>mp&&!(h===start))continue;

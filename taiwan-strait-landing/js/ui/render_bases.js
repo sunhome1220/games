@@ -39,7 +39,7 @@ function baseMarkersSVG(){
   let o='';
   for(const [id,B] of Object.entries(CNB)){
     const pt=P['c'+id];if(!pt)continue;const [x,y]=pt,hp=cnShown(id),tg=dOn&&cnTargets().includes(id);
-    const shape=B.kind==='rkt'?'<polygon class="mcb" points="-9,-7 9,-7 0,9"/>':B.kind==='rf'?'<polygon class="mcb" points="0,-10 10,0 0,10 -10,0"/>':B.kind==='air'?'<polygon class="mcb" points="0,-9 9,7 -9,7"/>':B.kind==='navy'?'<rect class="mcb" x="-8" y="-8" width="16" height="16"/>':B.kind==='isr'?'<polygon class="mcb" points="0,-10 3,-3 10,0 3,3 0,10 -3,3 -10,0 -3,-3"/>':'<circle class="mcb" r="8"/>';
+    const shape=B.kind==='rkt'?'<polygon class="mcb" points="-9,-7 9,-7 0,9"/>':B.kind==='rf'?'<polygon class="mcb" points="0,-10 10,0 0,10 -10,0"/>':B.kind==='air'?'<polygon class="mcb" points="0,-9 9,7 -9,7"/>':B.kind==='navy'?'<rect class="mcb" x="-8" y="-8" width="16" height="16"/>':B.kind==='brg'?'<rect class="mcb" x="-11" y="-6" width="22" height="12" rx="2"/>':B.kind==='isr'?'<polygon class="mcb" points="0,-10 3,-3 10,0 3,3 0,10 -3,3 -10,0 -3,-3"/>':'<circle class="mcb" r="8"/>';
     const pd=(S.cnPend&&S.cnPend.id===id)||(S.afPend&&S.afPend.x.cn===id);
     o+='<g class="mcg'+(hp>0?'':' off')+(pd?' pend':'')+'" data-cn="'+id+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+US.toFixed(3)+')"><circle r="24" fill="transparent" class="hit"/>'+
         shape+'<text class="mnum" y="4">'+hp+'</text>'+(tg?'<circle class="ttg d" r="16"/>':'')+'<text class="mlb" x="'+(B.side==='l'?-13:13)+'" y="3"'+(B.side==='l'?' text-anchor="end"':'')+'>'+B.n+'</text></g>';
@@ -107,6 +107,8 @@ function pierSVG(){ // 可用的浮動碼頭（floatPier：攻方占領、浪高
     o+='<text class="fpier" data-hk="'+h.k+'" style="font-size:'+(16*q).toFixed(1)+'px" x="'+x.toFixed(1)+'" y="'+(y+R*.25).toFixed(1)+'"><title>浮動碼頭：滾裝船可在這裡卸載</title>⚓</text>';}
   return hx?'<g class="fpierHex" pointer-events="none" stroke-width="'+(R*.14).toFixed(1)+'" stroke-dasharray="'+(R*.28).toFixed(1)+' '+(R*.18).toFixed(1)+'">'+hx+'</g>'+o:'';}
 function mapMarksSVG(){let o=pierSVG();
+  for(const b of BRIDGES){if(!brgCut(b.n))continue;const A=TER[b.a],B=TER[b.b];if(!A||!B)continue;const [x1,y1]=cen(A.c,A.r),[x2,y2]=cen(B.c,B.r),x=(x1+x2)/2,y=(y1+y2)/2,d=R*.32; // 斷橋：橋中間畫紅色 ✕
+    o+='<path class="brgcut" stroke-width="'+(R*.16).toFixed(1)+'" d="M'+(x-d).toFixed(1)+' '+(y-d).toFixed(1)+'L'+(x+d).toFixed(1)+' '+(y+d).toFixed(1)+'M'+(x+d).toFixed(1)+' '+(y-d).toFixed(1)+'L'+(x-d).toFixed(1)+' '+(y+d).toFixed(1)+'"/>';}
   for(const k of Object.keys(MINOR_PORTS)){const h=TER[k];if(!h)continue;const [x,y]=cen(h.c,h.r);o+='<text class="mport" data-hk="'+k+'" style="font-size:'+(14*Math.max(.55,SC)).toFixed(1)+'px" x="'+(x+R*.7).toFixed(1)+'" y="'+(y-R*.35).toFixed(1)+'">⚓</text>';} // 次要港口標記畫在單位之上
   // 布雷區：只有守方（或旁觀、影片）看得到；攻方不知道雷區在哪裡，觸雷時才從戰報知道。海格＝近海水雷（海軍閔江級布雷艇），陸地格＝灘頭地雷（火山布雷車，M136 只能布陸上）
   if(!(S.ctrl&&S.ctrl.atk==='human'&&S.ctrl.def!=='human'))Object.keys(S.mines||{}).forEach(k=>{const h=TER[k];if(!h)return;const [x,y]=cen(h.c,h.r),sea=h.t==='sea',q=Math.max(.55,SC),f=n=>n.toFixed(1),cx=x,cy=y+R*.5;

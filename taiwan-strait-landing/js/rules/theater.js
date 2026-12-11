@@ -140,8 +140,8 @@ const CN={US:'美國',JP:'日本'};
 const LV={US:['不介入','情報支援','有限介入','全面參戰'],JP:['中立','後方支援','全面參戰']};
 
 /* ---------- mainland PLA bases (publicly reported sites, positions approximate) ---------- */
-const KIND_N={rf:'火箭軍',air:'空軍基地',navy:'海軍基地',stg:'集結港',isr:'指揮與偵察',rkt:'長程火箭陣地'};
-const KIND_S={rf:'◆',air:'▲',navy:'■',stg:'●',isr:'✦',rkt:'▼'};
+const KIND_N={rf:'火箭軍',air:'空軍基地',navy:'海軍基地',stg:'集結港',isr:'指揮與偵察',rkt:'長程火箭陣地',brg:'跨海大橋'};
+const KIND_S={rf:'◆',air:'▲',navy:'■',stg:'●',isr:'✦',rkt:'▼',brg:'═'};
 const CNB={
   huangshan:{n:'黃山',kind:'rf',lon:118.3,lat:29.7,hp:3,side:'r',d:'火箭軍飛彈旅駐地（安徽）'},
   leping:{n:'樂平',kind:'rf',lon:117.1,lat:29.0,hp:3,side:'l',d:'火箭軍飛彈旅駐地（江西）'},
@@ -159,6 +159,9 @@ const CNB={
   pingtanR:{n:'平潭（火箭）',kind:'rkt',lon:119.78,lat:25.55,hp:3,side:'l',d:'長程火箭砲（PHL-16／PCH-191）發射陣地（福建；2022 年演習曾部署）'},
   changleR:{n:'長樂（火箭）',kind:'rkt',lon:119.62,lat:25.9,hp:3,side:'l',d:'長程火箭砲發射陣地（福建；2026 年報導列為集中地之一，概略位置）'},
   shishiR:{n:'石獅（火箭）',kind:'rkt',lon:118.65,lat:24.73,hp:3,side:'l',d:'長程火箭砲發射陣地（福建；2026 年報導列為集中地之一，概略位置）'},
+  // 平潭的兩座橋：完整度 2＝第一次命中只損及部分車道（2022 年刻赤大橋遇襲後當天就部分恢復通行），第二次命中才斷橋；斷了以後遊戲期間修不好（★推估；橋墩、整跨鋼梁要數週到數月）
+  brgN:{n:'平潭公鐵大橋',kind:'brg',br:'公鐵大橋',lon:119.70,lat:25.70,hp:2,side:'r',d:'平潭海峽公鐵兩用大橋（長樂松下→平潭蘇澳，全長 16.34 公里，2020 年通車）；打斷後地面部隊不能從大陸走到平潭（或反向），只能搭船'},
+  brgS:{n:'平潭跨海大橋',kind:'brg',br:'跨海大橋',lon:119.62,lat:25.48,hp:2,side:'l',d:'平潭海峽大橋（公路橋，約 4.9 公里，2010 年通車；概略位置）；打斷後地面部隊不能從大陸走到平潭（或反向），只能搭船'},
   putian:{n:'莆田',kind:'isr',lon:119.1,lat:25.35,hp:2,side:'l',d:'福建沿海雷達與電子偵察站（概略位置，推估）'}
 };
 
