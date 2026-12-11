@@ -103,8 +103,9 @@ function vShow(i,full,fxOk){
   $('#vScrub').value=V.i;$('#vTime').textContent=(V.i+1)+' / '+V.fr.length+'　'+vLabel(f);
   const tag=l=>l.p==='atk'?'攻':'守';
   const old=f.S.log.filter(l=>l.n<=f.prevN).slice(0,3);
-  $('#vLines').innerHTML=f.cap.map(l=>'<div class="vl cur"><span class="tn">T'+l.t+tag(l)+'</span>'+l.msg+'</div>').join('')+
-    old.map(l=>'<div class="vl"><span class="tn">T'+l.t+tag(l)+'</span>'+l.msg+'</div>').join('');
+  const fm=m=>/^zh/.test(window.TSL_LANG||'zh-TW')?toastFmt(m):String(m).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); // 戰報格式同快訊：標題、括號縮小、戰果標色、句尾備註換行
+  $('#vLines').innerHTML=f.cap.map(l=>'<div class="vl cur"><span class="tn">T'+l.t+tag(l)+'</span>'+fm(l.msg)+'</div>').join('')+
+    old.map(l=>'<div class="vl"><span class="tn">T'+l.t+tag(l)+'</span>'+fm(l.msg)+'</div>').join('');
   $('#vLines').scrollTop=0;
   const b=snap(),c=costSummary();
   $('#vChips').innerHTML=['<span>若現在判定 攻方 <b>'+b.n+'</b>/3 → <b>'+verdict(b.n).t+'</b></span>','<span>島上戰力 攻 <b>'+cpNum(b.as)+'</b>・守 <b>'+cpNum(b.ds)+'</b> '+cpU()+'</span>',
