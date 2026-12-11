@@ -9,7 +9,7 @@ function terrDef(h){return h.t==='city'||h.t==='mtn'?2:h.t==='port'||h.town?1:0;
 // 掩蔽程度：城市、山地 1；城鎮 0.5（★建物與聚落提供的掩蔽取城市的一半，和防禦加成一致）；其他 0。火力打擊的命中門檻加上這個值（門檻 5.5＝命中率 25%）
 function terrCover(h){return h.t==='city'||h.t==='mtn'?1:h.town?.5:0;}
 const coverTxt=h=>terrCover(h)>=1?'（城市／山地較難）':terrCover(h)>0?'（城鎮稍難）':'';
-function seaPen(u){if(!atSea(u))return 0;const wh=wxWave(hexOf(u)),wp=wh>2?2:wh>1.25?1:0;return (u.type==='mar'?-1:-2)-wp;} // 搶灘突擊：浪高越大，登陸艇越難靠岸（>1.25 公尺 −1、>2.0 公尺 −2）
+function seaPen(u){if(!atSea(u))return 0;const wh=wxWave(hexOf(u)),wp=wh>2?2:wh>1.25?1:0;const sh=u.ship&&shipOf(u),rp=sh&&sh.type==='ro'?1:0;return (u.type==='mar'?-1:-2)-wp-rp;} // 搶灘突擊：浪高越大，登陸艇越難靠岸（>1.25 公尺 −1、>2.0 公尺 −2）
 const ADJ_N=()=>Math.round(kmH(ADJ_KM)); // 「相鄰」的格數（ring2 的半徑）
 function inZOC(side,h){ // ZOC_KM（10 km＝相鄰格）內有敵方地面部隊：直接掃單位，比逐格查快
   const R=Math.max(1,Math.round(kmH(ZOC_KM)));
@@ -27,21 +27,25 @@ function canEmbark(u,h){
   if(!isLand(h)||!h.coastal||S.owner[h.k]!=='atk')return false;
   return h.t==='port'||(u.type!=='arm'&&h.isl==='CN');
 }
-// 浮動碼頭：共軍 2023～2025 年演習以浮動碼頭與駁船讓民用滾裝船在灘頭卸載車輛。只有攻方已控制、周圍沒有守軍的灘頭可以架設，★浪高 1.25 公尺以下（浮動碼頭怕浪）
-const floatPier=h=>!!h&&h.isl==='TW'&&isLand(h)&&h.coastal&&!h.cliff&&!h.mud&&h.t!=='mtn'&&S.owner[h.k]==='atk'&&enemyAdj(h.k,'atk')===0&&wxWave(h)<=1.25;
+// 浮動碼頭：共軍 2023～2025 年演習以浮動碼頭與駁船讓民用滾裝船在灘頭卸載車輛。攻方已控制的灘頭可以架設，★浪高 1.25 公尺以下（浮動碼頭怕浪）。
+// 2026-12-11 起不再要求周圍沒有守軍（使用者決定）：旁邊有守軍只影響會不會被攻擊，由既有的射程與火力規則決定
+const floatPier=h=>!!h&&h.isl==='TW'&&isLand(h)&&h.coastal&&!h.cliff&&!h.mud&&h.t!=='mtn'&&S.owner[h.k]==='atk'&&wxWave(h)<=1.25;
+// 滾裝船外海泛水（2026-12-11）：Dahm（CMSI，2023）記錄 2022、2023 年演習中滾裝船在外海用跳板放出兩棲裝甲車自行上岸。
+// 搭滾裝船的兩棲旅、陸戰旅（裝備兩棲裝甲車）在浪高 ≤1.25 m 時可搶灘或強攻登陸，突擊多 −1（★推估：沒有登陸艇、從跳板逐車放出較慢）；重型旅的戰車不能泛水
+const roLaunch=(u,h)=>{const sh=u&&u.ship&&shipOf(u);return !!sh&&sh.type==='ro'&&(u.type==='amph'||u.type==='mar')&&!!h&&wxWave(h)<=1.25;};
 function validLanding(u,h){
   if(h.isl==='JP')return false; // 日本島嶼：目前沒有日本地面部隊棋子，暫不開放登陸
   if(!isLand(h)||!h.coastal||h.cliff||h.mud||h.t==='mtn'||h.k===TAIPEI)return false;
   const sh=shipOf(u),ro=sh&&sh.type==='ro';
   if(u.type==='arm')return (h.t==='port'&&S.owner[h.k]==='atk'&&!S.portDown[h.k])||(ro&&floatPier(h));
-  if(ro&&h.t!=='port'&&!floatPier(h))return false; // 滾裝船團不能搶灘：要在港口，或已控制灘頭的浮動碼頭卸載
+  if(ro&&h.t!=='port'&&!floatPier(h)&&!roLaunch(u,h))return false; // 滾裝船團：港口、浮動碼頭，或兩棲裝甲車外海泛水（roLaunch）
   return true;
 }
 // 對抗性登陸（強攻，2026-11-19）：10 km 一格的地圖上，守軍佔住的格子不是整格都封死（現實中守軍只佔一部分，攻方可在同格其他海灘上岸），
 // 所以兩棲艦上的兩棲旅與陸戰旅可以強攻有守軍（沒有友軍）的灘頭：登陸時自動發生戰鬥（沿用搶灘突擊的攻防：浪高與兩棲突擊的減分），最多對 2 個守方單位各打一輪，打光才站穩；打不下來就留在船上。
 // 滾裝船、重型旅、空降不能；港口、斷崖、泥灘、山地、台北市區的限制與一般登陸相同（validLanding）。
 function opposedLanding(u,h){
-  const sh=u.ship&&shipOf(u);if(!sh||sh.type!=='lst'||(u.type!=='amph'&&u.type!=='mar'))return false;
+  const sh=u.ship&&shipOf(u);if(!sh||(u.type!=='amph'&&u.type!=='mar'))return false;if(sh.type!=='lst'&&!roLaunch(u,h))return false;
   if(!validLanding(u,h))return false;const us=unitsAt(h.k);
   return us.length>0&&us.every(e=>e.side!==u.side&&!isShip(e));
 }
@@ -150,7 +154,7 @@ function targets(u){
     } // 船上的旅不單獨列為目標：打運輸船，船沉了旅一併損失
   const h=hexOf(u);if(h.isl==='CN')return [];
   // 海上的搶灘突擊（登陸艇、兩棲載具靠岸）只有搭兩棲艦的兩棲旅與陸戰旅做得到：滾裝船沒有登陸艇、只能進港口或浮動碼頭卸載；重型旅也不能搶灘（只能在港口卸載）——這兩種在海上沒有可攻擊的目標
-  if(atSea(u)){const sh=u.ship&&shipOf(u);if(u.type==='arm'||u.type==='aas'||(sh&&sh.type==='ro'))return [];}
+  if(atSea(u)){const sh=u.ship&&shipOf(u);if(u.type==='arm'||u.type==='aas'||(sh&&sh.type==='ro'&&!roLaunch(u,h)))return [];} // 滾裝船上的兩棲旅、陸戰旅浪小時可外海泛水突擊
   return ring2(h).flatMap(n=>unitsAt(n.k)).filter(e=>e.side!==u.side&&!atSea(e)&&canHitSub(e)&&(hd(h,hexOf(e))<=1||hasArt(u))); // 海上的潛艦不能被地面部隊直接攻擊；港內的可以。相鄰格才能突擊，20 km 只有編有砲兵的旅能砲擊
 }
 
