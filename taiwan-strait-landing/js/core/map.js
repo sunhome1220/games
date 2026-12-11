@@ -295,6 +295,7 @@ const BRIDGES=[],BRIDGE_NB={}; // 平潭島與大陸的兩座橋：地面部隊�
   const put=(id,name,type,lon,lat,coast)=>{const h=nearC(lon,lat,x=>!x.named&&(!coast||coastalC(x)));if(!h)return;h.t=type;h.name=name;h.named=true;SPOTC[id]=h.k;SPOTC[name]=h.k;};
   put('fuzhou','福州','port',119.62,26.0,1);put('pingtan','平潭','port',119.78,25.52,1);put('quanzhou','泉州','port',118.65,24.85,1);
   put('xiamen','廈門','port',118.12,24.46,1);put('shantou','汕頭','port',116.72,23.36,1);
+  put('jiangyin','江陰','port',119.30,25.45,1);put('meizhou','湄洲灣','port',119.10,25.22,1);put('zhaoyin','漳州','port',117.98,24.43,1);put('gulei','古雷','port',117.60,23.75,1); // 2026-12-11 加：福清江陰港區、莆田湄洲灣（秀嶼）、漳州招銀港區、古雷港（Dahm／CMSI 2023 港口報告；古雷外海曾觀察到演習中的滾裝船）
   put('changle','長樂','air',119.66,25.93);put('longtian','龍田','air',119.45,25.7);put('huian','惠安','air',118.8,25.0);
   put('liancheng','連城','air',116.75,25.7);put('longhai','龍海','air',117.82,24.43);put('gaoqi','高崎','air',118.1,24.56);put('chaoshan','潮汕','air',116.5,23.56);
   { // 平潭的兩座橋：北側＝公鐵兩用大橋（長樂松下→平潭蘇澳）、南側＝跨海大橋（福清一側→平潭西側）；連接最近的大陸格與島上對應格（示意，不是精確橋位）
