@@ -476,4 +476,4 @@ function placeLoc(){ // 「回到台灣」按鈕：貼在地圖目前看得到�
 }
 let locQ=0;const locReq=()=>{if(locQ)return;locQ=requestAnimationFrame(()=>{locQ=0;placeLoc();});};
 addEventListener('scroll',locReq,true);addEventListener('resize',locReq);
-function renderInfo(){renderInfoSide();syncUCard();locReq();}
+function renderInfo(){renderInfoSide();syncUCard();locReq();if(typeof tgtSync==='function')tgtSync();}

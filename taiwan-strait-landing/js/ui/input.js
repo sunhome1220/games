@@ -33,13 +33,15 @@ async function mapClickAt(pick){
   if((S.mode==='afS'||S.mode==='afL'||S.mode==='afC')&&afClick(u))return;
   if((S.mode==='hlS'||S.mode==='hlL')&&heliClick(u))return; // 攻擊直升機：點目標 // 守方空軍：點目標
   if(S.mode==='volley'||S.mode==='cvw'||S.mode==='cvwL'){ // 航艦命令：點選射程內的目標
-    const cv=S.sel&&cvOwn(S.sel)?S.sel:null;
-    if(cv&&S.mode==='cvwL'){cvwManualLand(cv,{u:u&&u.side!==cv.side?u:null,af:k,port:k});}
-    else if(cv&&u&&u.side!==cv.side){
-      if(S.mode==='volley'&&volleyTargets(cv).includes(u)){const sh=volleyShooters(cv,u);if(sh.length)fireVolley(sh,u);}
-      else if(S.mode==='cvw')cvwManual(cv,u);
-    }
-    S.mode=null;render();return;
+    const cv=S.sel&&cvOwn(S.sel)?S.sel:null;let ok=false,why='';
+    if(!cv){S.mode=null;tgtDone();render();return;}
+    if(S.mode==='cvwL'){ok=cvwManualLand(cv,{u:u&&u.side!==cv.side?u:null,af:k,port:k});if(!ok)why='這裡不是作戰半徑內的對地目標（敵方地面部隊、機場或港口）';}
+    else if(!u)why='這裡沒有敵方船艦';
+    else if(u.side===cv.side)why='這是己方單位';
+    else if(S.mode==='volley'){const sh=volleyTargets(cv).includes(u)?volleyShooters(cv,u):[];if(sh.length){fireVolley(sh,u);ok=true;}else why=uname(u)+'超出艦隊齊射射程';}
+    else{ok=cvwManual(cv,u);if(!ok)why=uname(u)+'不在艦載機打擊距離內，或本回合份額已用完';}
+    if(ok){S.mode=null;tgtDone();render();return;}
+    toast(why+'：請點橘圈目標，或按「✕ 取消」',3000);return;
   }
   if(S.mode==='helo'){ // 反潛直升機：點搜索的海域
     const hu=S.units.find(x=>x.id===S.heloU),th=TER[k];
