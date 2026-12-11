@@ -50,9 +50,9 @@ add('載入、更新日誌、關卡判定、海上突擊規則','quick',async c=
   const o=await p.evaluate(()=>{let sea=null;for(const d of S.units.filter(u=>u.side==='def'&&!isMsl(u)&&alive(u)&&TER[u.c+','+u.r]&&TER[u.c+','+u.r].isl==='TW')){const h=hexOf(d);const n=nbrs(h.c,h.r).find(n=>n&&n.t==='sea'&&!unitAt(n.k));if(n){sea=n;break;}}
     const out={};for(const [type,st] of [['amph','lst'],['mar','lst'],['amph','ro'],['arm','ro']]){
       const u=S.units.find(x=>x.side==='atk'&&x.type===type&&alive(x)&&!x.ship);const k=[...reach(u)].find(([k,v])=>v.kind==='sail')[0];humanMove(u,k,'sail');const sh=shipOf(u);sh.type=st;sh.c=sea.c;sh.r=sea.r;u.c=sea.c;u.r=sea.r;u.moved=false;u.acted=false;
-      out[type+'/'+st]=[targets(u).length,seaPen(u)];}return out;});
+      out[type+'/'+st]=[targets(u).length,seaPen(u)];}out.wave=wxWave(sea);return out;});
   r.push([o['amph/lst'][0]>0&&o['amph/lst'][1]<0,'兩棲旅搭兩棲艦：海上可搶灘突擊（有修正）']);r.push([o['mar/lst'][0]>0&&o['mar/lst'][1]<0,'陸戰旅搭兩棲艦：海上可搶灘突擊']);
-  r.push([o['amph/ro'][0]===0,'搭滾裝船的旅：海上不能突擊']);r.push([o['arm/ro'][0]===0,'重型旅：海上不能突擊']);
+  r.push([o.wave<=1.25?(o['amph/ro'][0]>0&&o['amph/ro'][1]===o['amph/lst'][1]-1):o['amph/ro'][0]===0,'搭滾裝船的兩棲旅：浪高 ≤1.25 m 可外海泛水突擊（多 −1），浪大不能 '+JSON.stringify([o.wave,o['amph/ro']])]);r.push([o['arm/ro'][0]===0,'重型旅：海上不能突擊']);
   const cov=await p.evaluate(()=>['宜蘭','蘇澳','台東','志航基地','花蓮','新竹基地','桃園機場','清泉崗'].map(n=>{const h=Object.values(TER).find(x=>x.isl==='TW'&&x.name===n);return [n,!!h&&samCovBM(h)];}));
   r.push([cov.every(x=>x[1]),'彈道飛彈防禦涵蓋重要地點（宜蘭、蘇澳、台東、志航、花蓮、新竹、桃園、清泉崗）'+cov.filter(x=>!x[1]).map(x=>' 缺：'+x[0]).join('')]);
   r.push([await p.evaluate(()=>{const b=document.getElementById('btnLand');return !!b&&!b.hidden;}),'你是攻方：登陸提示按鈕顯示']);
