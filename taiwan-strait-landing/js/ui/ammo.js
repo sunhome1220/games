@@ -141,10 +141,14 @@ function renderInfoSide(){
     if(destMan()&&destOK(u)){
       o+='<div class="cvord"><button class="ghost" id="btnDest">'+(S.mode==='dest'&&!S.destAll?'取消選目的地':'🧭 設定航行目的地')+'</button><button class="ghost" id="btnDestAll">'+(S.mode==='dest'&&S.destAll?'取消選目的地':'🧭 全部待命旅同往')+'</button>'+(u.dest!=null?'<button class="ghost" id="btnDestNo">取消航行</button>':'')+'</div>'+
         (u.dest!=null?'<div class="hint">航行中 → '+hname(TER[u.dest])+'（約還需 '+destEta(u)+' 回合）；每個階段自動前進，遇襲或進入登陸範圍會停下。</div>':'<div class="hint">按下後點遠處的海面或台灣海岸格，之後自動前進；不用每回合重點。</div>');}
+    if(destMan()&&(u.qb||qbWait(u))){const nw=S.units.filter(x=>qbWait(x)&&!x.qb).length;
+      o+='<div class="cvord"><button class="ghost" id="btnQb">'+(u.qb?'取消排隊':'⚓ 排隊上船')+'</button>'+(nw>(u.qb?0:1)?'<button class="ghost" id="btnQbAll">⚓ 全部等船的旅排隊<small class="pn">（'+nw+'）</small></button>':'')+'</div>'+
+        '<div class="hint">'+(u.qb?'排隊中：每回合自動往最近的港口移動，有船就裝船，不會自動出航。':'按下後每回合自動往最近的港口移動，登陸艦或滾裝船一可用就裝船；裝好後點海面出航。')+'</div>';}
     if(humanTurn()&&S.phase==='atk'&&u.side==='atk'&&isEsc(u)&&lamManual()&&u.mag&&u.mag.lam>0){const ok=u.mag.lam>=LAM.per&&u.lamT!==S.turn;
       o+='<div class="cvord"><button class="ghost" id="btnLam"'+(ok?'':' disabled')+'>發射對地巡弋飛彈<small class="pn">（剩 '+u.mag.lam+' 枚、每次 '+LAM.per+' 枚'+(u.lamT===S.turn?'、本回合已發射':'')+'）</small></button></div><div class="hint">按下後點守方單位或台灣機場；出面板可選齊射艘數（一艘一包）。</div>';}
     setTimeout(()=>{const bd1=document.getElementById('btnDest'),bd2=document.getElementById('btnDestAll'),bd3=document.getElementById('btnDestNo');
       const dm=all=>{S.sel=u;if(S.mode==='dest'&&!!S.destAll===all){S.mode=null;S.destAll=false;}else{S.mode='dest';S.destAll=all;S.atkPend=null;}render();};
+      const q1=document.getElementById('btnQb'),q2=document.getElementById('btnQbAll');if(q1)q1.onclick=()=>{S.sel=u;qbSet([u],!u.qb);};if(q2)q2.onclick=()=>qbSet(S.units.filter(x=>qbWait(x)&&!x.qb),true);
       if(bd1)bd1.onclick=()=>dm(false);if(bd2)bd2.onclick=()=>dm(true);if(bd3)bd3.onclick=()=>{destCancel(u);render();};
       const bl2=document.getElementById('btnLam');if(bl2)bl2.onclick=()=>{S.sel=u;if(S.mode==='strike'&&S.lamOn){S.mode=null;S.lamOn=false;}else{S.mode='strike';S.lamOn=true;S.atkPend=null;}render();};const bt=document.getElementById('btnTom');if(bt)bt.onclick=()=>{S.sel=u;S.mode=S.mode==='tom'?null:'tom';render();};const bv=document.getElementById('btnVolley'),
         bc=document.getElementById('btnCvw'),bl=document.getElementById('btnCvwL');if(bl)bl.onclick=()=>tgtToggle(u,'cvwL');if(bv)bv.onclick=()=>tgtToggle(u,'volley');if(bc)bc.onclick=()=>tgtToggle(u,'cvw');},0);
