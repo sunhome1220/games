@@ -134,6 +134,10 @@ function renderInfoSide(){
         const et=escTargets(u),R=Math.round(escRange(u)*KM_HEX),why=u.shots<=0?'本階段已發射':!(u.mag.asm>0||u.mag.mst>0)?'對艦飛彈已用完':!et.length?R+' km 內沒有看得到的敵艦':'射程 '+R+' km 內目標 '+et.length;
         o+='<div class="cvord"><button class="ghost" id="btnEscFire"'+(et.length?'':' disabled')+'>對艦射擊<small class="pn">（只由這艘發射；'+why+'）</small></button></div>';
         setTimeout(()=>{const b=document.getElementById('btnEscFire');if(b)b.onclick=()=>{S.usPend=null;if(S.mode==='volley'&&S.volOnly===u.id){S.mode=null;tgtDone();render();return;}S.mode=null;S.volOnly=u.id;tgtToggle(cvg,'volley');};},0);}}
+    if(u.type==='ssn'&&humanTurn()&&allyHuman()&&S.phase==='def'&&u.side==='def'){
+      const mk=(w,id,lab,R,left)=>{const ts=ssnTargets(u,w),why=u.acted?'本階段已開火':left<=0?'已用完':!ts.length?R+' km 內沒有看得到的敵艦':'目標 '+ts.length+'、剩 '+left+' 枚';return '<button class="ghost" id="'+id+'"'+(ts.length?'':' disabled')+'>'+lab+'<small class="pn">（'+R+' km；'+why+'）</small></button>';};
+      o+='<div class="cvord">'+mk('tp','btnSsnT','魚雷攻擊',60,u.tp)+mk('hm','btnSsnH','魚叉攻擊',120,u.hm)+'</div><div class="hint">按下後點橘圈的敵艦，再選枚數確認；每階段只能開火一次（魚雷、魚叉擇一）。</div>';
+      setTimeout(()=>{[['btnSsnT','tp'],['btnSsnH','hm']].forEach(([id,w])=>{const b=document.getElementById(id);if(b)b.onclick=()=>{S.usPend=null;if(S.mode==='ssn'&&S.ssnW===w){S.mode=null;tgtDone();render();return;}S.mode=null;S.ssnW=w;tgtToggle(u,'ssn');};});},0);}
     if(destMan()&&destOK(u)){
       o+='<div class="cvord"><button class="ghost" id="btnDest">'+(S.mode==='dest'&&!S.destAll?'取消選目的地':'🧭 設定航行目的地')+'</button><button class="ghost" id="btnDestAll">'+(S.mode==='dest'&&S.destAll?'取消選目的地':'🧭 全部待命旅同往')+'</button>'+(u.dest!=null?'<button class="ghost" id="btnDestNo">取消航行</button>':'')+'</div>'+
         (u.dest!=null?'<div class="hint">航行中 → '+hname(TER[u.dest])+'（約還需 '+destEta(u)+' 回合）；每個階段自動前進，遇襲或進入登陸範圍會停下。</div>':'<div class="hint">按下後點遠處的海面或台灣海岸格，之後自動前進；不用每回合重點。</div>');}

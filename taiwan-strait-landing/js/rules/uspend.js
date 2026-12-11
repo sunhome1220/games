@@ -34,6 +34,16 @@ const usMix=plan=>{const mx={};plan.forEach(p=>{mx[p.nm]=(mx[p.nm]||0)+p.n;});re
 function usCvwDef(I,t){return adCover(t).length?I.n:Math.min(I.n,Math.max(2,2*t.hp));}
 function usInfo(P){
   const cv=S.units.find(x=>x.id===P.cv);if(!cv||!alive(cv))return null;
+  if(P.kind==='ssn'){
+    const t=S.units.find(x=>x.id===P.t);if(!t||!alive(t)||cv.acted)return null;const w=P.w,tp=w==='tp',st=tp?2:1,mx=tp?Math.min(cv.tp,SSN_TUBES)-(Math.min(cv.tp,SSN_TUBES)%2):Math.min(cv.hm,SSN_TUBES);if(mx<st)return null;
+    const n=Math.max(st,Math.min(P.n||st,mx));P.n=n;const cov=!tp&&adCover(t).length>0,big=t.type==='cv'||t.type==='csg';let E,ln;
+    if(cov){const R=usSalvoPrev(t,n,'魚叉');E=R.E;ln='對方防空約發射 '+R.I+' 枚攔截彈，約 '+fmt1(R.surv)+' 枚突破';}
+    else{const p=tp?hkP(t):Math.max(.1,hkP(t)-.12),k=tp?n/2:n,q=1-Math.pow(1-p,k);E=p*k;ln=(tp?'每組 2 枚魚雷命中率 ':'每枚命中率 ')+'<b>'+Math.round(p*100)+'%</b>'+(k>1?'・至少命中一次 <b>'+Math.round(q*100)+'%</b>':'');}
+    const html='<b>'+uname(t)+'・戰力 '+t.hp+(t.fl?' 艘':' 步')+'</b><div class="cpm">'+(tp?'重型魚雷 '+n+' 枚（'+n/2+' 組；剩 '+cv.tp+' 枚）':'魚叉飛彈 '+n+' 枚（剩 '+cv.hm+' 枚）')+'・一次接戰最多 '+SSN_TUBES+' 枚（魚雷管數★）</div>'+
+      '<div class="cpm">'+ln+'</div><div class="cpm">預期命中 '+fmt1(E)+(big&&cov?'（大型艦約每 2 枚扣 1 步）':'')+'</div>'+
+      '<div class="cpm cpw">開火後被反潛兵力發現並攻擊的機率約 '+Math.round(ssnDetP(cv,w)*100)+'%'+(tp?'':'（魚叉較遠，風險減半）')+'</div>';
+    return {html,ok:true,n,mx,unit:'枚',step:st};
+  }
   if(P.kind==='tom'){
     const sh=tomShooters(cv),mx=sh.length,nw=Math.max(1,Math.min(P.n||1,mx));P.n=nw;if(!mx)return null;const B=CNB[P.t];
     const H=cnWith(nw,'auto',()=>cnHitP(P.t)),q=1-Math.pow(1-H.p,nw),E=H.p*nw;
@@ -68,21 +78,22 @@ function usInfo(P){
 }
 function usPendSync(){
   let el=document.getElementById('usPend');const P=S.usPend;
-  const on=P&&humanTurn()&&!S.over&&(P.kind==='tom'?S.mode==='tom':(S.mode==='volley'||S.mode==='cvw')),I=on?usInfo(P):null;
+  const on=P&&humanTurn()&&!S.over&&(P.kind==='tom'?S.mode==='tom':P.kind==='ssn'?S.mode==='ssn':(S.mode==='volley'||S.mode==='cvw')),I=on?usInfo(P):null;
   if(!I){if(el)el.hidden=true;if(P&&!I)S.usPend=null;return;}
   if(!el){el=document.createElement('div');el.id='usPend';document.body.appendChild(el);if(typeof pendDrag==='function')pendDrag(el);}
   el.hidden=false;
-  el.innerHTML=I.html+'<div class="padh">◀ ▶ 選擇　▲ ▼ 換列　✕ 按下　○ 取消</div><div class="cpb cpx"><button class="ghost" id="usPendDn"'+(I.n<=1?' disabled':'')+'>−</button><span class="cpn">'+I.n+' '+I.unit+'</span><button class="ghost" id="usPendUp"'+(I.n>=I.mx?' disabled':'')+'>＋</button>'+
+  el.innerHTML=I.html+'<div class="padh">◀ ▶ 選擇　▲ ▼ 換列　✕ 按下　○ 取消</div><div class="cpb cpx"><button class="ghost" id="usPendDn"'+(I.n<=(I.step||1)?' disabled':'')+'>−</button><span class="cpn">'+I.n+' '+I.unit+'</span><button class="ghost" id="usPendUp"'+(I.n>=I.mx?' disabled':'')+'>＋</button>'+
     (P.kind==='ship'?'<button class="ghost" id="usPendWp">火力：'+USW[P.wp||'auto']+'</button>':'')+'</div><div class="cpb"><button class="ghost" id="usPendNo">取消</button><button id="usPendGo"'+(I.ok?'':' disabled')+'>確認發射</button></div>';
   document.getElementById('usPendNo').onclick=()=>{S.usPend=null;render();};
-  document.getElementById('usPendDn').onclick=()=>{P.n=Math.max(1,(P.n||1)-1);render();};
-  document.getElementById('usPendUp').onclick=()=>{P.n=Math.min(Math.max(1,I.mx),(P.n||1)+1);render();};
+  const st=I.step||1;document.getElementById('usPendDn').onclick=()=>{P.n=Math.max(st,(P.n||st)-st);render();};
+  document.getElementById('usPendUp').onclick=()=>{P.n=Math.min(Math.max(st,I.mx),(P.n||st)+st);render();};
   const wb=document.getElementById('usPendWp');if(wb)wb.onclick=()=>{const ord=['auto','asm','mst'];P.wp=ord[(ord.indexOf(P.wp||'auto')+1)%3];USPREF.wp=P.wp;P.n=0;render();};
   document.getElementById('usPendGo').onclick=()=>usFire(P);
 }
 function usFire(P){
   const cv=S.units.find(x=>x.id===P.cv);if(!cv)return;
-  if(P.kind==='tom'){const nw=Math.min(P.n||1,tomShooters(cv).length);cnWith(nw,'auto',()=>{for(let i=0;i<nw;i++)allyTomahawk(cv,P.t);});}
+  if(P.kind==='ssn'){const t=S.units.find(x=>x.id===P.t);if(t)ssnFire(cv,t,{w:P.w,n:P.n});}
+  else if(P.kind==='tom'){const nw=Math.min(P.n||1,tomShooters(cv).length);cnWith(nw,'auto',()=>{for(let i=0;i<nw;i++)allyTomahawk(cv,P.t);});}
   else{const t=S.units.find(x=>x.id===P.t);if(!t||!alive(t))return;
     if(P.kind==='cvw')cvwManual(cv,t,P.n);
     else{const {plan}=usShipPlan(P,t);if(!plan.length)return;fireVolleyPlan(plan,t);}}

@@ -67,17 +67,24 @@ function pieceSalvo(m,t,n,wn,key){
 function shipFoes(u,R){return S.units.filter(e=>e.side==='atk'&&atSea(e)&&isShip(e)&&!isSubT(e)&&e.type!=='fob'&&rd(hexOf(u),hexOf(e))<=R);}
 function nmeFire(t0){const m=nmePiece();if(!m||m.acted||m.mag.asm<=0)return;const ts=shipFoes(m,NME.R);if(!ts.length)return;m.acted=true;pieceSalvo(m,t0&&ts.includes(t0)?t0:pickBest(ts,escVal),Math.min(m.mag.asm,2*m.hp),'海軍打擊飛彈（NMESIS）','nme');}
 function mdtFire(t0){const m=mdtPiece();if(!m||m.acted||m.mag.asm<=0)return;const ts=shipFoes(m,MDT.R);if(!ts.length)return;m.acted=true;pieceSalvo(m,t0&&ts.includes(t0)?t0:pickBest(ts,escVal),Math.min(m.mag.asm,m.hp),'標準六型飛彈','mdt');}
-// 美軍攻擊潛艦：每回合移動後，射程內有艦艇就開火（3 格內優先魚雷；6 格內魚叉）
-function ssnFire(u,tgt){
-  if(u.acted)return false;const ts=shipFoes(u,6);if(!ts.length)return false;
-  const t=tgt&&ts.includes(tgt)?tgt:pickBest(ts,escVal),d=rd(hexOf(u),hexOf(t)),w=(u.tp>0&&d<=kmH(60))?'tp':(u.hm>0?'hm':null);if(!w)return false;
-  if(w==='tp')u.tp=Math.max(0,u.tp-2);else u.hm--;u.acted=true;
-  const nm=w==='hm'?'魚叉飛彈':'重型魚雷',sv=w==='hm'&&adCover(t).length?salvoCalc(t,1,false,'ssnSalvo>'+t.type,'魚叉'):null;
-  const hit=sv?sv.hits>0:hitP(w==='hm'?Math.max(.1,hkP(t)-.12):hkP(t),'ssn:'+w+'>'+t.type),big=t.type==='cv'||t.type==='csg',steps=!hit?0:sv&&big?takeInt(.5,'salvoBig'):1;
-  log('美軍攻擊潛艦以'+nm+'攻擊 '+uname(t)+(sv?'：對方防空發射 '+sv.I+' 枚攔截彈，':'')+(hit?'命中'+(steps?'':'（航艦體積大，未造成重創）'):'未命中')+'（魚雷 '+u.tp+'、魚叉 '+u.hm+'、戰斧 '+u.mag.lam+' 枚；參數為推估）');
+// 美軍攻擊潛艦：射程內有艦艇就開火（60 km 內優先魚雷；120 km 內魚叉）。2026-12-11 修正：射程原本寫成裸格數 6（地圖改成每格 10 km 後只剩 60 km，魚叉打不到 60～120 km 的目標）
+// opt＝{w:'tp'|'hm', n}：玩家指定武器與枚數（魚雷每 2 枚一組、每組一次命中機會；一次接戰最多 4 枚＝4 具魚雷管★）；電腦不指定：魚雷 2 枚或魚叉 1 枚
+const SSN_R={tp:kmH(60),hm:kmH(120)},SSN_TUBES=4;
+const ssnTargets=(u,w)=>u.acted?[]:shipFoes(u,w?SSN_R[w]:SSN_R.hm).filter(e=>!w||(w==='tp'?u.tp>0:u.hm>0));
+function ssnDetP(u,w){const dd=S.units.filter(e=>e.side==='atk'&&(e.type==='dd'||isEsc(e))&&alive(e)&&rd(hexOf(u),hexOf(e))<=kmH(80)).length;return Math.min(.65,(.1+.12*dd)*hkE()[1]*(w==='hm'?.5:1));}
+function ssnFire(u,tgt,opt){
+  if(u.acted)return false;const ts=shipFoes(u,SSN_R.hm);if(!ts.length)return false;
+  const t=tgt&&ts.includes(tgt)?tgt:pickBest(ts,escVal),d=rd(hexOf(u),hexOf(t));
+  let w=opt&&opt.w?opt.w:(u.tp>0&&d<=SSN_R.tp)?'tp':(u.hm>0?'hm':null);if(!w||d>SSN_R[w]||(w==='tp'?u.tp<=0:u.hm<=0))return false;
+  const n=w==='tp'?Math.max(2,Math.min(u.tp,SSN_TUBES,opt&&opt.n||2)):Math.max(1,Math.min(u.hm,SSN_TUBES,opt&&opt.n||1));
+  if(w==='tp')u.tp=Math.max(0,u.tp-n);else u.hm-=n;u.acted=true;
+  const nm=w==='hm'?'魚叉飛彈':'重型魚雷',sv=w==='hm'&&adCover(t).length?salvoCalc(t,n,false,'ssnSalvo>'+t.type,'魚叉'):null,big=t.type==='cv'||t.type==='csg';
+  let hits=0;if(sv)hits=sv.hits;else{const p=w==='hm'?Math.max(.1,hkP(t)-.12):hkP(t),k=w==='tp'?Math.ceil(n/2):n;for(let i=0;i<k;i++)if(hitP(p,'ssn:'+w+'>'+t.type))hits++;}
+  const hit=hits>0,steps=!hit?0:sv&&big?takeInt(.5*hits,'salvoBig'):hits;
+  log('美軍攻擊潛艦以 '+n+' 枚'+nm+'攻擊 '+uname(t)+(sv?'：對方防空發射 '+sv.I+' 枚攔截彈，':'')+(hit?'命中 '+hits+(steps?'':'（航艦體積大，未造成重創）'):'未命中')+'（魚雷 '+u.tp+'、魚叉 '+u.hm+'、戰斧 '+u.mag.lam+' 枚；參數為推估）');
   fxq({t:'sub',from:[u.c,u.r],to:[t.c,t.r],hit,w});
   if(hit&&steps)damage(t,steps,'美軍攻擊潛艦'+nm);
-  const dd=S.units.filter(e=>e.side==='atk'&&(e.type==='dd'||isEsc(e))&&alive(e)&&rd(hexOf(u),hexOf(e))<=kmH(80)).length,pa=Math.min(.65,(.1+.12*dd)*hkE()[1]*(w==='hm'?.5:1));
+  const pa=ssnDetP(u,w);
   if(hitP(pa,'ssn:'+w+'>'+t.type)){log('美軍攻擊潛艦被反潛兵力發現並攻擊');damage(u,1,'反潛攻擊');}
   if(alive(u))subEvade(u);
   return true;

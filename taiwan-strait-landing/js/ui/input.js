@@ -44,6 +44,11 @@ async function mapClickAt(pick){
     if(ok){S.mode=null;tgtDone();render();return;}
     toast(why+'：請點橘圈目標，或按「✕ 取消」',3000);return;
   }
+  if(S.mode==='ssn'){ // 美軍攻擊潛艦：點射程內的敵艦 → 確認面板
+    const sb=S.sel&&S.sel.type==='ssn'?S.sel:null,w=S.ssnW;if(!sb){S.mode=null;tgtDone();render();return;}
+    if(u&&u.side!==sb.side&&ssnTargets(sb,w).includes(u)){S.usPend={kind:'ssn',cv:sb.id,t:u.id,w,n:0};render();return;}
+    toast((!u?'這裡沒有敵方船艦':u.side===sb.side?'這是己方單位':uname(u)+'超出'+(w==='tp'?'魚雷 60 km':'魚叉 120 km')+'射程')+'：請點橘圈目標，或按「✕ 取消」',3000);return;
+  }
   if(S.mode==='helo'){ // 反潛直升機：點搜索的海域
     const hu=S.units.find(x=>x.id===S.heloU),th=TER[k];
     if(hu&&th&&th.t==='sea'&&hd(hexOf(hu),th)<=ASW.R)heloSearch(hu,th);else toast('請點直升機半徑（150 km）內的海域',2500);

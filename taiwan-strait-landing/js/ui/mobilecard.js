@@ -108,10 +108,12 @@ $('#btnAI').onclick=()=>{
 
 // ---- 選目標模式（航艦的艦隊齊射／艦載機對艦／對地；2026-12-11）----
 // 手機按下命令後自動縮小資訊卡；地圖上方出現提示列（目標數、下一個、取消）；畫面外的目標在地圖邊緣用綠色箭頭指出方向（點箭頭捲過去）；點錯地方說明原因、不取消模式
-const TGT_MODES={volley:'艦隊齊射',cvw:'艦載機對艦',cvwL:'艦載機對地'};
+const TGT_MODES={volley:'艦隊齊射',cvw:'艦載機對艦',cvwL:'艦載機對地',ssn:'潛艦攻擊'};
+const tgtLbl=m=>m==='ssn'?(S.ssnW==='tp'?'魚雷攻擊':'魚叉攻擊'):TGT_MODES[m];
 const TGT={auto:false,i:-1};
 function tgtCells(){
-  const cv=S.sel;if(!cv||!TGT_MODES[S.mode]||!cvOwn(cv))return [];
+  const cv=S.sel;if(S.mode==='ssn'&&cv&&cv.type==='ssn'){const h0=hexOf(cv);return ssnTargets(cv,S.ssnW).map(u=>K(u.c,u.r)).sort((a,b)=>hd(h0,TER[a])-hd(h0,TER[b]));}
+  if(!cv||!TGT_MODES[S.mode]||!cvOwn(cv))return [];
   let L=[];
   if(S.mode==='volley'){const o=S.volOnly&&S.units.find(x=>x.id===S.volOnly);L=(o?escTargets(o):volleyTargets(cv)).map(u=>K(u.c,u.r));}
   else if(S.mode==='cvw'){const I=cvwManualInfo(cv);L=I&&I.n>0?I.foes.map(u=>K(u.c,u.r)):[];}
@@ -127,10 +129,10 @@ function tgtToggle(u,mode){
   S.mode=mode;TGT.i=-1;
   if(ucNarrow()&&!UC.min){TGT.auto=true;UC.min=true;}
   render();const L=tgtCells();
-  if(!L.length){toast(TGT_MODES[mode]+'：目前沒有可打的目標',2500);return;}
+  if(!L.length){toast(tgtLbl(mode)+'：目前沒有可打的目標',2500);return;}
   const r=document.querySelector('.mapwrap').getBoundingClientRect(),inV=L.filter(k=>{const q=tgtScr(k);return q&&q.x>r.left&&q.x<r.right&&q.y>r.top&&q.y<r.bottom;});
   if(!inV.length)tgtNext();
-  toast(TGT_MODES[mode]+'：點地圖上的橘圈目標（共 '+L.length+' 個'+(L.length>inV.length?'，畫面外的看綠色箭頭':'')+'）',3500);
+  toast(tgtLbl(mode)+'：點地圖上的橘圈目標（共 '+L.length+' 個'+(L.length>inV.length?'，畫面外的看綠色箭頭':'')+'）',3500);
 }
 function tgtNext(){const L=tgtCells();if(!L.length)return;TGT.i=(TGT.i+1)%L.length;mapCenterK(L[TGT.i]);tgtSync();}
 function tgtDone(){S.volOnly=null;if(TGT.auto){TGT.auto=false;UC.min=false;try{UC.min=localStorage.getItem('tsl-ucard-min')==='1';}catch(e){}}TGT.i=-1;tgtSync();}
@@ -141,7 +143,7 @@ function tgtSync(){
   if(!bar){bar=document.createElement('div');bar.id='tgtBar';document.body.appendChild(bar);
     bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tgtNx')tgtNext();else if(b.id==='tgtX'){S.mode=null;tgtDone();render();}});}
   const L=tgtCells(),w=document.querySelector('.mapwrap'),r=w.getBoundingClientRect();
-  bar.innerHTML='<span><b>'+TGT_MODES[S.mode]+'</b>：點橘圈（'+L.length+'）</span>'+(L.length>1?'<button class="ghost" id="tgtNx">下一個▶</button>':'')+'<button class="ghost" id="tgtX">✕取消</button>';
+  bar.innerHTML='<span><b>'+tgtLbl(S.mode)+'</b>：點橘圈（'+L.length+'）</span>'+(L.length>1?'<button class="ghost" id="tgtNx">下一個▶</button>':'')+'<button class="ghost" id="tgtX">✕取消</button>';
   bar.hidden=false;bar.style.left=Math.max(8,r.left+8)+'px';bar.style.top=Math.max(8,r.top+52)+'px';
   const top=bar.getBoundingClientRect().bottom+8,eb=$('#mbar'),ebt=eb&&eb.getClientRects().length&&eb.getBoundingClientRect().height?eb.getBoundingClientRect().top-24:r.bottom,R={left:r.left,right:r.right,top:Math.max(r.top,top),bottom:Math.min(r.bottom,ebt)},cx=(R.left+R.right)/2,cy=(R.top+R.bottom)/2,hw=(R.right-R.left)/2,hh=(R.bottom-R.top)/2,pad=24,seen=[];
   for(const k of L){const q=tgtScr(k);if(!q)break;if(q.x>r.left&&q.x<r.right&&q.y>r.top&&q.y<r.bottom)continue;
