@@ -95,7 +95,8 @@ const FXSHAPE={
   sam:{d:'M6,0L4,-.7L-4.6,-.7L-5.4,-2L-6,-2L-5.6,0L-6,2L-5.4,2L-4.6,.7L4,.7Z',fl:.75,glow:3.5,tail:5.6},
   bomb:{d:'M4,0Q3.2,-1.5 .6,-1.5L-2.6,-1.5L-3.8,-2.8L-4.6,-2.8L-4.2,0L-4.6,2.8L-3.8,2.8L-2.6,1.5L.6,1.5Q3.2,1.5 4,0Z',fl:0,glow:2,glowO:.1,seg:3},
   drone:{d:'M3,0L-3.2,-4.2L-2.2,0L-3.2,4.2Z',fl:0,glow:2.5,glowO:.15,seg:4},
-  usv:{d:'M5.2,0L3.2,-1.7L-4.6,-1.7L-4.6,1.7L3.2,1.7Z',fl:0,glow:2,glowO:.12,seg:3}}; // 無人艇：小船形（船頭朝 +x）
+  usv:{d:'M5.2,0L3.2,-1.7L-4.6,-1.7L-4.6,1.7L3.2,1.7Z',fl:0,glow:2,glowO:.12,seg:3},
+  torp:{d:'M6.4,0Q6,-1 4.6,-1L-5,-1L-5.8,-1.9L-6.4,-1.9L-6.1,0L-6.4,1.9L-5.8,1.9L-5,1L4.6,1Q6,1 6.4,0Z',fl:0,glow:3.2,glowO:.1,seg:6,tail:6}}; // 重型魚雷：雪茄形、無尾焰（水下暗影） // 無人艇：小船形（船頭朝 +x）
 function fxShot(a,b,o){if(FX3())return v3FxShot(a,b,o);
   const c=[(a[0]+b[0])/2,(a[1]+b[1])/2-(o.arc||0)];
   const dx=b[0]-a[0],dy=b[1]-a[1],dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl; // 擺動沿著飛行方向的垂直線，不再只改 y（否則近乎垂直飛行時會變成忽快忽慢的抖動）
@@ -103,6 +104,7 @@ function fxShot(a,b,o){if(FX3())return v3FxShot(a,b,o);
   const at=k=>wb(bez(a,c,b,Math.min(1,Math.max(0,k))),Math.min(1,Math.max(0,k)));
   if(o.style==='mis'){ // 飛彈：彈體朝飛行方向、尾焰閃動、漸細的尾跡與持續擴散的煙團
     const sh=FXSHAPE[o.shape]||FXSHAPE.asm,fs0=FXS(),sz=(o.r||3)/2.8*.9*(sh.s||1)*fs0,big=(o.arc||0)>60,g=el('g',{});
+    if(o.op)g.setAttribute('opacity',o.op);
     const SEG=sh.seg||7,segs=[];for(let i=0;i<SEG;i++)segs.push(el('line',{'stroke-linecap':'round'}));
     el('circle',{r:(sh.glow||5)*sz,fill:o.trail||'#ffb347',opacity:sh.glowO||.2},g);
     const flame=el('path',{fill:sh.flameC||'#ff8a1f'},g),core=el('path',{fill:'#fff6c0'},g);
@@ -191,10 +193,7 @@ function fxFlight(a,b,k,end,opt){
     fxFlash(a,2,k==='asm3'?13:8,k==='asm3'?'#ffd9b0':'#fff',200);
     fxShot(a,b,{arc:am?3:8,dur:fxDur(k,dd),color:st.color,trail:st.trail,w:st.w,r:st.r,style:'mis',shape:am?'asm':'cm',low:am?'asm':'cm',end}); // 巡弋飛彈貼海面直飛（3D：貼地形低飛、末端俯衝，見 v3FxCruise），不再蛇行（蛇行會讓彈體與尾跡看起來一直抖動）
   }else if(k==='torp'){
-    fxRing(a,2,10,'#cfeaf5',420,1.5);
-    const n=Math.max(4,Math.round(dd/22)),du=fxDur('torp',dd);
-    for(let i=1;i<=n;i++)setTimeout(()=>{const t=i/(n+1),p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+Math.sin(t*9)*2.5];fxRing(p,1,5,'#d8f4ff',460,1.2);},du*i/(n+1)*fxK());
-    fxShot(a,b,{arc:0,dur:du,color:'#9fe6ff',trail:'#5fb4e0',w:1.6,r:2.4,wob:2.6,wf:10,end:()=>{fxRing(b,3,26,'#bfeaff',620,2.5);fxFlash(b,2,12,'#e8fbff',360);if(end)end();}});
+    fxTorp(a,b,dd,end);
   }else if(k==='drone'){
     fxShot(a,b,{arc:-10,dur:fxDur('drone',dd),color:'#c8b26a',trail:'#a8946a',w:1,r:2.4,wob:9,wf:3,style:'mis',shape:'drone',end}); // 無人機與巡飛彈：有機身形狀
   }else if(k==='arty'){
@@ -457,6 +456,17 @@ function fxHimars(o){
   },(380+i*(o.atc?0:140))*fxK());
 }
 // 潛艦：魚雷在水下留下氣泡航跡、命中時水柱；魚叉先浮出水面（水花）再破水而出貼海面飛行
+function fxTorp(a,b,dd,end){ // 重型魚雷在水面下航行：半透明深色彈體（水下暗影）＋白色航跡與一串上浮後消散的小氣泡
+  const du=fxDur('torp',dd),n=Math.max(6,Math.min(LITE?10:18,Math.round(dd/12)));
+  fxRing(a,1,8,'#e8f6ff',520,1.2);
+  for(let i=1;i<n;i++)setTimeout(()=>{const t=i/n,p=[a[0]+(b[0]-a[0])*t+(NR()-.5)*2,a[1]+(b[1]-a[1])*t+(NR()-.5)*2];fxPuff(p,1,3+NR()*1.5,'#ffffff',.85,1100+NR()*600);},du*i/n*fxK());
+  fxShot(a,b,{arc:0,dur:du,color:'#1f3b52',trail:'#f4fbff',w:1.1,r:3.1,style:'mis',shape:'torp',op:.62,end});
+}
+function fxPlume(b){ // 魚雷在船底下爆炸：白色水柱往上衝再散落
+  fxRing(b,3,30,'#f2fbff',800,2.5);
+  for(let i=0;i<9;i++)setTimeout(()=>fxPuff([b[0]+(NR()-.5)*5,b[1]-1-i*3.2],4,8+i*.7+NR()*2,i<3?'#e9f5fb':'#ffffff',.92,1000+i*90),i*35*fxK());
+  for(let i=0;i<5;i++)setTimeout(()=>fxPuff([b[0]+(NR()-.5)*22,b[1]-NR()*6],2,6,'#f4fbff',.7,800),(260+i*40)*fxK());
+}
 function fxSub(o){
   const a=cen(o.from[0],o.from[1]),b=cen(o.to[0],o.to[1]);if(reduce())return;
   const done=()=>fxImpact(b,o.hit,true,true);
@@ -466,7 +476,7 @@ function fxSub(o){
     setTimeout(()=>fxFlight(a,b,'asm',done),360*fxK()); // 潛射魚叉
   }else{
     fxRing(a,2,12,'#cfeaf5',420,1.5);
-    fxFlight(a,b,'torp',()=>{if(o.hit){fxRing(b,4,40,'#e8fbff',700,2.5);for(let i=0;i<3;i++)setTimeout(()=>fxFlash([b[0]+(NR()-.5)*10,b[1]-6-i*7],2,10,'#dff4ff',520),i*90*fxK());}done();});
+    fxFlight(a,b,'torp',()=>{if(o.hit)fxPlume(b);done();});
   }
 }
 
