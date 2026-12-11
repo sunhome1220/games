@@ -5,7 +5,7 @@
    貼在對應位置做成固定螢幕大小的看板（Sprite）。節點內容沒變就不重做（貼圖依節點內容快取）。
    颱風的暴風圈、路徑、預測線是地面上的圓環與折線，由 v3d_marks.js 的 v3RRSync 畫（這裡的 v3OExtra 提供清單，條件照 wxMapSVG）。 */
 const V3O={tex:new Map(),items:[],lines:[],sig:'',meas:null,K:1.1};
-const V3O_SEL='.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab,.mport,.btag,.fxt,.ltg,.mcg,.mbg,.vfocus';
+const V3O_SEL='.fac,.wxl,.tyeye,.tylab,.mine,.lastk,.lastseen,.gflab,.mport,.btag,.fxt,.ltg,.mcg,.mbg,.vfocus,.fpier';
 const V3O_PROPS=['fill','fill-opacity','stroke','stroke-opacity','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','font-size','font-weight','font-family','paint-order','text-anchor'];
 function v3OExtra(){ // 颱風：中心、暴風圈（R）與 2 倍圈、走過的路徑、下一回合預測線（條件照 allies.js wxMapSVG）
   const W=S.weather;if(!S.started||!W||W.base==null||!W.ty)return [];
