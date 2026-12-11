@@ -81,6 +81,7 @@ function render(){focusOwnOnce();coachUpdate();
   cnPendSync();
   afPendSync();
   if(typeof atkPendSync==='function')atkPendSync();
+  if(typeof usPendSync==='function')usPendSync();
   if(FXQ.length)playFx(FXQ.splice(0));
   }const rb=$('#btnRestart');
   if(rb)rb.hidden=!(S.started&&!S.over&&!S.video);
@@ -112,7 +113,7 @@ const TGT={auto:false,i:-1};
 function tgtCells(){
   const cv=S.sel;if(!cv||!TGT_MODES[S.mode]||!cvOwn(cv))return [];
   let L=[];
-  if(S.mode==='volley')L=volleyTargets(cv).map(u=>K(u.c,u.r));
+  if(S.mode==='volley'){const o=S.volOnly&&S.units.find(x=>x.id===S.volOnly);L=(o?escTargets(o):volleyTargets(cv)).map(u=>K(u.c,u.r));}
   else if(S.mode==='cvw'){const I=cvwManualInfo(cv);L=I&&I.n>0?I.foes.map(u=>K(u.c,u.r)):[];}
   else{const I=cvwManualLandInfo(cv);L=I&&I.n>0?I.tg.map(y=>y.u?K(y.u.c,y.u.r):(y.af||y.port)):[];}
   const h0=hexOf(cv);return [...new Set(L)].filter(k=>TER[k]).sort((a,b)=>hd(h0,TER[a])-hd(h0,TER[b]));
@@ -132,7 +133,7 @@ function tgtToggle(u,mode){
   toast(TGT_MODES[mode]+'：點地圖上的橘圈目標（共 '+L.length+' 個'+(L.length>inV.length?'，畫面外的看綠色箭頭':'')+'）',3500);
 }
 function tgtNext(){const L=tgtCells();if(!L.length)return;TGT.i=(TGT.i+1)%L.length;mapCenterK(L[TGT.i]);tgtSync();}
-function tgtDone(){if(TGT.auto){TGT.auto=false;UC.min=false;try{UC.min=localStorage.getItem('tsl-ucard-min')==='1';}catch(e){}}TGT.i=-1;tgtSync();}
+function tgtDone(){S.volOnly=null;if(TGT.auto){TGT.auto=false;UC.min=false;try{UC.min=localStorage.getItem('tsl-ucard-min')==='1';}catch(e){}}TGT.i=-1;tgtSync();}
 function tgtSync(){
   let bar=$('#tgtBar');document.querySelectorAll('.tgtArr').forEach(e=>e.remove());
   const on=!!TGT_MODES[S.mode]&&!S.over;
