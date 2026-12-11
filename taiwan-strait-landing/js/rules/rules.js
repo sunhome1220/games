@@ -33,11 +33,16 @@ const floatPier=h=>!!h&&h.isl==='TW'&&isLand(h)&&h.coastal&&!h.cliff&&!h.mud&&h.
 // 滾裝船外海泛水（2026-12-11）：Dahm（CMSI，2023）記錄 2022、2023 年演習中滾裝船在外海用跳板放出兩棲裝甲車自行上岸。
 // 搭滾裝船的兩棲旅、陸戰旅（裝備兩棲裝甲車）在浪高 ≤1.25 m 時可搶灘或強攻登陸，突擊多 −1（★推估：沒有登陸艇、從跳板逐車放出較慢）；重型旅的戰車不能泛水
 const roLaunch=(u,h)=>{const sh=u&&u.ship&&shipOf(u);return !!sh&&sh.type==='ro'&&(u.type==='amph'||u.type==='mar')&&!!h&&wxWave(h)<=1.25;};
+// 726 型氣墊登陸艇（2026-12-11）：071 船塢登陸艦每艘塢艙放 4 艘、076 約 2 艘；Wikipedia（Type 726 LCAC）列服役約 16 艘，每艘載 1 輛主戰車或 2 輛 05 式步戰車。
+// 遊戲：搭兩棲艦（lst）的旅可在泥灘潮間帶登陸（氣墊艇越過灘塗）；重型旅搭兩棲艦每回合最多 1 個旅可由氣墊艇搶灘（★推估：16 艘 × 12 小時約 6 趟 ≈ 一個重型旅的裝甲車輛）
+const LCAC_N=y=>+y>=2028?21:16; // ★2028 起加上建造中的 5 艘
+const lcacOn=u=>{const sh=u&&u.ship&&shipOf(u);return !!sh&&sh.type==='lst'&&(S.pools.plaLcac||0)>0;};
+const lcacArm=u=>u.type==='arm'&&lcacOn(u)&&S.lcacT!==S.turn;
 function validLanding(u,h){
   if(h.isl==='JP')return false; // 日本島嶼：目前沒有日本地面部隊棋子，暫不開放登陸
-  if(!isLand(h)||!h.coastal||h.cliff||h.mud||h.t==='mtn'||h.k===TAIPEI)return false;
+  if(!isLand(h)||!h.coastal||h.cliff||(h.mud&&!lcacOn(u))||h.t==='mtn'||h.k===TAIPEI)return false;
   const sh=shipOf(u),ro=sh&&sh.type==='ro';
-  if(u.type==='arm')return (h.t==='port'&&S.owner[h.k]==='atk'&&!S.portDown[h.k])||(ro&&floatPier(h));
+  if(u.type==='arm')return (h.t==='port'&&S.owner[h.k]==='atk'&&!S.portDown[h.k])||(ro&&floatPier(h))||(lcacArm(u)&&h.t!=='port'&&!unitsAt(h.k).some(e=>e.side!==u.side));
   if(ro&&h.t!=='port'&&!floatPier(h)&&!roLaunch(u,h))return false; // 滾裝船團：港口、浮動碼頭，或兩棲裝甲車外海泛水（roLaunch）
   return true;
 }
@@ -264,7 +269,7 @@ function endPhaseGuard(){ // 回傳 true＝先擋下並提示
   return true;
 }
 function doMove(u,k,kind){
-  const from=hexOf(u);const h=TER[k];
+  const from=hexOf(u);const h=TER[k];const shT=u.ship&&shipOf(u)?shipOf(u).type:null;
   if(kind==='drop'&&u.ship){const sh=shipOf(u);if(sh){sh.boundTo=null;sh.ret=false;}u.ship=null;} // 從四川艦機降：艦留在海上（不回兩棲艦群運力池）
   if(kind==='land'&&opposedLanding(u,h)){landAssault(u,h);return;}
   if(u.type==='psub'&&kind==='sail')u.loud=hd(from,h)>SPD.subQuiet;
@@ -276,7 +281,7 @@ function doMove(u,k,kind){
   if(u.ship&&kind==='land'){const sh=shipOf(u);if(sh){sh.boundTo=null;sh.ret=true;sh.retT=S.turn;}u.ship=null;} // 上岸後船留在外海卸載，下回合起返航
   if(isLand(h))claim(u.side,h);
   if((kind==='land'||kind==='drop')&&S.stats.firstLand===null&&h.isl==='TW')S.stats.firstLand=S.turn;
-  if(kind==='land'){fxq({t:'land',at:[h.c,h.r]});u.acted=true;log(uname(u)+' 於 '+hname(h)+' 登陸');mineCheck(u,h);}
+  if(kind==='land'){fxq({t:'land',at:[h.c,h.r]});u.acted=true;const lc=u.type==='arm'&&shT==='lst'&&h.t!=='port';if(lc)S.lcacT=S.turn;log(uname(u)+' 於 '+hname(h)+' 登陸'+(lc?'（726 氣墊登陸艇運送戰車上灘；本回合氣墊艇已用於這個重型旅）':h.mud?'（726 氣墊登陸艇越過泥灘潮間帶）':''));mineCheck(u,h);}
   else if(kind==='drop'){
     u.acted=true;u.dropped=true;
     const heli=u.type==='aas',vb=heli?'機降':'空降',lift=heli?'直升機群':'運輸機群';

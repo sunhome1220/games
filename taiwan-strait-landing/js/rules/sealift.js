@@ -40,7 +40,7 @@ function applyLift(){
   const t=+($('#optLift')&&$('#optLift').value),tier=isNaN(t)?1:t,P=S.pools;
   // 第一波運力（個旅）：保守 4＋4＝8、中間 5＋6＝11、樂觀 5＋8＝13（2026 年，之後依年代成長；滾裝船團與補給船團共用）
   // 滾裝船團總數＝運旅用的＋補給用的；運旅最多只能動用超出「補給保留量」的部分，補給船團才不會被運旅搶光
-  P.plaLst=[4,5,5][tier]+((LSTBASE[S.era]||5)-5);P.plaLift=[10,14,18][tier]+Math.max(0,P.plaLift-8);S.roReserve=[6,8,10][tier]+Math.max(0,S.p0.plaLift-8>0?0:0);S.p0.plaLst=P.plaLst;S.p0.plaLift=P.plaLift;S.lstBack={};
+  P.plaLst=[4,5,5][tier]+((LSTBASE[S.era]||5)-5);P.plaLift=[10,14,18][tier]+Math.max(0,P.plaLift-8);S.roReserve=[6,8,10][tier]+Math.max(0,S.p0.plaLift-8>0?0:0);P.plaLcac=LCAC_N(S.era);S.p0.plaLst=P.plaLst;S.p0.plaLift=P.plaLift;S.lstBack={};
   return '海運運力：兩棲艦群 '+fmt1(P.plaLst)+'、滾裝船團 '+fmt1(P.plaLift)+'（'+['保守','中間','樂觀'][tier]+'估計）';
 }
 const isBde=u=>u.type==='amph'||u.type==='mar'||u.type==='arm';

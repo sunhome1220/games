@@ -370,8 +370,8 @@ function renderCtrl(){
 function landWhyHex(u,n){
   const sh=shipOf(u),ro=!!sh&&sh.type==='ro';
   const floatWhy=n=>S.owner[n.k]!=='atk'?'還沒占領'+(ro?'（滾裝船不能搶灘）':''):n.isl!=='TW'?'只有台灣本島能架浮動碼頭':wxWave(n)>1.25?'浪太高（'+wxWave(n).toFixed(1)+' m）':'條件不符';
-  if(n.k===TAIPEI)return '台北市區不能登陸';if(n.cliff)return '斷崖';if(n.mud)return '泥灘';if(n.t==='mtn')return '山地';
-    if(u.type==='arm'){if(n.t==='port'){if(S.owner[n.k]!=='atk')return '港口還在守方手上';if(S.portDown[n.k])return '港口已被破壞';}else if(ro)return floatWhy(n);else return '重型旅只能進攻方控制的港口';}
+  if(n.k===TAIPEI)return '台北市區不能登陸';if(n.cliff)return '斷崖';if(n.mud&&!lcacOn(u))return '泥灘（要搭兩棲艦，用氣墊登陸艇越過）';if(n.t==='mtn')return '山地';
+    if(u.type==='arm'){if(n.t==='port'){if(S.owner[n.k]!=='atk')return '港口還在守方手上';if(S.portDown[n.k])return '港口已被破壞';}else if(ro)return floatWhy(n);else if(shipOf(u)&&shipOf(u).type==='lst'){if(S.lcacT===S.turn)return '本回合氣墊登陸艇已運送過一個重型旅';if(unitsAt(n.k).some(e=>e.side!==u.side))return '有守軍：戰車不能強攻登陸';}else return '重型旅只能進攻方控制的港口';}
     else if(ro&&n.t!=='port'&&!floatPier(n)&&!roLaunch(u,n))return (u.type==='amph'||u.type==='mar')&&wxWave(n)>1.25&&S.owner[n.k]!=='atk'?'浪太高，不能泛水（'+wxWave(n).toFixed(1)+' m）':floatWhy(n);
     if(!canStack(u,n.k))return '格內有敵軍或已滿';
   return '';
@@ -401,7 +401,7 @@ function stMove(u,h,st){
   if(u.pend)st.push(S.ctrl&&S.ctrl[u.side]==='human'?'本回合已受傷害 −'+u.pend+' 步，回合結束時同時生效；這回合仍能作戰':'本回合遭命中，實際戰果要到回合結束才知道');
   if(isBde(u)&&u.side==='atk'&&isLand(h)&&h.isl==='CN'&&!u.ship&&freeShipKind(u,h)===null)st.push(S.pools&&S.pools.plaLift>(S.roReserve||0)&&h.t!=='port'?'登陸艦已用完；滾裝船要靠碼頭，先把這個旅移到大陸的港口格（福州、平潭、泉州、廈門、汕頭）才能裝船':'沒有可用的運輸船，要等船返航才能出海');
   else if(isBde(u)&&u.side==='atk'&&isLand(h)&&h.isl==='CN'&&!u.ship&&freeShipKind(u,h)==='ro'){const w=roRisk();if(w)st.push('這個旅出航會搭滾裝船（兩棲艦已用完）。'+w);}
-  if(u.ship){const sh=shipOf(u);if(sh)st.push('乘坐'+TYPES[sh.type].n+(sh.type==='ro'?(u.type==='amph'||u.type==='mar'?'（沒有登陸艇：浪高 1.25 m 以下可外海泛水搶灘或突擊，突擊多 −1；浪大時只能在港口或浮動碼頭卸載）':'（重型旅不能泛水，只能在港口或浮動碼頭卸載）'):u.type==='arm'?'（重型旅不能搶灘，只能進攻方控制的港口卸載，也不能從海上突擊）':'（可搶灘，也能對緊鄰的岸上守軍做搶灘突擊）'));if(sh&&sh.type==='ro'&&!u.moved){const w=roRisk();if(w)st.push(w);}landWhy(u).forEach(x=>st.push(x));}
+  if(u.ship){const sh=shipOf(u);if(sh)st.push('乘坐'+TYPES[sh.type].n+(sh.type==='ro'?(u.type==='amph'||u.type==='mar'?'（沒有登陸艇：浪高 1.25 m 以下可外海泛水搶灘或突擊，突擊多 −1；浪大時只能在港口或浮動碼頭卸載）':'（重型旅不能泛水，只能在港口或浮動碼頭卸載）'):u.type==='arm'?'（重型旅：可在攻方控制的港口卸載，或由 726 氣墊登陸艇送上沒有守軍的灘頭（每回合 1 個旅）；不能從海上突擊）':'（可搶灘，也能對緊鄰的岸上守軍做搶灘突擊）'));if(sh&&sh.type==='ro'&&!u.moved){const w=roRisk();if(w)st.push(w);}landWhy(u).forEach(x=>st.push(x));}
   if(u.boundTo){const b=S.units.find(x=>x.id===u.boundTo);st.push('載著'+(b?TYPES[b.type].n+'（'+(plainT()?'戰力 '+pctU(b)+'%':b.hp+' 步')+'）':'旅')+(u.type==='ro'?'：船團剩 '+u.hp+'／'+(u.mhp||u.hp)+' 艘，每少一艘船上的旅按比例損失兵力，船全沉才整個損失':'：船沉了，船上的旅一起損失'));if(u.type==='ro'){const w=roRisk();if(w)st.push(w);}if(b&&b.ship===u.id)landWhy(b).forEach(x=>st.push(x));} // 點到船時也顯示船上的旅為什麼不能登陸
   if((u.type==='lst'||u.type==='ro')&&u.ret)st.push('卸載完畢，正返航大陸港口');
   if(cvOOA(u))st.push('失去戰鬥能力（飛行甲板受損）：艦載機無法起降，撤離戰場中；攻擊方不會再優先打它');
