@@ -130,7 +130,7 @@ const MUS={bpm:76,
 const mtof=n=>440*2**((n-69)/12);
 function musLevel(){if(typeof S==='undefined'||!S||!S.started)return 0;if(S.over)return 0;
   const landed=S.units&&S.units.some(u=>u.side==='atk'&&!u.ship&&hexOf(u)&&(hexOf(u).isl==='TW'||hexOf(u).isl==='PH'));return landed||S.turn>=S.T-1?2:1;}
-function mBus(){if(SND.mbus)return SND.mbus;const c=SND.ctx,g=c.createGain(),rv=c.createConvolver(),rg=c.createGain();rv.buffer=SND.rev?SND.rev.buffer:sMakeIR(c);rg.gain.value=.7;
+function mBus(){if(SND.cueOn)return cueBus();if(SND.mbus)return SND.mbus;const c=SND.ctx,g=c.createGain(),rv=c.createConvolver(),rg=c.createGain();rv.buffer=SND.rev?SND.rev.buffer:sMakeIR(c);rg.gain.value=.7;
   g.connect(SND.mus);g.connect(rv);rv.connect(rg);rg.connect(SND.mus);SND.mbus=g;return g;}
 function mOsc(t,dur,f,{type='sawtooth',peak=.05,a=.3,r=.4,det=0,vib=0,cut=2000,cut2=null,q=.7,dest}={}){
   const c=SND.ctx,o=c.createOscillator(),fl=c.createBiquadFilter(),g=c.createGain();o.type=type;o.frequency.value=f;o.detune.value=det;
@@ -176,7 +176,30 @@ function sndMusic(){
   SND.timer=setInterval(()=>{if(!sndMusOn()||document.hidden)return;const bar=4*60/MUS.bpm;while(SND.next<SND.ctx.currentTime+1.2){musBar(SND.next);SND.next+=bar;}},250);
 }
 function sndTurn(){setTimeout(()=>{if(typeof humanTurn==='function'&&humanTurn())sfx('turn');},200);}
-function sndEnd(win){if(!SND.ctx||SND.mode==='off')return;if(SND.timer){clearInterval(SND.timer);SND.timer=null;}SFX[win?'win':'lose'](SND.ctx.currentTime+.05);setTimeout(()=>sndMusic(),6000);}
+// ---- 結局音樂（約 10 秒）：背景配樂 1.5 秒淡出，同時在獨立的聲道接上結局曲；播完後背景配樂從「待命」段落慢慢淡入 ----
+function cueBus(){if(SND.cbus)return SND.cbus;const c=SND.ctx,g=c.createGain(),rv=c.createConvolver(),rg=c.createGain();rv.buffer=SND.rev?SND.rev.buffer:sMakeIR(c);rg.gain.value=.75;
+  g.gain.value=SND.vol.mus;g.connect(SND.out);const pre=c.createGain();pre.connect(g);pre.connect(rv);rv.connect(rg);rg.connect(g);SND.cbus=pre;return pre;}
+const CUE={
+  win(t){const b=60/80;                                                                                         // D 大調凱旋：定音鼓滾奏＋鈸 → 小號號角 → G、A → D 大調收尾
+    for(let k=0;k<10;k++)ORCH.timp(50,t+k*.1,.15+k*.06);ORCH.cym(t,1.1);
+    const T=t+1.1;[[74,0,.45],[78,.5,.45],[81,1,.45],[86,1.5,2.1]].forEach(([n,d,l])=>{ORCH.trumpet(n,T+d,l,1.25);ORCH.horn(n-12,T+d,l,1);});
+    ORCH.timp(50,T,1);[62,66,69].forEach(n=>ORCH.strings(n,T,2.4,1.1));ORCH.lowstr(38,T,2.4,1.1);
+    const U=T+2.6;[[[55,59,62],43],[[57,61,64],45]].forEach(([ch,bs],k)=>{ch.forEach(n=>ORCH.strings(n+12,U+k*b*2,b*2,1.1));ORCH.lowstr(bs,U+k*b*2,b*2,1);ORCH.stab(ch,U+k*b*2,1);ORCH.timp(bs+12,U+k*b*2,.8);});
+    const V=U+b*4;[62,66,69,74].forEach(n=>ORCH.strings(n,V,3.4,1.2));[74,78,81].forEach(n=>ORCH.horn(n-12,V,3.2,1));ORCH.trumpet(86,V,3,1.1);ORCH.choir(62,V,3.2,1);ORCH.lowstr(38,V,3.4,1.2);ORCH.timp(50,V,1);ORCH.cym(V-.9,.9);},
+  lose(t){                                                                                                      // D 小調輓歌：低音持續 → 法國號下行 → B♭、Gm、A → D 小調淡出
+    ORCH.lowstr(38,t,9.5,.9);ORCH.timp(38,t,.5);
+    [[69,0,1.2],[67,1.2,.8],[65,2,1.2],[64,3.2,.8],[62,4,2.4]].forEach(([n,d,l])=>ORCH.horn(n,t+.6+d,l,.9));
+    [[[62,65,69],0],[[58,62,65],1.6],[[55,58,62],3.2],[[57,61,64],4.8]].forEach(([ch,d])=>ch.forEach(n=>ORCH.strings(n,t+.4+d,1.7,.85)));
+    ORCH.choir(62,t+6.4,3.2,.7);[62,65,69].forEach(n=>ORCH.strings(n,t+6.4,3.4,.8));ORCH.timp(38,t+6.4,.4);}
+};
+function sndEnd(win){
+  if(!SND.ctx||SND.mode==='off')return;const now=SND.ctx.currentTime;if(SND.endT&&now-SND.endT<12)return;SND.endT=now;
+  if(SND.timer){clearInterval(SND.timer);SND.timer=null;}
+  SND.mus.gain.cancelScheduledValues(now);SND.mus.gain.setValueAtTime(SND.mus.gain.value,now);SND.mus.gain.linearRampToValueAtTime(0,now+1.5); // 背景配樂淡出
+  if(SND.mode==='all'){SND.cueOn=true;try{CUE[win?'win':'lose'](now+.3);}finally{SND.cueOn=false;}}
+  else{SND.cueOn=true;try{SFX[win?'win':'lose'](now+.05);}finally{SND.cueOn=false;}}
+  setTimeout(()=>{if(!SND.ctx)return;const t=SND.ctx.currentTime;SND.beat=0;SND.next=t+.2;SND.mus.gain.cancelScheduledValues(t);SND.mus.gain.setValueAtTime(0,t);SND.mus.gain.linearRampToValueAtTime(SND.vol.mus,t+4);sndMusic();},10800); // 播完後背景配樂淡入
+}
 // ---- 工具列按鈕：全開 → 只有音效 → 靜音 ----
 function sndBtnSync(){const b=$('#btnSnd');if(!b)return;const M={all:['🔊','聲音：配樂＋音效'],sfx:['🔉','聲音：只有音效'],off:['🔇','聲音：靜音']}[SND.mode];
   b.innerHTML=M[0]+'<span class="bl"> '+M[1].replace('聲音：','')+'</span>';b.title=M[1]+'（點一下切換：配樂＋音效 → 只有音效 → 靜音）';b.setAttribute('aria-label',M[1]);}
