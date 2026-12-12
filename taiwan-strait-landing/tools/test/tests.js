@@ -302,10 +302,10 @@ add('平潭的橋：地面部隊可走橋往返島上','medium',async c=>{const 
 add('共軍長程火箭陣地（平潭、長樂、石獅）：可被打擊，受損則長程火箭波數下降','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true,seed:9});const r=[];await L.startGame(p);
   const o=await p.evaluate(()=>{const ids=Object.keys(CNB).filter(k=>CNB[k].kind==='rkt');const out={ids:ids.join(),known:ids.every(k=>S.cn[k]===CNB[k].hp)};
     const w=()=>{computeFire();const m=S.fireNote.match(/長程火箭 (\d+) 波/);return m?+m[1]:-1;};
-    S.msl.rkt=1440;out.w0=w();S.cn.pingtanR=0;out.w1=w();out.share=cnShare('rkt');out.val=cnValue('pingtanR');S.cn.pingtanR=3;
+    S.msl.rkt=MSL.rkt;out.full=MSL.rktLaunch/MSL.rktPer;out.w0=w();S.cn.pingtanR=0;out.w1=w();out.share=cnShare('rkt');out.val=cnValue('pingtanR');S.cn.pingtanR=3;
     out.inList=Object.keys(CNB).filter(k=>CNB[k].kind==='rkt').every(k=>typeof KIND_N[CNB[k].kind]==='string');return out;});
   r.push([o.ids==='pingtanR,changleR,shishiR'&&o.known,'三處長程火箭陣地：'+o.ids]);
-  r.push([o.w0===60&&o.w1===40&&Math.abs(o.share-2/3)<1e-6,'完整時每回合 '+o.w0+' 波；平潭陣地癱瘓後 '+o.w1+' 波（3 處平均分擔 ★）']);
+  r.push([o.w0===o.full&&o.w1===Math.round(o.full*2/3)&&Math.abs(o.share-2/3)<1e-6,'完整時每回合 '+o.w0+' 波；平潭陣地癱瘓後 '+o.w1+' 波（3 處平均分擔 ★）']);
   r.push(...noErr(p,'長程火箭陣地'));await p.close();return r;});
 
 add('中美航艦對決：國軍由電腦、艦載機要下令','medium',async c=>{const r=[];
