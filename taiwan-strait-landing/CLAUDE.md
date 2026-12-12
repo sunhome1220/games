@@ -156,4 +156,5 @@
 - **潮差擱淺**（2026-12-11.14；rules.js `TIDE_W`／`tideRange`／`TIDE_STRAND`／`shipRelease`）：台灣本島依緯度內插潮差，澎湖 2.5 m，東岸 1.0、北岸 0.9；潮差 ≥3 m 兩棲艦卸載後 `retT` 多 1 回合。卸載解除船綁定一律用 `shipRelease`。
 - **平潭斷橋**（2026-12-11.15；theater.js `CNB.brgN`／`brgS`（kind `brg`、`br`＝`BRIDGES` 的橋名）、rules.js `brgCut`／`brgNb`、strike.js `CNHARD.brg`）：完整度 0 斷橋、不修復；`landReach` 走橋改用 `brgNb`，不要直接讀 `BRIDGE_NB`。地圖紅 ✕＝render_bases.js `mapMarksSVG` 的 `.brgcut`。
 - **彈藥存量顯示一律用枚**（2026-12-12.02；ammo.js `LED_PKG`＝4、`LED_TP`＝2、`LED_RT`＝MLRS_VEH×12）：規則內部仍是點數或齊射數，只在顯示時換算；滿載量在開局由 `ledInit()` 記下。
+- **共軍飛彈實際枚數**（2026-12-12.03）：`plaHS`／`plaCM`／`plaLR` 是枚數（不是點數）；每回合發射量在 airwar.js `computeFire` 依 `S.msl.hsL`／`S.msl.cmL`（發射車數）計算；長劍-10 包在 `fireTake` 回傳 `cm:true`、`n:4`，`pkgMod` 會攔截。PCH-191 數量 `PCH_N(era)`，`mslInit` 依年代設定 `MSL.rkt`／`MSL.rktLaunch`。
 - **同時開火（關卡試行）**（2026-12-09.01；rules.js `simulOn/simulQ/simulFlush`）：關卡欄位 `simulFire` 時，`damage()` 對艦艇（不含運輸船 ro/lst/cvy/fob）改為排入 `S.dmgQ`、累計 `u.pend`，turn.js `endPhase` 守方階段結束（`allyEndAuto` 之後）`simulFlush()` 一次生效；`surprise` 時第 1 回合攻方階段例外（照舊立即生效）。選目標**不**排除已累計足以沉沒的船（2026-12-09.02，使用者指出發射當下無法得知戰果，要確保擊沉就得接受重複打擊）；資訊卡只對己方顯示 −N 步，敵方只顯示「遭命中、戰果待回合結束」。目前只有 cvduel 兩關開啟。

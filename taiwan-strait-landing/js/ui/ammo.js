@@ -45,9 +45,9 @@ function defLedgerBars(){
 //  看得到什麼：觀戰／雙方都由真人操作＝四軍確切數字；操作守方＝國軍（盟軍由你操作時加美軍、日軍），操作攻方＝解放軍；
 //  對方只看得到「情報估計」：守方靠美國情報（不介入時沒有），攻方靠自己的偵察；★估計誤差：美國情報 ±15%、共軍偵察 ±20%、對美日 ±25%（推估）
 const LEDF={TW:'國軍',PLA:'解放軍',US:'美軍',JP:'日軍'};
-// 換算成「枚」顯示（規則內部仍用點數或齊射數；★推估）：巡弋飛彈、東風-17 每點＝一個打擊包 4 枚（同短程彈道飛彈包，airwar.js）；東風-21D／26 每點＝1 枚（反航母打擊每點發射 1 枚）；
+// 換算成「枚」顯示（規則內部用齊射數的項目；★推估）：巡弋飛彈、東風-17、東風-26 本身就是枚數（2026-12-12 起）；
 //  共軍潛艦魚雷每次齊射 2 枚；雷霆2000 每點＝一組 11 輛各射一輪 Mk45（每車 12 枚）＝132 枚；海馬士每個莢艙 6 枚；防空改顯示實際攔截彈枚數（愛國者、天弓）
-const LED_PKG=4,LED_TP=2,LED_RT=MLRS_VEH*12;
+const LED_TP=2,LED_RT=MLRS_VEH*12;
 const ledInit=()=>{S.ledMax={};for(const F of Object.keys(LEDF))ledRows(F);}; // 開局（戰前集結之後、第一次開火之前）記下各項滿載量；之後只會因補充而增加
 function ledMax(k,v){S.ledMax=S.ledMax||{};if(!(S.ledMax[k]>=v))S.ledMax[k]=v;return S.ledMax[k];}
 const sumU=(f,g)=>S.units.filter(u=>alive(u)&&f(u)).reduce((a,u)=>a+(g(u)||0),0);
@@ -55,7 +55,7 @@ function ledRows(F){ // 回傳 [[名稱,現有,滿載]]（只列有東西的）
   const P=S.pools||{},R=[],add=(n,k,v)=>{const m=ledMax(F+':'+k,v);if(m>0)R.push([n,v,m]);};
   if(F==='PLA'){
     add(TX('短程彈道飛彈（枚）'),'srbm',S.msl?S.msl.srbm:0);add(TX('長程火箭（枚）'),'rkt',S.msl?S.msl.rkt:0);
-    add(TX('巡弋飛彈（枚）'),'cm',(P.plaCM||0)*LED_PKG);add(TX('反艦彈道飛彈 東風-21D／26（枚）'),'lr',P.plaLR||0);add(TX('東風-17 高超音速（枚）'),'hs',(P.plaHS||0)*LED_PKG);
+    add(TX('長劍-10 巡弋飛彈（枚）'),'cm',P.plaCM||0);add(TX('反艦彈道飛彈 東風-26（枚）'),'lr',P.plaLR||0);add(TX('東風-17 高超音速（枚）'),'hs',P.plaHS||0);
     add(TX('艦載機 鷹擊-83K（枚）'),'cvw',sumU(u=>u.type==='cv'&&u.side==='atk',u=>u.wmag));
     add(TX('艦射反艦飛彈（枚）'),'asm',sumU(u=>u.side==='atk'&&isEsc(u)&&u.mag,u=>u.mag.asm));
     add(TX('潛艦 魚雷（枚）'),'ptp',sumU(u=>u.type==='psub',u=>u.tp)*LED_TP);add(TX('潛艦 鷹擊-18（枚）'),'phm',sumU(u=>u.type==='psub',u=>u.hm));
