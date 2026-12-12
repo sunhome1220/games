@@ -279,8 +279,23 @@ add('平潭島 3 格＋兩座橋（只畫圖）','medium',async c=>{const p=awai
     return {n:pt.length,land:pt.every(h=>h.isl==='CN'&&h.t!=='sea'),port:pt.some(h=>h.name==='平潭'&&h.t==='port'),span,brg:document.querySelectorAll('#gS .brg .bk').length,lbl:[...document.querySelectorAll('#gS .brg text')].map(e=>e.textContent).join(),conn:(()=>{const k=Object.values(TER).filter(h=>h.pt)[0];return nbrs(k.c,k.r).some(n=>n&&n.pt);})()};});
   r.push([o.n===3&&o.land&&o.port&&o.span[0]>=.14&&o.conn,'平潭島 '+o.n+' 格（南北 '+(o.span[0]*111).toFixed(0)+' km 的格中心跨度，彼此相鄰，含港口格）']);
   r.push([o.brg===4&&o.lbl==='公鐵大橋,跨海大橋,澎湖跨海大橋,中正橋','地圖上畫了四座橋（平潭 2、澎湖 2）：'+o.lbl]);
-  r.push([await p.evaluate(()=>{const t=document.querySelector('#gS .brg .brgl');if(!t)return false;const lo=(setZoom(3,true),getComputedStyle(t).display==='none'),hi=(setZoom(10,true),getComputedStyle(t).display!=='none'),fs=+t.getAttribute('font-size');setZoom(3,true);return lo&&hi&&fs<5;}),'橋的名稱字很小，只在放到最大（≥900%）時才顯示']);
+  r.push([await p.evaluate(()=>{const t=document.querySelector('#gS .brg .brgl');if(!t)return false;const lo=(setZoom(3,true),getComputedStyle(t).display==='none')&&(setZoom(9.5,true),getComputedStyle(t).display==='none'),hi=(setZoom(10,true),getComputedStyle(t).display!=='none'),fs=+t.getAttribute('font-size');setZoom(3,true);return lo&&hi&&fs<5;}),'橋的名稱字很小，只在放到最大（1000%）時才顯示，950% 時仍隱藏']);
   r.push(...noErr(p,'平潭'));await p.close();return r;});
+
+add('地標與地名：最大倍率才顯示地標、地名不被棋子蓋住、淡江大橋走向','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true});const r=[];await p.setViewportSize({width:460,height:900});await L.startGame(p);
+  const o=await p.evaluate(()=>{document.querySelectorAll('.coach button').forEach(b=>b.click());const lm=()=>getComputedStyle(document.querySelector('#gL .lmk')).display!=='none';
+    setZoom(9.5,true);const a=lm();setZoom(10,true);const b=lm();
+    const pills=[...document.querySelectorAll('#gL .lmk .lmp')].map(e=>e.textContent);
+    const box=e=>e.getBoundingClientRect(),us=[...document.querySelectorAll('#gD g.u')].map(box).filter(x=>x.width>0);
+    let lap=[],n=0;for(const z of [3,6,10]){setZoom(z,true);render();const ls=[...document.querySelectorAll('#gL .lblw')].filter(e=>box(e).width>0),uu=[...document.querySelectorAll('#gD g.u')].map(box).filter(x=>x.width>0);n+=ls.length;
+      for(const e of ls){const q=box(e);if(uu.some(u=>u.left<q.right-.5&&u.right>q.left+.5&&u.top<q.bottom-.5&&u.bottom>q.top+.5))lap.push(z+':'+e.textContent);}}
+    const g=djbGeo(),dot=g.T[0]*g.u[0]+g.T[1]*g.u[1],brg=Math.atan2(g.u[0],-g.u[1])*180/Math.PI;setZoom(3,true);
+    return {a,b,pills:pills.join(),lap,n,us:us.length,dot,brg};});
+  r.push([!o.a&&o.b,'地標只在放到最大（1000%）時顯示：950% '+(o.a?'顯示':'隱藏')+'、1000% '+(o.b?'顯示':'隱藏')]);
+  r.push([o.pills.split(',').length===5&&/淡江大橋/.test(o.pills),'地標名稱都是白底標籤：'+o.pills]);
+  r.push([o.n>0&&o.us>0&&o.lap.length===0,'地名不和棋子重疊（300%／600%／1000% 共檢查 '+o.n+' 個地名）'+(o.lap.length?'：重疊 '+o.lap.join('、'):'')]);
+  r.push([Math.abs(o.brg-40)<.5&&o.dot>0,'淡江大橋：橋身東北—西南走向（方位 '+o.brg.toFixed(0)+'°），橋塔偏淡水（東北）側']);
+  r.push(...noErr(p,'地標'));await p.close();return r;});
 
 add('平潭的橋：地面部隊可走橋往返島上','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true,seed:4});const r=[];await L.startGame(p);
   const o=await p.evaluate(()=>{const out={n:BRIDGES.length,br:BRIDGES.map(x=>x.n+':'+x.a+'→'+x.b)};

@@ -8,8 +8,8 @@ function v3SFree(){for(const m of V3S.items){V3.scene.remove(m);if(m.material)m.
 function v3SKind(h){return h.t==='air'?'air':h.t==='port'?'port':h.t==='city'?'city':h.town&&h.t!=='mtn'?'town':null;}
 function v3SiteSync(){
   if(!V3.ready||!window.tileDetail0)return;
-  const sig=V3.exag+'|'+SC;if(sig===V3S.sig)return;v3SFree();v3URFree();V3S.sig=sig;
-  v3URBuild();
+  const sig=V3.exag+'|'+SC;if(sig===V3S.sig)return;v3SFree();v3URFree();v3LMFree();V3S.sig=sig;
+  v3URBuild();v3LMBuild();
   const T=V3.T,s=.6*SC*V3K,m0=v3OMeasurer();if(!V3S.geo)V3S.geo=new T.PlaneGeometry(1,1);
   for(const h of Object.values(TER)){
     const kd=v3SKind(h);if(!kd||kd==='city'||kd==='town')continue; // 城市與城鎮不貼圖（改用 3D 建築）
@@ -58,9 +58,43 @@ function v3URBuild(){
   V3UR.pcity=mp(cities,.95);V3UR.ptown=mp(towns,.55);
 }
 function v3SFrame(){ // 依畫面上的格子寬度決定畫什麼（每個要畫的影格都呼叫）
+  v3LMFrame();
   if(!V3UR.city&&!V3UR.town&&!V3UR.pcity)return;const hp=1.7*R*(V3U.ppu||1);
   const bld=hp>=26,pt=hp>=14;
   if(V3UR.city)V3UR.city.visible=bld;if(V3UR.town)V3UR.town.visible=bld;
   if(V3UR.pcity){V3UR.pcity.visible=true;V3UR.pcity.material.opacity=Math.min(1,hp/20);}
   if(V3UR.ptown){V3UR.ptown.visible=pt;V3UR.ptown.material.opacity=.5*(bld?1:Math.max(0,(hp-14)/12));}
+}
+
+/* ---------- 地標：淡江大橋（2026-12-12）----------
+   2D 只在放大到最大時顯示（render_outer.js 的 LANDMARKS、djbGeo）；3D 是真的模型：橋面、兩腳向上合攏的橋塔、斜張索，
+   方位與尺寸同 2D 圖示（圖示單位 × R × .055，和城市建築一樣是誇大的示意大小）。鏡頭拉近、格子在畫面上寬 ≥ V3LM_HP 像素才顯示，
+   名稱標籤（白底圓角，同 2D）立在塔頂上方，固定螢幕大小。 */
+const V3LM={g:null,sp:null,e:null};const V3LM_HP=90;
+function v3LMFree(){
+  if(V3LM.g){V3.scene.remove(V3LM.g);V3LM.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});V3LM.g=null;}
+  if(V3LM.sp){V3.scene.remove(V3LM.sp);V3LM.sp.material.dispose();V3LM.sp=null;}
+}
+function v3LMBuild(){
+  const lm=typeof djbGeo==='function'&&LANDMARKS.find(x=>x[0]==='淡江大橋');if(!lm)return;
+  const T=V3.T,k=R*.055*V3K,G=djbGeo(),[cx,cz]=v3LL(lm[1],lm[2]),W=p=>[cx+p[0]*k,cz+p[1]*k],[tx,tz]=W(G.T);
+  const yb=Math.max(0,v3Height(tx,tz)),yd=Math.max(v3Height(...W(G.A)),v3Height(...W(G.B)),yb)+.35*k,dy=yd-yb,H=dy+DJB.th*k;
+  const g=new T.Group(),mat=new T.MeshStandardMaterial({color:0xeeece6,roughness:.6});g.position.set(tx,yb,tz);g.rotation.y=Math.atan2(-G.u[1],G.u[0]);
+  const dk=new T.Mesh(new T.BoxGeometry(DJB.L*k,.3*k,1.1*k),mat);dk.position.set(-G.t*k,dy,0);g.add(dk);
+  const b=1.3*k,len=Math.hypot(H,b);
+  for(const sg of [1,-1]){const l=new T.Mesh(new T.BoxGeometry(.45*k,len,.45*k),mat);l.position.set(0,H/2,sg*b/2);l.rotation.x=Math.atan2(-sg*b,H);g.add(l);}
+  const pos=[];for(const d of G.cd)pos.push(0,H-k,0,d*k,dy+.15*k,0);
+  const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.add(new T.LineSegments(cg,new T.LineBasicMaterial({color:0x8a8780,transparent:true,opacity:.85})));
+  g.visible=false;V3.scene.add(g);V3LM.g=g;
+  const fs=9,w=lm[0].length*fs+8,h=fs+6,n=document.createElementNS('http://www.w3.org/2000/svg','g'),m0=v3OMeasurer();
+  n.innerHTML='<rect x="'+(-w/2)+'" y="'+(-h-3)+'" width="'+w+'" height="'+h+'" rx="3" fill="#fff" stroke="#33403a" stroke-width="1.3"/><text x="0" y="'+(-h/2-3+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#1b2320">'+lm[0]+'</text>';
+  m0.appendChild(n);const e=v3OTexFor(n,{strip:false});m0.removeChild(n);if(e.dead)return;
+  const sp=new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false,opacity:0}));sp.renderOrder=3;sp.visible=false;sp.position.set(tx,yb+H,tz);
+  V3.scene.add(sp);V3LM.sp=sp;V3LM.e=e;
+  e.ready(()=>{if(V3LM.sp!==sp)return;sp.material.map=e.tex;sp.material.opacity=1;sp.material.needsUpdate=true;sp.center.set((0-e.bx)/e.bw,1-(0-e.by)/e.bh);v3Wake();});
+}
+function v3LMFrame(){
+  if(!V3LM.g)return;const on=1.7*R*(V3U.ppu||1)>=V3LM_HP;V3LM.g.visible=on;
+  const sp=V3LM.sp;if(!sp)return;sp.visible=on&&!!sp.material.map;if(!sp.visible)return;
+  const q=v3UScale()*V3U.m*(V3O.K*V3F.S/V3U.px),p=sp.position;sp.scale.set(V3LM.e.bw*q,V3LM.e.bh*q,1);sp.material.opacity=v3Occ(p.x,p.y+.2,p.z)?0:1;
 }
