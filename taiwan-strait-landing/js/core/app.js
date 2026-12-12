@@ -265,7 +265,7 @@ function setZoom(z,recenter,anc){liveCancel(); // anc＝{fx,fy,px,py}：縮放�
   const w=document.querySelector('.mapwrap'),m=$('#map'),old=ZOOM,fs=document.body.classList.contains('mapfs');
   const fx=(w.scrollLeft+w.clientWidth/2)/Math.max(1,w.scrollWidth),fy=(w.scrollTop+w.clientHeight/2)/Math.max(1,w.scrollHeight);
   ZOOM=Math.max(ZMIN,Math.min(ZMAX,Math.round(z*1000)/1000));
-  m.classList.toggle('zlo',FG>2&&ZOOM<1.6);m.classList.toggle('zhi',ZOOM>=9);if(typeof landmarkDim==='function')landmarkDim();textZoomFix();{const nu=usForZoom(ZOOM);if(nu!==US){US=nu;if(S&&S.started)requestAnimationFrame(()=>render());}} // 縮小時棋子縮成一格、地名只留勝負要點
+  m.classList.toggle('zlo',FG>2&&ZOOM<1.6);m.classList.toggle('zhi',ZOOM>=ZMAX-.005);if(typeof landmarkDim==='function')landmarkDim();textZoomFix();if(typeof lblAvoid==='function')lblAvoid();{const nu=usForZoom(ZOOM);if(nu!==US){US=nu;if(S&&S.started)requestAnimationFrame(()=>render());}} // 縮小時棋子縮成一格、地名只留勝負要點
   // 縮放 1 = 原本可見範圍（遊戲格）填滿寬度；外圍示意區只在縮小或拖曳時看到
   m.style.width=(ZOOM*ZB*EXT*100)+'%';m.style.minWidth=ZOOM*ZB*EXT<1?'0':'';
   w.style.maxHeight='';
