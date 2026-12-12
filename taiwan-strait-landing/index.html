@@ -152,7 +152,7 @@ footer{color:var(--muted);font-size:12px;margin-top:18px}
 .lbl{font-size:8.5px;fill:var(--ink);text-anchor:middle;pointer-events:none;font-family:var(--f-body);font-weight:500}
 .lbl.obj{fill:var(--accent);font-weight:900;stroke:var(--accent);stroke-width:.25px;paint-order:stroke}
 #map.zlo .lbl.minor,#map.zlo .u .tx,#map.zlo .u .pip{display:none} /* 縮小時：只留勝負要點地名；棋子只留兵種符號 */
-.mine{opacity:.95} svg.lgm{vertical-align:-4px;margin-right:2px} .far{opacity:.8} .far-lbl.city{font-size:9.5px;font-weight:700;fill:var(--muted)} .fclick{cursor:pointer;pointer-events:all} .tl-far.fclick:hover{filter:brightness(1.08)} .far-lbl{font-size:8.5px;text-anchor:middle;pointer-events:none;font-family:var(--f-body);font-weight:600;fill:var(--ink)}
+.mine{opacity:.95} svg.lgm{vertical-align:-4px;margin-right:2px} .far>*:not(.farloc){opacity:.8} .far-lbl.city{font-size:9.5px;font-weight:700;fill:var(--muted)} .fclick{cursor:pointer;pointer-events:all} .tl-far.fclick:hover{filter:brightness(1.08)} .far-lbl{font-size:8.5px;text-anchor:middle;pointer-events:none;font-family:var(--f-body);font-weight:600;fill:var(--ink)}
 .far-tag{font-size:7px;text-anchor:middle;pointer-events:none;font-family:var(--f-body);font-weight:700}
 .rr{fill:none;stroke-width:1.2;vector-effect:non-scaling-stroke;pointer-events:none;stroke-linejoin:round}.rr.atk{stroke:var(--atk)}.rr.def{stroke:var(--def)}.rr.ad.atk{fill:var(--atk);fill-opacity:.07;stroke-opacity:.55;stroke-width:1}.rr.ad.def{fill:var(--def);fill-opacity:.07;stroke-opacity:.55;stroke-width:1}.rr.r{stroke-dasharray:8 6}.rr.u2{stroke-width:2.4}.rr.d{stroke-dasharray:1 5;stroke-linecap:round}.rr.x{stroke-dasharray:10 4 1 4;stroke-linecap:round}.rrl{font-size:11px;font-weight:800;pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 #map .rrl{font-size:calc(11px*var(--ik,1));stroke-width:calc(3px*var(--ik,1))} /* 地圖上的射程圈文字：固定螢幕大小，不隨縮放變大 */.rrl.atk{fill:var(--atk)}.rrl.def{fill:var(--def)}#btnRng[aria-pressed=true],#btnRngA[aria-pressed=true]{background:var(--ink);color:var(--panel)}
@@ -512,7 +512,7 @@ body:has(#modal.fin-on:not([hidden])) .mbar,body:has(#modal.fin-on:not([hidden])
 .fin-head{padding:18px 22px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
 .fin-head h3{margin:2px 0 4px;font-size:28px;text-wrap:balance}
 .fvd{margin:0;font-size:14px;color:var(--muted)}
-.mcg,.mbg{cursor:pointer}.mcb{fill:var(--atk);stroke:#fff;stroke-width:1.2}.mcg.off .mcb{fill:var(--panel);stroke:var(--atk);stroke-dasharray:3 2}.mnum{font-size:10px;font-weight:700;text-anchor:middle;fill:#fff;font-family:var(--f-mono);pointer-events:none}.mcg.off .mnum{fill:var(--atk)}.mbd{fill:var(--panel);stroke-width:2.2}.mbd.us{stroke:var(--us)}.mbd.jp{stroke:var(--jp)}.mbd.on.us{fill:var(--us)}.mbd.on.jp{fill:var(--jp)}.mbg .mnum{fill:var(--ink)}.mbg .mnum.w{fill:#fff}.mlb{font-size:9px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:2.5px;stroke-linejoin:round;pointer-events:none;font-family:var(--f-body)}
+.mcg,.mbg{cursor:pointer}.mlp rect{fill:#fff;stroke:var(--atk);stroke-width:1.3;opacity:.95}.mlp text{fill:var(--atk);font-size:9px;font-weight:700;text-anchor:middle;font-family:var(--f-body);pointer-events:none}.mlp.us rect{stroke:var(--us)}.mlp.us text{fill:var(--us)}.mlp.jp rect{stroke:var(--jp)}.mlp.jp text{fill:var(--jp)}.mcg.off .mlp rect{stroke-dasharray:3 2}.mcg.off .mlp text{text-decoration:line-through;opacity:.75}.farloc{pointer-events:none}.fchip{fill:#fff;opacity:.95}.fstem{fill:none}.fdot{stroke:#fff}.mcb{fill:var(--atk);stroke:#fff;stroke-width:1.2}.mcg.off .mcb{fill:var(--panel);stroke:var(--atk);stroke-dasharray:3 2}.mnum{font-size:10px;font-weight:700;text-anchor:middle;fill:#fff;font-family:var(--f-mono);pointer-events:none}.mcg.off .mnum{fill:var(--atk)}.mbd{fill:var(--panel);stroke-width:2.2}.mbd.us{stroke:var(--us)}.mbd.jp{stroke:var(--jp)}.mbd.on.us{fill:var(--us)}.mbd.on.jp{fill:var(--jp)}.mbg .mnum{fill:var(--ink)}.mbg .mnum.w{fill:#fff}.mlb{font-size:9px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:2.5px;stroke-linejoin:round;pointer-events:none;font-family:var(--f-body)}
 .fin-conds.dv .fc.ok{border-color:var(--def);color:var(--def)}.fin-conds.dv .fc.ok .fi{color:var(--def)}.fin-conds.dv .fc.no .fi{color:var(--atk)}
 .erates{margin:10px 0 0;display:grid;gap:8px}.erate{border:1px solid var(--line);border-radius:6px;padding:8px 10px}.erate.atk{border-left:4px solid var(--atk)}.erate.def{border-left:4px solid var(--def)}.erate .eh{display:flex;gap:8px;align-items:center}.erate .elin{margin-top:6px;font-weight:700}
 .fin-basis{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.5;color:var(--muted)}.fin-basis b{color:var(--ink)}
@@ -823,7 +823,7 @@ button:not(.opt):not(.segb){white-space:nowrap}.segb{white-space:normal;overflow
 </style>
 </head>
 <body>
-<script src="js/core/gate.js?v=2026-12-12.03"></script>
+<script src="js/core/gate.js?v=2026-12-12.04"></script>
 
 <div id="home" hidden role="dialog" aria-label="首頁"><div class="hm-in" id="homeIn"></div></div>
 <button id="homeFab" class="homeFab" hidden aria-label="回首頁" title="回首頁"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
@@ -1037,84 +1037,84 @@ button:not(.opt):not(.segb){white-space:nowrap}.segb{white-space:normal;overflow
 <button id="resume" hidden>回到事件 ▲</button>
 <div id="toast"></div>
 
-<!-- 舊版（單檔時期）頁面的更新檢查會抓這個檔案找下面這一行；由 tools/bump_version.py 同步更新，不要刪。 const VERSION='2026-12-12.03' -->
-<script src="js/i18n/dict.js?v=2026-12-12.03"></script>
-<script src="js/i18n/i18n.js?v=2026-12-12.03"></script>
-<script src="js/ui/btnfix.js?v=2026-12-12.03"></script>
-<script src="js/data/geo.js?v=2026-12-12.03"></script>
-<script src="js/data/dem.js?v=2026-12-12.03"></script>
-<script src="js/data/urban.js?v=2026-12-12.03"></script>
-<script src="js/data/outer.js?v=2026-12-12.03"></script>
-<script src="js/core/map.js?v=2026-12-12.03"></script>
-<script src="js/core/state.js?v=2026-12-12.03"></script>
-<script src="js/rules/sealift.js?v=2026-12-12.03"></script>
-<script src="js/rules/rules.js?v=2026-12-12.03"></script>
-<script src="js/rules/killchain.js?v=2026-12-12.03"></script>
-<script src="js/rules/verdict.js?v=2026-12-12.03"></script>
-<script src="js/rules/supply.js?v=2026-12-12.03"></script>
-<script src="js/rules/ending.js?v=2026-12-12.03"></script>
-<script src="js/rules/theater.js?v=2026-12-12.03"></script>
-<script src="js/rules/airwar.js?v=2026-12-12.03"></script>
-<script src="js/rules/sam.js?v=2026-12-12.03"></script>
-<script src="js/rules/carrier.js?v=2026-12-12.03"></script>
-<script src="js/rules/asw.js?v=2026-12-12.03"></script>
-<script src="js/rules/psub.js?v=2026-12-12.03"></script>
-<script src="js/rules/subauto.js?v=2026-12-12.03"></script>
-<script src="js/rules/lha.js?v=2026-12-12.03"></script>
-<script src="js/rules/strike.js?v=2026-12-12.03"></script>
-<script src="js/rules/atkpend.js?v=2026-12-12.03"></script>
-<script src="js/rules/uspend.js?v=2026-12-12.03"></script>
-<script src="js/rules/dest.js?v=2026-12-12.03"></script>
-<script src="js/rules/penghu.js?v=2026-12-12.03"></script>
-<script src="js/rules/uav.js?v=2026-12-12.03"></script>
-<script src="js/rules/airstrike.js?v=2026-12-12.03"></script>
-<script src="js/rules/heli.js?v=2026-12-12.03"></script>
-<script src="js/rules/decisions.js?v=2026-12-12.03"></script>
-<script src="js/media/report.js?v=2026-12-12.03"></script>
-<script src="js/rules/weather.js?v=2026-12-12.03"></script>
-<script src="js/rules/truce.js?v=2026-12-12.03"></script>
-<script src="js/rules/allies.js?v=2026-12-12.03"></script>
-<script src="js/rules/turn.js?v=2026-12-12.03"></script>
-<script src="js/rules/ai.js?v=2026-12-12.03"></script>
-<script src="js/ui/render.js?v=2026-12-12.03"></script>
-<script src="js/ui/render_outer.js?v=2026-12-12.03"></script>
-<script src="js/ui/render_bases.js?v=2026-12-12.03"></script>
-<script src="js/ui/tilt.js?v=2026-12-12.03"></script>
-<script src="js/ui/landtips.js?v=2026-12-12.03"></script>
-<script src="js/ui/fxanim.js?v=2026-12-12.03"></script>
-<script src="js/view3d/v3d_terrain.js?v=2026-12-12.03"></script>
-<script src="js/view3d/v3d_core.js?v=2026-12-12.03"></script>
-<script src="js/view3d/v3d_units.js?v=2026-12-12.03"></script>
-<script src="js/view3d/v3d_marks.js?v=2026-12-12.03"></script>
-<script src="js/view3d/v3d_over.js?v=2026-12-12.03"></script>
-<script src="js/view3d/v3d_site.js?v=2026-12-12.03"></script>
-<script src="js/view3d/v3d_outer.js?v=2026-12-12.03"></script>
-<script src="js/view3d/v3d_pick.js?v=2026-12-12.03"></script>
-<script src="js/view3d/v3d_fx.js?v=2026-12-12.03"></script>
-<script src="js/ui/fx.js?v=2026-12-12.03"></script>
-<script src="js/media/audio.js?v=2026-12-12.03"></script>
-<script src="js/media/sfxbake.js?v=2026-12-12.03"></script>
-<script src="js/ui/modebar.js?v=2026-12-12.03"></script>
-<script src="js/ui/jank.js?v=2026-12-12.03"></script>
-<script src="js/ui/ammo.js?v=2026-12-12.03"></script>
-<script src="js/ui/mobilecard.js?v=2026-12-12.03"></script>
-<script src="js/media/video.js?v=2026-12-12.03"></script>
-<script src="js/media/stats.js?v=2026-12-12.03"></script>
-<script src="js/ui/input.js?v=2026-12-12.03"></script>
-<script src="js/media/unitinfo.js?v=2026-12-12.03"></script>
-<script src="js/version.js?v=2026-12-12.03"></script>
-<script src="js/core/changelog.js?v=2026-12-12.03"></script>
-<script src="js/core/diff.js?v=2026-12-12.03"></script>
-<script src="js/core/app.js?v=2026-12-12.03"></script>
-<script src="js/missions/common.js?v=2026-12-12.03"></script>
-<script src="js/missions/carrier.js?v=2026-12-12.03"></script>
-<script src="js/missions/port.js?v=2026-12-12.03"></script>
-<script src="js/missions/cut.js?v=2026-12-12.03"></script>
-<script src="js/missions/cvduel.js?v=2026-12-12.03"></script>
-<script src="js/core/save.js?v=2026-12-12.03"></script>
-<script src="js/core/share.js?v=2026-12-12.03"></script>
-<script src="js/core/home.js?v=2026-12-12.03"></script>
+<!-- 舊版（單檔時期）頁面的更新檢查會抓這個檔案找下面這一行；由 tools/bump_version.py 同步更新，不要刪。 const VERSION='2026-12-12.04' -->
+<script src="js/i18n/dict.js?v=2026-12-12.04"></script>
+<script src="js/i18n/i18n.js?v=2026-12-12.04"></script>
+<script src="js/ui/btnfix.js?v=2026-12-12.04"></script>
+<script src="js/data/geo.js?v=2026-12-12.04"></script>
+<script src="js/data/dem.js?v=2026-12-12.04"></script>
+<script src="js/data/urban.js?v=2026-12-12.04"></script>
+<script src="js/data/outer.js?v=2026-12-12.04"></script>
+<script src="js/core/map.js?v=2026-12-12.04"></script>
+<script src="js/core/state.js?v=2026-12-12.04"></script>
+<script src="js/rules/sealift.js?v=2026-12-12.04"></script>
+<script src="js/rules/rules.js?v=2026-12-12.04"></script>
+<script src="js/rules/killchain.js?v=2026-12-12.04"></script>
+<script src="js/rules/verdict.js?v=2026-12-12.04"></script>
+<script src="js/rules/supply.js?v=2026-12-12.04"></script>
+<script src="js/rules/ending.js?v=2026-12-12.04"></script>
+<script src="js/rules/theater.js?v=2026-12-12.04"></script>
+<script src="js/rules/airwar.js?v=2026-12-12.04"></script>
+<script src="js/rules/sam.js?v=2026-12-12.04"></script>
+<script src="js/rules/carrier.js?v=2026-12-12.04"></script>
+<script src="js/rules/asw.js?v=2026-12-12.04"></script>
+<script src="js/rules/psub.js?v=2026-12-12.04"></script>
+<script src="js/rules/subauto.js?v=2026-12-12.04"></script>
+<script src="js/rules/lha.js?v=2026-12-12.04"></script>
+<script src="js/rules/strike.js?v=2026-12-12.04"></script>
+<script src="js/rules/atkpend.js?v=2026-12-12.04"></script>
+<script src="js/rules/uspend.js?v=2026-12-12.04"></script>
+<script src="js/rules/dest.js?v=2026-12-12.04"></script>
+<script src="js/rules/penghu.js?v=2026-12-12.04"></script>
+<script src="js/rules/uav.js?v=2026-12-12.04"></script>
+<script src="js/rules/airstrike.js?v=2026-12-12.04"></script>
+<script src="js/rules/heli.js?v=2026-12-12.04"></script>
+<script src="js/rules/decisions.js?v=2026-12-12.04"></script>
+<script src="js/media/report.js?v=2026-12-12.04"></script>
+<script src="js/rules/weather.js?v=2026-12-12.04"></script>
+<script src="js/rules/truce.js?v=2026-12-12.04"></script>
+<script src="js/rules/allies.js?v=2026-12-12.04"></script>
+<script src="js/rules/turn.js?v=2026-12-12.04"></script>
+<script src="js/rules/ai.js?v=2026-12-12.04"></script>
+<script src="js/ui/render.js?v=2026-12-12.04"></script>
+<script src="js/ui/render_outer.js?v=2026-12-12.04"></script>
+<script src="js/ui/render_bases.js?v=2026-12-12.04"></script>
+<script src="js/ui/tilt.js?v=2026-12-12.04"></script>
+<script src="js/ui/landtips.js?v=2026-12-12.04"></script>
+<script src="js/ui/fxanim.js?v=2026-12-12.04"></script>
+<script src="js/view3d/v3d_terrain.js?v=2026-12-12.04"></script>
+<script src="js/view3d/v3d_core.js?v=2026-12-12.04"></script>
+<script src="js/view3d/v3d_units.js?v=2026-12-12.04"></script>
+<script src="js/view3d/v3d_marks.js?v=2026-12-12.04"></script>
+<script src="js/view3d/v3d_over.js?v=2026-12-12.04"></script>
+<script src="js/view3d/v3d_site.js?v=2026-12-12.04"></script>
+<script src="js/view3d/v3d_outer.js?v=2026-12-12.04"></script>
+<script src="js/view3d/v3d_pick.js?v=2026-12-12.04"></script>
+<script src="js/view3d/v3d_fx.js?v=2026-12-12.04"></script>
+<script src="js/ui/fx.js?v=2026-12-12.04"></script>
+<script src="js/media/audio.js?v=2026-12-12.04"></script>
+<script src="js/media/sfxbake.js?v=2026-12-12.04"></script>
+<script src="js/ui/modebar.js?v=2026-12-12.04"></script>
+<script src="js/ui/jank.js?v=2026-12-12.04"></script>
+<script src="js/ui/ammo.js?v=2026-12-12.04"></script>
+<script src="js/ui/mobilecard.js?v=2026-12-12.04"></script>
+<script src="js/media/video.js?v=2026-12-12.04"></script>
+<script src="js/media/stats.js?v=2026-12-12.04"></script>
+<script src="js/ui/input.js?v=2026-12-12.04"></script>
+<script src="js/media/unitinfo.js?v=2026-12-12.04"></script>
+<script src="js/version.js?v=2026-12-12.04"></script>
+<script src="js/core/changelog.js?v=2026-12-12.04"></script>
+<script src="js/core/diff.js?v=2026-12-12.04"></script>
+<script src="js/core/app.js?v=2026-12-12.04"></script>
+<script src="js/missions/common.js?v=2026-12-12.04"></script>
+<script src="js/missions/carrier.js?v=2026-12-12.04"></script>
+<script src="js/missions/port.js?v=2026-12-12.04"></script>
+<script src="js/missions/cut.js?v=2026-12-12.04"></script>
+<script src="js/missions/cvduel.js?v=2026-12-12.04"></script>
+<script src="js/core/save.js?v=2026-12-12.04"></script>
+<script src="js/core/share.js?v=2026-12-12.04"></script>
+<script src="js/core/home.js?v=2026-12-12.04"></script>
 <script>if(missionId())setTimeout(()=>missionStart(missionId()),0);</script>
-<script src="js/ui/gamepad.js?v=2026-12-12.03"></script>
+<script src="js/ui/gamepad.js?v=2026-12-12.04"></script>
 </body>
 </html>

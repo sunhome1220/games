@@ -2,6 +2,12 @@
 /* 外圍示意區（日本、菲律賓、大陸沿岸）的繪製（自 render.js 拆出） */
 /* ---------- 外圍示意區：宮古／先島、舟山、黃山、梅州、呂宋北部（縮小地圖時可見） ---------- */
 const FAR={};
+// 外圍地點標籤（2026-12-12）：地面一個色點＋短桿＋白底色框的標籤（地名一行、隸屬一行），同台灣機場標籤（.btag）的樣式；整組一個 g.farloc，3D 依地點（data-x／data-y）立成旗桿
+function farChip(x,y,nm,tag,col,key){
+  const k=.55,f1=9*k,f2=7.5*k,w=Math.max(nm.length*f1,(tag||'').length*f2)+8*k,h=tag?f1+f2+8*k:f1+7*k,b=y-10*k,t=b-h,r=f=>f.toFixed(1); // ★靜態圖層只建一次，不跟著縮放改變：大小介於基地標籤與原本的外圍地名之間
+  return '<g class="farloc" data-x="'+x+'" data-y="'+y+'" data-b="'+r(b)+'" data-k="'+k+'" data-nm="'+key+'"><path class="fstem" d="M'+x+' '+r(y-2*k)+'V'+r(b)+'" stroke="'+col+'" stroke-width="'+r(1.3*k)+'"/><circle class="fdot" cx="'+x+'" cy="'+y+'" r="'+r(3.2*k)+'" fill="'+col+'" stroke-width="'+r(k)+'"/>'+
+    '<rect class="fchip" x="'+r(x-w/2)+'" y="'+r(t)+'" width="'+r(w)+'" height="'+r(h)+'" rx="'+r(3*k)+'" stroke="'+col+'" stroke-width="'+r(1.3*k)+'"/>'+
+    '<text class="far-lbl" x="'+x+'" y="'+r(t+f1+2.5*k)+'" style="font-size:'+r(f1)+'px">'+nm+'</text>'+(tag?'<text class="far-tag" x="'+x+'" y="'+r(t+f1+f2+5*k)+'" fill="'+col+'" style="font-size:'+r(f2)+'px">'+tag+'</text>':'')+'</g>';}
 let GUAM_LL=null; // 關島示意位置（供海底地形判斷）
 // 外圍示意區的地標：以真實經緯度定位（粗格座標 = 細格像素 / KS），陸地形狀見 ISLANDS
 // 知名地標：只在放大到 900% 以上時顯示（#map.zhi），不能點選、不影響規則。位置為實際經緯度；圖示以底部中央為原點、高約 10 單位
@@ -228,11 +234,9 @@ function buildFar(){
   const col={atk:'var(--atk)',jp:'var(--jp)',us:'var(--us)'};
   for(const [c,r,x,y,f] of tiles){
     if(!f||!f.name||HIDEFAR.has(f.name))continue;
-    if(f.who)o+='<circle pointer-events="none" cx="'+x+'" cy="'+(y+4)+'" r="4.5" fill="'+col[f.who]+'" stroke="#fff" stroke-width="1"/>';
-    o+='<text class="far-lbl" x="'+x+'" y="'+(y-9)+'">'+f.name+(FAR_AIRCITY[f.name]?'（'+FAR_AIRCITY[f.name]+'）':'')+'</text>';
-    if(f.tag)o+='<text class="far-tag" x="'+x+'" y="'+(y+18)+'" fill="'+col[f.who]+'">'+f.tag+'</text>';
+    o+=farChip(x,y+4,f.name+(FAR_AIRCITY[f.name]?'（'+FAR_AIRCITY[f.name]+'）':''),f.tag,f.who?col[f.who]:'var(--ink)',f.name);
   }
-  for(const [nm,lo,la] of FAR_CITIES){const [px,py]=llPx(lo,la);o+='<circle pointer-events="none" cx="'+(px/KS).toFixed(2)+'" cy="'+(py/KS).toFixed(2)+'" r="2.2" fill="var(--ink)" stroke="#fff" stroke-width=".8" opacity=".75"/><text class="far-lbl city" x="'+(px/KS).toFixed(2)+'" y="'+(py/KS-4).toFixed(2)+'">'+nm+'</text>';}
+  for(const [nm,lo,la] of FAR_CITIES){const [px,py]=llPx(lo,la),x=(px/KS).toFixed(2),y=(py/KS).toFixed(2);o+='<g class="farcity" data-x="'+x+'" data-y="'+y+'"><circle pointer-events="none" cx="'+x+'" cy="'+y+'" r="2.2" fill="var(--ink)" stroke="#fff" stroke-width=".8" opacity=".75"/><text class="far-lbl city" x="'+x+'" y="'+(py/KS-4).toFixed(2)+'">'+nm+'</text></g>';}
   let oS='';
   const SUBG=(x,y,who,dash)=>'<g><ellipse cx="'+x+'" cy="'+(y+7)+'" rx="16" ry="4" fill="#000" opacity=".15"/><path d="M'+(x-17)+' '+(y+2)+'q0 -6 8 -6h18q9 0 9 6q0 6 -9 6h-18q-8 0 -8 -6z" fill="'+
       col[who]+'" stroke="#fff" stroke-width="1"'+(dash?' stroke-dasharray="3 2" fill-opacity=".55"':'')+'/><path d="M'+(x-4)+' '+(y-4)+'v-5h8v5" fill="'+col[who]+'" stroke="#fff" stroke-width="1"/><path d="M'+
