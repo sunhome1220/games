@@ -209,6 +209,7 @@ function startGame(){
   S.started=true;setTab('cmd');
   applyEra();applyFxScenario();log(applyMonth().join('；')+'。');applyWhatIf();airInit();mslInit();
   if(!S.sim){const b=$('#optBuild').value,fx=applyBuildup(b);log('戰前集結：'+BUILDUP.find(x=>x.id===b).label+'。'+fx.join('、'));applyPlan();}
+  ledInit();
   S.lastSnap=snap();
   log((S.sim?'推演開始':'作戰開始')+'。判定回合：第 '+S.T+' 回合。');
   if(S.exer&&!S.sim){S.busy=true;render();exercisePrelude().then(()=>{S.busy=false;beginPhase('atk');});}else beginPhase('atk');

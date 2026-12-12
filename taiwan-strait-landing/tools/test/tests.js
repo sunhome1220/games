@@ -57,6 +57,7 @@ add('載入、更新日誌、關卡判定、海上突擊規則','quick',async c=
   r.push([cov.every(x=>x[1]),'彈道飛彈防禦涵蓋重要地點（宜蘭、蘇澳、台東、志航、花蓮、新竹、桃園、清泉崗）'+cov.filter(x=>!x[1]).map(x=>' 缺：'+x[0]).join('')]);
   r.push([await p.evaluate(()=>{const b=document.getElementById('btnLand');return !!b&&!b.hidden;}),'你是攻方：登陸提示按鈕顯示']);
   r.push([await p.evaluate(()=>{const t=TER[SPOT.tcport],sea=nbrs(t.c,t.r).find(n=>n.t==='sea'),land=nbrs(t.c,t.r).find(n=>n.t!=='sea'&&!n.cliff);S.mines=S.mines||{};S.mines[sea.k]=1;S.mines[land.k]=1;render();return Object.keys(S.mines).length>=2&&document.querySelectorAll('#map .mine').length===0;}),'你是攻方：地圖上看不到守方的布雷區']);
+  r.push([await p.evaluate(()=>S.ledMax&&S.ledMax['PLA:srbm']===S.msl.srbm0&&S.ledMax['PLA:rkt']===MSL.rkt),'彈藥存量的滿載量＝開局量（不是第一次打開面板時的量）']);
   const brg=await p.evaluate(()=>{const b=BRIDGES.find(x=>x.n==='公鐵大橋'),h=TER[b.a],u=mkUnit('atk','inf',h.k,{});S.units.push(u);const r0=reach(u).has(b.b);S.cn.brgN=1;const r1=reach(u).has(b.b);S.cn.brgN=0;S.cn.brgS=0;const r2=reach(u).has(b.b);render();const x=document.querySelectorAll('#map .brgcut').length;S.cn.brgN=2;S.cn.brgS=2;S.units.splice(S.units.indexOf(u),1);render();return [r0,r1,r2,x];});
   r.push([brg[0]&&brg[1]&&!brg[2]&&brg[3]===2,'平潭公鐵大橋：受損一級仍可走，兩座都打斷後不能走、地圖畫紅 ✕ '+JSON.stringify(brg)]);
   r.push(...noErr(p,'快速測試'));await p.close();return r;});
@@ -301,10 +302,10 @@ add('平潭的橋：地面部隊可走橋往返島上','medium',async c=>{const 
 add('共軍長程火箭陣地（平潭、長樂、石獅）：可被打擊，受損則長程火箭波數下降','medium',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true,seed:9});const r=[];await L.startGame(p);
   const o=await p.evaluate(()=>{const ids=Object.keys(CNB).filter(k=>CNB[k].kind==='rkt');const out={ids:ids.join(),known:ids.every(k=>S.cn[k]===CNB[k].hp)};
     const w=()=>{computeFire();const m=S.fireNote.match(/長程火箭 (\d+) 波/);return m?+m[1]:-1;};
-    S.msl.rkt=1440;out.w0=w();S.cn.pingtanR=0;out.w1=w();out.share=cnShare('rkt');out.val=cnValue('pingtanR');S.cn.pingtanR=3;
+    S.msl.rkt=MSL.rkt;out.full=MSL.rktLaunch/MSL.rktPer;out.w0=w();S.cn.pingtanR=0;out.w1=w();out.share=cnShare('rkt');out.val=cnValue('pingtanR');S.cn.pingtanR=3;
     out.inList=Object.keys(CNB).filter(k=>CNB[k].kind==='rkt').every(k=>typeof KIND_N[CNB[k].kind]==='string');return out;});
   r.push([o.ids==='pingtanR,changleR,shishiR'&&o.known,'三處長程火箭陣地：'+o.ids]);
-  r.push([o.w0===60&&o.w1===40&&Math.abs(o.share-2/3)<1e-6,'完整時每回合 '+o.w0+' 波；平潭陣地癱瘓後 '+o.w1+' 波（3 處平均分擔 ★）']);
+  r.push([o.w0===o.full&&o.w1===Math.round(o.full*2/3)&&Math.abs(o.share-2/3)<1e-6,'完整時每回合 '+o.w0+' 波；平潭陣地癱瘓後 '+o.w1+' 波（3 處平均分擔 ★）']);
   r.push(...noErr(p,'長程火箭陣地'));await p.close();return r;});
 
 add('中美航艦對決：國軍由電腦、艦載機要下令','medium',async c=>{const r=[];

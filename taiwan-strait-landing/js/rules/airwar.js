@@ -22,14 +22,20 @@ const ptsOf=(n,rate,q)=>sortiesOf(n,rate)*q/AIR.K;
 // 守方攔截彈（公開推估）：愛國者三型 CRI 約 384＋MSE 102、愛國者二型 GEM 約 200、天弓三型 ★約 400（外界推估）
 // 每枚來襲射 2 枚攔截彈；★單枚攔截率：愛國者三型 0.7、天弓三型與愛國者二型 0.5；★每回合最多接戰 21 個連 × 8 枚＝168 枚；只保護機場、港口、城市
 // 彈道飛彈打野外分散、掩蔽的地面部隊：命中率 ★×0.3；打海上移動的船：★×0.1
-const MSL={srbmPer:4,rktPer:8,srbmLaunch:300,rktLaunch:480,rkt:1440,rktR:kmH(340),srbm2026:900,adPerPt:250,adCap:168,
+// 長程火箭（2026-12-12 依 Arostegui《China Maritime Report No.32》2023 修正）：PCH-191 每營 12 輛；2023 年已知東部戰區第 71、72、73 集團軍與南部戰區第 74 集團軍砲兵旅各至少一個營＝48 輛；
+//  ★2028 年起推估東部戰區陸軍遠程火箭旅成軍（報告引述非官方來源：約再 3 個營）＝72 輛；每車 2 個莢艙、370 mm 制導火箭每莢艙 4 枚＝8 枚；射程 220～280 km（取 280 km）；
+//  每營配 12 輛彈藥補給車（一輪再裝填）；★總庫存 3 輪
+//  東風-17、長劍-10：每回合發射量＝發射車數（★每輛每回合一次；長劍-10 每車 3 枚），不再寫死每回合 1～2 包
+const PCH_N=y=>+y>=2028?72:48,HS_PER_L=4,CM_L=75,CM_PER_L=3;
+const MSL={srbmPer:4,rktPer:8,srbmLaunch:300,rktLaunch:PCH_N(2026)*8,rkt:PCH_N(2026)*8*3,rktR:kmH(280),srbm2026:900,adPerPt:250,adCap:168,
   ad2026:{p3:486,p2:200,tk:400},pk:{p3:.7,p2:.5,tk:.5},field:.3,sea:.1,rfScale:900/32};
 function mslInit(){
   const P=S.pools,k=Math.max(.25,(P.rocAD||0)/4);
   S.adI={p3:Math.round(MSL.ad2026.p3*k),p2:Math.round(MSL.ad2026.p2*k),tk:Math.round(MSL.ad2026.tk*k)};
   samSpawn(); // 防空飛彈棋子：把攔截彈分給各營
   lhaSpawn(); // 四川艦（076 型兩棲攻擊艦）：2027 年起
-  S.msl={srbm:Math.round((P.rf||0)*MSL.rfScale),rkt:MSL.rkt};adSync(true);mslSync(true);
+  MSL.rktLaunch=PCH_N(S.era)*8;MSL.rkt=MSL.rktLaunch*3;
+  S.msl={srbm:Math.round((P.rf||0)*MSL.rfScale),rkt:MSL.rkt,hsL:Math.round((P.plaHS||0)/HS_PER_L),cmL:Math.round(CM_L*(P.plaCM||0)/250)};adSync(true);mslSync(true);
   S.msl.srbm0=S.msl.srbm;S.adI0=adTot();
 }
 const adTot=()=>S.adI?S.adI.p3+S.adI.p2+S.adI.tk:0;
@@ -61,6 +67,7 @@ function fireTake(h,soft,noRkt,wp,dry){ // wp：指定火力（'g'｜'s'｜'r'�
   if(k==='s'){if(!dry){S.msl.srbm=Math.max(0,S.msl.srbm-MSL.srbmPer);mslSync(true);}return {k,n:MSL.srbmPer};}
   if(k==='r'){if(!dry)S.msl.rkt=Math.max(0,S.msl.rkt-MSL.rktPer);return {k,n:MSL.rktPer};}
   if((F.hs||0)>0){F.hs--;return {k,n:0,hs:true};} // 東風-17：不受守方攔截，特效畫成高超音速滑翔體
+  if((F.cm||0)>0){F.cm--;return {k,n:MSL.srbmPer,cm:true};} // 長劍-10：一包 4 枚，要過守方防空
   return {k,n:0};
 }
 // 攔截：n 枚來襲，每枚 2 枚攔截彈，先用愛國者三型；回傳突破的枚數（小數）與發射的攔截彈
@@ -73,8 +80,8 @@ function adIntercept(n,h){
 function P_adFix(){if(!S.pools||!S.adI)return;S.pools.rocAD=Math.round(adTot()/MSL.adPerPt);S._ad=S.pools.rocAD;}
 // 一個打擊包的命中率修正：攔截（固定目標）、野外分散部隊、海上移動目標
 function pkgMod(pk,h,t){
-  if(!pk||pk.k==='g')return {m:1,txt:''};
-  let m=1,txt='';const nm=pk.k==='s'?'短程彈道飛彈':'長程火箭';
+  if(!pk||(pk.k==='g'&&!pk.cm))return {m:1,txt:''};
+  let m=1,txt='';const nm=pk.cm?'長劍-10 巡弋飛彈':pk.k==='s'?'短程彈道飛彈':'長程火箭';
   if(covered(h)){const r=adIntercept(pk.n,h);m*=r.surv/pk.n;txt=nm+' '+pk.n+' 枚，守方發射 '+r.I+' 枚攔截彈，約 '+(Math.round(r.surv*10)/10)+' 枚突破';}
   else txt=nm+' '+pk.n+' 枚';
   if(t&&atSea(t)){m*=MSL.sea;txt+='；海上移動目標難以命中（×'+MSL.sea+'）';}
@@ -126,19 +133,19 @@ function computeFire(){
   const P=S.pools,t=S.turn,rs=cnShare('rf'),as=cnShare('air');
   mslSync();adSync();S.adLeft=MSL.adCap;samReset(); // 每個攻方階段：守方各連重新可接戰
   const sP=Math.min(Math.floor(S.msl.srbm/MSL.srbmPer),Math.round(MSL.srbmLaunch/MSL.srbmPer*rs)),rP=Math.min(Math.floor(S.msl.rkt/MSL.rktPer),Math.round(MSL.rktLaunch/MSL.rktPer*cnShare('rkt'))); // 發射車數決定每回合上限；飛彈在實際打擊時才扣
-  const hs=Math.min(P.plaHS,Math.round((t<=3?2:1)*rs));P.plaHS-=hs; // DF-17 hypersonic: not reduced by the defender's air defense
-  const cm0=Math.min(P.plaCM,Math.round((t<=3?2:1)*as));P.plaCM-=cm0;const cm=Math.max(0,cm0-(P.rocAD>=5?1:0)); // cruise missiles are intercepted more easily than ballistic ones
+  const hs=Math.min(Math.floor((P.plaHS||0)/MSL.srbmPer),Math.round((S.msl.hsL||0)/MSL.srbmPer*rs));P.plaHS-=hs*MSL.srbmPer; // 東風-17：每包 4 枚，發射車數決定上限；滑翔彈頭不受守方攔截
+  const cm=Math.min(Math.floor((P.plaCM||0)/MSL.srbmPer),Math.floor((S.msl.cmL||0)*CM_PER_L/MSL.srbmPer*rs));P.plaCM-=cm*MSL.srbmPer; // 長劍-10：每包 4 枚，打擊時要過守方防空（fireTake 的 cm）
   airSync();const fr=AIR.strike[S.airCtl||'mid']||.4,plaSor=sortiesOf(S.air?S.air.PLA:0,AIR.PLArate)*as*fr+cvIdx().reduce((a,i)=>{const s=sortiesOf(S.air?S.air.cvF[i]:0,AIR.CV[i].rate),w=cvwA(i);return a+s*(w?0:fr);},0); // 有棋子的航艦：對地份額改由艦載機實際空襲（cvwStrike），不再換算成火力點數
   const air=Math.max(0,Math.round(plaSor/AIR.perFire)); // ★陸基機出擊架次依制空狀況分配給對地打擊；航艦艦載機依任務分配的對地比例；每 10 架次＝1 點 // ★出擊架次依制空狀況分配給對地打擊，每 10 架次＝1 點
   const add=S.mods.fireAdd[t]||0,sd=S.sead?1:0; // 守方防空不再直接扣火力點數：改在每個打擊包實際攔截
   S.fireNote=(rs<1||as<1?'大陸基地受損：火箭軍旅可用 '+Math.round(rs*100)+'%、機場可用 '+Math.round(as*100)+'%。':'')+'短程彈道飛彈 '+sP+' 波（每波 4 枚，存量 '+S.msl.srbm+' 枚）＋長程火箭 '+rP+' 波（每波 8 枚，只打得到台灣西半部，存量 '+
-      S.msl.rkt+' 枚）'+(hs?'＋東風-17 '+hs:'')+(cm?'＋巡弋飛彈 '+cm:'')+'＋空軍 '+air+(sd?'＋防空壓制 1':'')+'（守方攔截彈 '+adTot()+' 枚，每回合最多接戰 '+(S.sam?samCap():MSL.adCap)+' 枚）'+(S.weather.fire?'－天候 '+(-S.weather.fire):'')+
+      S.msl.rkt+' 枚）'+(hs?'＋東風-17 '+hs+' 波（每波 4 枚，存量 '+P.plaHS+' 枚）':'')+(cm?'＋長劍-10 巡弋飛彈 '+cm+' 波（每波 4 枚，存量 '+P.plaCM+' 枚）':'')+'＋空軍 '+air+(sd?'＋防空壓制 1':'')+'（守方攔截彈 '+adTot()+' 枚，每回合最多接戰 '+(S.sam?samCap():MSL.adCap)+' 枚）'+(S.weather.fire?'－天候 '+(-S.weather.fire):'')+
       (add?(add>0?'＋':'－')+'事件 '+Math.abs(add):'');
   let lam=0;if(!lamManual())for(const e of S.units.filter(e=>e.side==='atk'&&isEsc(e)&&alive(e)&&e.mag&&e.mag.lam>=LAM.per)){e.mag.lam-=LAM.per;lam++;} // ★每艘 055／052D 每回合發射 4 枚對地巡弋飛彈＝1 點火力
   if(lam)S.fireNote+='＋艦射對地巡弋飛彈 '+lam;
   const pb=S.owner[MAGONG]==='atk'?1:0; // 澎湖前進基地
   if(pb)S.fireNote+='＋澎湖前進基地 1';
-  const g=Math.max(0,hs+cm+air+sd+S.weather.fire+add+pb+lam);S.fpk={g,s:sP,r:rP,hs};
+  const g=Math.max(0,hs+cm+air+sd+S.weather.fire+add+pb+lam);S.fpk={g,s:sP,r:rP,hs,cm};
   return Math.max(1,g+sP+rP);
 }
 // 空戰參數：隱形機占比（共軍、盟軍；台灣沒有）、反隱形感測抵銷、電子戰強度

@@ -34,6 +34,9 @@ function baseTagsSVG(){
   }
   return o;
 }
+// 基地名稱標籤：白底色框（同台灣機場標籤 .btag），放在圖示左或右；cls＝us／jp（美日基地的框色）
+function mlPill(n,left,cls){const fs=9,w=n.length*fs+8,h=fs+6,x=left?-13-w:13;
+  return '<g class="mlp'+(cls?' '+cls:'')+'"><rect x="'+x+'" y="'+(-h/2+.5)+'" width="'+w+'" height="'+h+'" rx="3"/><text x="'+(x+w/2)+'" y="'+(fs*.36+.5).toFixed(1)+'">'+n+'</text></g>';}
 function baseMarkersSVG(){
   const P=basePx(),strikeOn=humanTurn()&&S.phase==='atk'&&S.mode==='strike',dOn=(humanTurn()&&S.phase==='def'&&S.mode==='strike'&&S.dfire>0&&lrOK())||tomOn();
   let o='';
@@ -42,12 +45,12 @@ function baseMarkersSVG(){
     const shape=B.kind==='rkt'?'<polygon class="mcb" points="-9,-7 9,-7 0,9"/>':B.kind==='rf'?'<polygon class="mcb" points="0,-10 10,0 0,10 -10,0"/>':B.kind==='air'?'<polygon class="mcb" points="0,-9 9,7 -9,7"/>':B.kind==='navy'?'<rect class="mcb" x="-8" y="-8" width="16" height="16"/>':B.kind==='brg'?'<rect class="mcb" x="-11" y="-6" width="22" height="12" rx="2"/>':B.kind==='isr'?'<polygon class="mcb" points="0,-10 3,-3 10,0 3,3 0,10 -3,3 -10,0 -3,-3"/>':'<circle class="mcb" r="8"/>';
     const pd=(S.cnPend&&S.cnPend.id===id)||(S.afPend&&S.afPend.x.cn===id);
     o+='<g class="mcg'+(hp>0?'':' off')+(pd?' pend':'')+'" data-cn="'+id+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+US.toFixed(3)+')"><circle r="24" fill="transparent" class="hit"/>'+
-        shape+'<text class="mnum" y="4">'+hp+'</text>'+(tg?'<circle class="ttg d" r="16"/>':'')+'<text class="mlb" x="'+(B.side==='l'?-13:13)+'" y="3"'+(B.side==='l'?' text-anchor="end"':'')+'>'+B.n+'</text></g>';
+        shape+'<text class="mnum" y="4">'+hp+'</text>'+(tg?'<circle class="ttg d" r="16"/>':'')+mlPill(B.n,B.side==='l')+'</g>';
   }
   for(const [b,B] of Object.entries(BASES)){
     const pt=P['b'+b];if(!pt)continue;const [x,y]=pt,us=S.fx.units.filter(f=>f.base===b),live=us.filter(f=>f.hp>0).length,act=us.some(fxActive),tg=strikeOn&&baseTargets(b).length;
     o+='<g class="mbg" data-b="'+b+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+US.toFixed(3)+')"><circle r="24" fill="transparent" class="hit"/><circle class="mbd '+
-        B.c.toLowerCase()+(act?' on':'')+'" r="10"/><text class="mnum'+(act?' w':'')+'" y="4">'+live+'</text>'+(tg?'<circle class="ttg" r="16"/>':'')+'<text class="mlb" x="14" y="4">'+B.n+'</text></g>';
+        B.c.toLowerCase()+(act?' on':'')+'" r="10"/><text class="mnum'+(act?' w':'')+'" y="4">'+live+'</text>'+(tg?'<circle class="ttg" r="16"/>':'')+mlPill(B.n,false,B.c.toLowerCase())+'</g>';
   }
   return o;
 }
