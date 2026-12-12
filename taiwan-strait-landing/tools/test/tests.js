@@ -57,6 +57,7 @@ add('載入、更新日誌、關卡判定、海上突擊規則','quick',async c=
   r.push([cov.every(x=>x[1]),'彈道飛彈防禦涵蓋重要地點（宜蘭、蘇澳、台東、志航、花蓮、新竹、桃園、清泉崗）'+cov.filter(x=>!x[1]).map(x=>' 缺：'+x[0]).join('')]);
   r.push([await p.evaluate(()=>{const b=document.getElementById('btnLand');return !!b&&!b.hidden;}),'你是攻方：登陸提示按鈕顯示']);
   r.push([await p.evaluate(()=>{const t=TER[SPOT.tcport],sea=nbrs(t.c,t.r).find(n=>n.t==='sea'),land=nbrs(t.c,t.r).find(n=>n.t!=='sea'&&!n.cliff);S.mines=S.mines||{};S.mines[sea.k]=1;S.mines[land.k]=1;render();return Object.keys(S.mines).length>=2&&document.querySelectorAll('#map .mine').length===0;}),'你是攻方：地圖上看不到守方的布雷區']);
+  r.push([await p.evaluate(()=>S.ledMax&&S.ledMax['PLA:srbm']===S.msl.srbm0&&S.ledMax['PLA:rkt']===MSL.rkt),'彈藥存量的滿載量＝開局量（不是第一次打開面板時的量）']);
   const brg=await p.evaluate(()=>{const b=BRIDGES.find(x=>x.n==='公鐵大橋'),h=TER[b.a],u=mkUnit('atk','inf',h.k,{});S.units.push(u);const r0=reach(u).has(b.b);S.cn.brgN=1;const r1=reach(u).has(b.b);S.cn.brgN=0;S.cn.brgS=0;const r2=reach(u).has(b.b);render();const x=document.querySelectorAll('#map .brgcut').length;S.cn.brgN=2;S.cn.brgS=2;S.units.splice(S.units.indexOf(u),1);render();return [r0,r1,r2,x];});
   r.push([brg[0]&&brg[1]&&!brg[2]&&brg[3]===2,'平潭公鐵大橋：受損一級仍可走，兩座都打斷後不能走、地圖畫紅 ✕ '+JSON.stringify(brg)]);
   r.push(...noErr(p,'快速測試'));await p.close();return r;});

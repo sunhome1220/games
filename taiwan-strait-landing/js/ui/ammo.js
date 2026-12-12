@@ -45,6 +45,7 @@ function defLedgerBars(){
 //  看得到什麼：觀戰／雙方都由真人操作＝四軍確切數字；操作守方＝國軍（盟軍由你操作時加美軍、日軍），操作攻方＝解放軍；
 //  對方只看得到「情報估計」：守方靠美國情報（不介入時沒有），攻方靠自己的偵察；★估計誤差：美國情報 ±15%、共軍偵察 ±20%、對美日 ±25%（推估）
 const LEDF={TW:'國軍',PLA:'解放軍',US:'美軍',JP:'日軍'};
+const ledInit=()=>{S.ledMax={};for(const F of Object.keys(LEDF))ledRows(F);}; // 開局（戰前集結之後、第一次開火之前）記下各項滿載量；之後只會因補充而增加
 function ledMax(k,v){S.ledMax=S.ledMax||{};if(!(S.ledMax[k]>=v))S.ledMax[k]=v;return S.ledMax[k];}
 const sumU=(f,g)=>S.units.filter(u=>alive(u)&&f(u)).reduce((a,u)=>a+(g(u)||0),0);
 function ledRows(F){ // 回傳 [[名稱,現有,滿載]]（只列有東西的）

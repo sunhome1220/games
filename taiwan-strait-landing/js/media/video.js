@@ -65,6 +65,7 @@ async function simRun(quiet){
   applyEra();applyFxScenario();log(applyMonth().join('；')+'。');applyWhatIf();airInit();mslInit();
   const b=$('#optBuild').value,fx=applyBuildup(b);log('戰前集結：'+BUILDUP.find(x=>x.id===b).label+'。'+fx.join('、'));
   applyPlan();
+  ledInit();
   S.lastSnap=snap();log('純模擬開始。判定回合：第 '+S.T+' 回合。');
   if(!quiet)recordFrame();
   const done=new Promise(r=>{REC.resolve=r;});
