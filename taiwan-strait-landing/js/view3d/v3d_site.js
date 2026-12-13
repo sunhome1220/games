@@ -66,35 +66,65 @@ function v3SFrame(){ // 依畫面上的格子寬度決定畫什麼（每個要�
   if(V3UR.ptown){V3UR.ptown.visible=pt;V3UR.ptown.material.opacity=.5*(bld?1:Math.max(0,(hp-14)/12));}
 }
 
-/* ---------- 地標：淡江大橋（2026-12-12）----------
-   2D 只在放大到最大時顯示（render_outer.js 的 LANDMARKS、djbGeo）；3D 是真的模型：橋面、兩腳向上合攏的橋塔、斜張索，
-   方位與尺寸同 2D 圖示（圖示單位 × R × .055，和城市建築一樣是誇大的示意大小）。鏡頭拉近、格子在畫面上寬 ≥ V3LM_HP 像素才顯示，
-   名稱標籤（白底圓角，同 2D）立在塔頂上方，固定螢幕大小。 */
-const V3LM={g:null,sp:null,e:null};const V3LM_HP=90;
+/* ---------- 地標（2026-12-12 淡江大橋；2026-12-13 台北101、總統府、高雄85大樓、彰化大佛）----------
+   2D 只在放大到最大時顯示（render_outer.js 的 LANDMARKS）；3D 是真的小模型，外形照 2D 圖示、尺寸用同一組圖示單位（× R × .055，
+   和城市建築一樣是誇大的示意大小）。同 2D：鏡頭拉到最近（V3.view.dist ≤ V3LM_DIST，最小 40）才顯示；名稱標籤（白底圓角，同 2D）立在模型頂端上方，固定螢幕大小。
+   顏色：101 綠色玻璃帷幕、總統府紅磚白飾帶、85 大樓灰藍玻璃、大佛深灰、淡江大橋白色。 */
+const V3LM={items:[]};const V3LM_DIST=46;
 function v3LMFree(){
-  if(V3LM.g){V3.scene.remove(V3LM.g);V3LM.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});V3LM.g=null;}
-  if(V3LM.sp){V3.scene.remove(V3LM.sp);V3LM.sp.material.dispose();V3LM.sp=null;}
+  for(const it of V3LM.items){V3.scene.remove(it.g);it.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
+    if(it.sp){V3.scene.remove(it.sp);it.sp.material.dispose();}}
+  V3LM.items=[];
+}
+function v3LMMat(c,r){return new V3.T.MeshStandardMaterial({color:c,roughness:r==null?.6:r});}
+function v3LMBox(g,m,w,h,d,x,y,z){const o=new V3.T.Mesh(new V3.T.BoxGeometry(w,h,d),m);o.position.set(x||0,(y||0)+h/2,z||0);g.add(o);return o;}
+function v3LMFrus(g,m,b,t,h,y,sides){ /* 方形（sides=4）或圓形截錐：b／t＝底／頂的半寬 */
+  const n=sides||4,k=n===4?Math.SQRT2:1,o=new V3.T.Mesh(new V3.T.CylinderGeometry(t*k,b*k,h,n),m);o.position.y=y+h/2;if(n===4)o.rotation.y=Math.PI/4;g.add(o);return o;}
+const V3LM_MODEL={ // 圖示單位；回傳模型頂端高度（標籤放在上面）
+  '台北101':(g,k)=>{const m=v3LMMat(0x8fb3a8,.35),w=v3LMMat(0xdfe5e2);v3LMFrus(g,m,2.1*k,1.6*k,2.5*k,0);
+    for(let i=0;i<5;i++)v3LMFrus(g,m,1.2*k,1.8*k,1.2*k,(2.5+i*1.2)*k);v3LMBox(g,m,1.4*k,.9*k,1.4*k,0,8.5*k);
+    const sp=new V3.T.Mesh(new V3.T.CylinderGeometry(.08*k,.14*k,2.2*k,6),w);sp.position.y=10.5*k;g.add(sp);return 11.6*k;},
+  '總統府':(g,k)=>{const m=v3LMMat(0xb5654a,.8),w=v3LMMat(0xe8e2d6,.7);
+    v3LMBox(g,m,3.6*k,2.4*k,10.4*k,0,0,0); /* 主樓：南北長、正面朝東 */
+    for(const z of [-3.5,3.5])v3LMBox(g,m,3.8*k,3.5*k,1*k,0,0,z*k);
+    v3LMBox(g,w,3.8*k,.25*k,10.6*k,0,2.4*k);v3LMBox(g,m,2*k,6.4*k,2*k,.9*k,0);
+    v3LMFrus(g,w,1.05*k,.05*k,1.4*k,6.4*k);return 7.8*k;},
+  '高雄85大樓':(g,k)=>{const m=v3LMMat(0x6d7a86,.35),w=v3LMMat(0xdfe5e2);
+    for(const x of [-1.9,1.9])v3LMBox(g,m,1.6*k,6.2*k,2.6*k,x*k,0);
+    v3LMBox(g,m,2.2*k,5.8*k,2.6*k,0,3.8*k);
+    const sp=new V3.T.Mesh(new V3.T.CylinderGeometry(.08*k,.14*k,2*k,6),w);sp.position.y=10.6*k;g.add(sp);return 11.6*k;},
+  '彰化大佛':(g,k)=>{const m=v3LMMat(0x4a4a48,.75),b=v3LMMat(0xcfc8b8,.9);
+    v3LMFrus(g,b,5.4*k,5.4*k,1.1*k,-1.1*k,24);v3LMFrus(g,m,4.4*k,1.5*k,5.1*k,0,24);
+    for(const [r,y] of [[1.25,6.3],[.55,7.7]]){const o=new V3.T.Mesh(new V3.T.SphereGeometry(r*k,20,14),m);o.position.y=y*k;g.add(o);}return 8.3*k;},
+  '淡江大橋':(g,k,ctx)=>{ /* 方位與 2D 同（djbGeo）；橋面高過兩端地面，橋塔從水面立起 */
+    const G=djbGeo(),[cx,cz]=ctx.c,W=p=>[cx+p[0]*k,cz+p[1]*k],[tx,tz]=W(G.T),yb=Math.max(0,v3Height(tx,tz)),T=V3.T;
+    const yd=Math.max(v3Height(...W(G.A)),v3Height(...W(G.B)),yb)+.35*k,dy=yd-yb,H=dy+DJB.th*k,mat=v3LMMat(0xeeece6);
+    g.position.set(tx,yb,tz);g.rotation.y=Math.atan2(-G.u[1],G.u[0]);
+    const dk=new T.Mesh(new T.BoxGeometry(DJB.L*k,.3*k,1.1*k),mat);dk.position.set(-G.t*k,dy,0);g.add(dk);
+    const b=1.3*k,len=Math.hypot(H,b);
+    for(const sg of [1,-1]){const l=new T.Mesh(new T.BoxGeometry(.45*k,len,.45*k),mat);l.position.set(0,H/2,sg*b/2);l.rotation.x=Math.atan2(-sg*b,H);g.add(l);}
+    const pos=[];for(const d of G.cd)pos.push(0,H-k,0,d*k,dy+.15*k,0);
+    const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.add(new T.LineSegments(cg,new T.LineBasicMaterial({color:0x8a8780,transparent:true,opacity:.85})));
+    return H;}};
+function v3LMLabel(n){ // 名稱標籤：白底圓角（同 2D .lmp）；錨點＝標籤底下 3 單位
+  const fs=9,w=n.length*fs+8,h=fs+6,el=document.createElementNS('http://www.w3.org/2000/svg','g'),m0=v3OMeasurer();
+  el.innerHTML='<rect x="'+(-w/2)+'" y="'+(-h-3)+'" width="'+w+'" height="'+h+'" rx="3" fill="#fff" stroke="#33403a" stroke-width="1.3"/><text x="0" y="'+(-h/2-3+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#1b2320">'+n+'</text>';
+  m0.appendChild(el);const e=v3OTexFor(el,{strip:false});m0.removeChild(el);return e;
 }
 function v3LMBuild(){
-  const lm=typeof djbGeo==='function'&&LANDMARKS.find(x=>x[0]==='淡江大橋');if(!lm)return;
-  const T=V3.T,k=R*.055*V3K,G=djbGeo(),[cx,cz]=v3LL(lm[1],lm[2]),W=p=>[cx+p[0]*k,cz+p[1]*k],[tx,tz]=W(G.T);
-  const yb=Math.max(0,v3Height(tx,tz)),yd=Math.max(v3Height(...W(G.A)),v3Height(...W(G.B)),yb)+.35*k,dy=yd-yb,H=dy+DJB.th*k;
-  const g=new T.Group(),mat=new T.MeshStandardMaterial({color:0xeeece6,roughness:.6});g.position.set(tx,yb,tz);g.rotation.y=Math.atan2(-G.u[1],G.u[0]);
-  const dk=new T.Mesh(new T.BoxGeometry(DJB.L*k,.3*k,1.1*k),mat);dk.position.set(-G.t*k,dy,0);g.add(dk);
-  const b=1.3*k,len=Math.hypot(H,b);
-  for(const sg of [1,-1]){const l=new T.Mesh(new T.BoxGeometry(.45*k,len,.45*k),mat);l.position.set(0,H/2,sg*b/2);l.rotation.x=Math.atan2(-sg*b,H);g.add(l);}
-  const pos=[];for(const d of G.cd)pos.push(0,H-k,0,d*k,dy+.15*k,0);
-  const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.add(new T.LineSegments(cg,new T.LineBasicMaterial({color:0x8a8780,transparent:true,opacity:.85})));
-  g.visible=false;V3.scene.add(g);V3LM.g=g;
-  const fs=9,w=lm[0].length*fs+8,h=fs+6,n=document.createElementNS('http://www.w3.org/2000/svg','g'),m0=v3OMeasurer();
-  n.innerHTML='<rect x="'+(-w/2)+'" y="'+(-h-3)+'" width="'+w+'" height="'+h+'" rx="3" fill="#fff" stroke="#33403a" stroke-width="1.3"/><text x="0" y="'+(-h/2-3+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#1b2320">'+lm[0]+'</text>';
-  m0.appendChild(n);const e=v3OTexFor(n,{strip:false});m0.removeChild(n);if(e.dead)return;
-  const sp=new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false,opacity:0}));sp.renderOrder=3;sp.visible=false;sp.position.set(tx,yb+H,tz);
-  V3.scene.add(sp);V3LM.sp=sp;V3LM.e=e;
-  e.ready(()=>{if(V3LM.sp!==sp)return;sp.material.map=e.tex;sp.material.opacity=1;sp.material.needsUpdate=true;sp.center.set((0-e.bx)/e.bw,1-(0-e.by)/e.bh);v3Wake();});
+  if(typeof LANDMARKS==='undefined')return;const T=V3.T,k=R*.055*V3K;
+  for(const [n,lon,lat] of LANDMARKS){const f=V3LM_MODEL[n];if(!f)continue;
+    const c=v3LL(lon,lat),g=new T.Group();g.position.set(c[0],v3Height(c[0],c[1]),c[1]);
+    const top=f(g,k,{c});g.visible=false;V3.scene.add(g);
+    const it={n,g,sp:null,e:null};V3LM.items.push(it);
+    const e=v3LMLabel(n);if(e.dead)continue;
+    const sp=new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false,opacity:0}));sp.renderOrder=3;sp.visible=false;
+    sp.position.set(g.position.x,g.position.y+top,g.position.z);V3.scene.add(sp);it.sp=sp;it.e=e;
+    e.ready(()=>{if(it.sp!==sp||!V3LM.items.includes(it))return;sp.material.map=e.tex;sp.material.opacity=1;sp.material.needsUpdate=true;sp.center.set((0-e.bx)/e.bw,1-(0-e.by)/e.bh);v3Wake();});
+  }
 }
 function v3LMFrame(){
-  if(!V3LM.g)return;const on=1.7*R*(V3U.ppu||1)>=V3LM_HP;V3LM.g.visible=on;
-  const sp=V3LM.sp;if(!sp)return;sp.visible=on&&!!sp.material.map;if(!sp.visible)return;
-  const q=v3UScale()*V3U.m*(V3O.K*V3F.S/V3U.px),p=sp.position;sp.scale.set(V3LM.e.bw*q,V3LM.e.bh*q,1);sp.material.opacity=v3Occ(p.x,p.y+.2,p.z)?0:1;
+  if(!V3LM.items.length)return;const on=V3.view.dist<=V3LM_DIST,q=v3UScale()*V3U.m*(V3O.K*V3F.S/V3U.px);
+  for(const it of V3LM.items){it.g.visible=on;const sp=it.sp;if(!sp)continue;sp.visible=on&&!!sp.material.map;if(!sp.visible)continue;
+    const p=sp.position;sp.scale.set(it.e.bw*q,it.e.bh*q,1);sp.material.opacity=v3Occ(p.x,p.y+.2,p.z)?0:1;}
 }
