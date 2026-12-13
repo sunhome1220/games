@@ -337,20 +337,20 @@ th{color:#9fb0c8;font-weight:600}
 </div>
 </section>
 
-<script src="js/models.js?v=2026-11-29.06"></script>
-<script src="js/broadcast.js?v=2026-11-29.06"></script>
-<script src="js/haptics.js?v=2026-11-29.06"></script>
-<script src="js/feedback.js?v=2026-11-29.06"></script>
-<script src="js/routemap.js?v=2026-11-29.06"></script>
-<script src="js/gamepad.js?v=2026-11-29.06"></script>
-<script src="js/stats.js?v=2026-11-29.06"></script>
-<script src="js/quiz.js?v=2026-11-29.06"></script>
-<script src="js/radio.js?v=2026-11-29.06"></script>
-<script src="js/share.js?v=2026-11-29.06"></script>
-<script src="js/events.js?v=2026-11-29.06"></script>
-<script src="js/lines.js?v=2026-11-29.06"></script>
-<script src="js/render3d.js?v=2026-11-29.06"></script>
-<script src="js/sim.js?v=2026-11-29.06"></script>
+<script src="js/models.js?v=2026-12-13.01"></script>
+<script src="js/broadcast.js?v=2026-12-13.01"></script>
+<script src="js/haptics.js?v=2026-12-13.01"></script>
+<script src="js/feedback.js?v=2026-12-13.01"></script>
+<script src="js/routemap.js?v=2026-12-13.01"></script>
+<script src="js/gamepad.js?v=2026-12-13.01"></script>
+<script src="js/stats.js?v=2026-12-13.01"></script>
+<script src="js/quiz.js?v=2026-12-13.01"></script>
+<script src="js/radio.js?v=2026-12-13.01"></script>
+<script src="js/share.js?v=2026-12-13.01"></script>
+<script src="js/events.js?v=2026-12-13.01"></script>
+<script src="js/lines.js?v=2026-12-13.01"></script>
+<script src="js/render3d.js?v=2026-12-13.01"></script>
+<script src="js/sim.js?v=2026-12-13.01"></script>
 <script>
 'use strict';
 // 每次更新遊戲都要改 VERSION（可執行 python3 taipei-mrt-driver/tools/bump_version.py 2026-xx-xx.nn）；頁面會定期抓自己比對，有新版就提示
@@ -358,7 +358,7 @@ const DRIVER_DEFAULT='ANDY',DRIVER_MAX=12;
 // 駕駛名稱：預設 ANDY，可在選單的設定裡修改；去掉前後空白、最多 12 字、空白時回到預設
 function drvName(){const s=String((typeof SET!=='undefined'&&SET.driver)||'').trim().slice(0,DRIVER_MAX);return s||DRIVER_DEFAULT;}
 const escHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2026-11-29.06';
+const VERSION='2026-12-13.01';
 
 /* ========================= 小工具 ========================= */
 const rgb=a=>`rgb(${a[0]|0},${a[1]|0},${a[2]|0})`;
@@ -447,8 +447,10 @@ const PCOL=['#d9534f','#5bc0de','#f0ad4e','#5cb85c','#9b59b6','#ecf0f1','#34495e
 
 /* ========================= 遊戲狀態 ========================= */
 let G=null;          // 目前這一班
-let SET={line:'red',from:27,to:25,theme:'auto',assist:true,voice:false,snd:true,model:'auto',driver:'ANDY',atpStrict:false,nameplate:true,fqListen:false,fqLevel:'g5',radio:true,radioNoise:'light',quality:'auto',events:true,evRate:'mid',evOff:[],bcOn:true,bcLangs:['zh','en','ja','ko'],bcJk:'part',haptic:true};
+let SET={line:'red',from:27,to:25,theme:'auto',assist:true,voice:false,snd:true,model:'auto',driver:'ANDY',atpStrict:false,nameplate:true,fqListen:false,fqLevel:'g5',radio:true,radioNoise:'light',quality:'auto',events:true,evRate:'mid',evOff:['intercom'],evDef:2,bcOn:true,bcLangs:['zh','en','ja','ko'],bcJk:'part',haptic:true};
 const saved=store('mrt-set');if(saved)Object.assign(SET,saved);
+// 舊版存檔：乘客緊急對講（要逐節檢查車廂）改為預設關閉，只在第一次升級時套用；之後想開再到設定勾選，不會被改回去
+if(saved&&!(saved.evDef>=2)){SET.evDef=2;const o=new Set(SET.evOff||[]);o.add('intercom');SET.evOff=[...o];store('mrt-set',SET);}
 if(!LINES[SET.line])SET.line='red';
 
 /* 模擬核心（關卡建立、物理、ATP、計分、車門、主控器）在 js/sim.js；以下只留碰 DOM 的部分 */
@@ -1126,16 +1128,18 @@ function syncAct(g){
 }
 function drawCaptions(){
   if(!BCAP||!SET.bcOn)return;
-  const el=performance.now()-BCAP.t0;if(el>BCAP.dur){BCAP=null;return;}
-  const a=Math.min(1,(BCAP.dur-el)/1000,el/200),ls=BCAP.lines,lh=21,w=Math.min(W*0.5,380),h=ls.length*lh+12;
+  const now=performance.now(),el=now-BCAP.t0;if(el>BCAP.dur){BCAP=null;return;}
+  // 一次只顯示正在播的那一種語言（見 js/broadcast.js）
+  const idx=bcCurIdx(now);
+  if(BCAP.shown!==idx){BCAP.shown=idx;BCAP.shownT=now;}
+  const l=BCAP.lines[idx];if(!l)return;
+  const a=Math.min(1,(BCAP.dur-el)/1000,(now-BCAP.shownT)/200+0.15),lh=21,w=Math.min(W*0.5,380),h=lh+12;
   const x=land?(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ll'))||6)+78:10,y=dashTop-h-(land?82:64);
   X.globalAlpha=a;X.fillStyle='rgba(8,12,20,.82)';rr(x,y,w,h,10);X.fill();
-  ls.forEach((l,i)=>{
-    const yy=y+6+i*lh+lh/2;
-    X.fillStyle=l.tag;rr(x+8,yy-8,48,16,8);X.fill();T(l.name,x+32,yy,10,'#10151f','center',800);
-    X.font='600 12.5px sans-serif';let fs=12.5;const maxW=w-70;while(X.measureText(l.text).width>maxW&&fs>8){fs-=0.5;X.font='600 '+fs+'px sans-serif';}
-    T(l.text,x+62,yy,fs,l.voice?'#eef2f8':'#8fa0b8','left',600);
-  });
+  const yy=y+6+lh/2;
+  X.fillStyle=l.tag;rr(x+8,yy-8,48,16,8);X.fill();T(l.name,x+32,yy,10,'#10151f','center',800);
+  X.font='600 12.5px sans-serif';let fs=12.5;const maxW=w-70;while(X.measureText(l.text).width>maxW&&fs>8){fs-=0.5;X.font='600 '+fs+'px sans-serif';}
+  T(l.text,x+62,yy,fs,l.voice?'#eef2f8':'#8fa0b8','left',600);
   X.globalAlpha=1;
 }
 function drawEvBanner(g){
