@@ -9,7 +9,7 @@ function v3SKind(h){return h.t==='air'?'air':h.t==='port'?'port':h.t==='city'?'c
 function v3SiteSync(){
   if(!V3.ready||!window.tileDetail0)return;
   const sig=V3.exag+'|'+SC;if(sig===V3S.sig)return;v3SFree();v3URFree();v3LMFree();V3S.sig=sig;
-  v3URBuild();v3LMBuild();
+  v3URBuild();v3LMBuild();if(typeof v3RiverSync==='function')v3RiverSync();
   const T=V3.T,s=.6*SC*V3K,m0=v3OMeasurer();if(!V3S.geo)V3S.geo=new T.PlaneGeometry(1,1);
   for(const h of Object.values(TER)){
     const kd=v3SKind(h);if(!kd||kd==='city'||kd==='town')continue; // 城市與城鎮不貼圖（改用 3D 建築）
@@ -58,7 +58,7 @@ function v3URBuild(){
   V3UR.pcity=mp(cities,.95);V3UR.ptown=mp(towns,.55);
 }
 function v3SFrame(){ // 依畫面上的格子寬度決定畫什麼（每個要畫的影格都呼叫）
-  v3LMFrame();
+  v3LMFrame();if(typeof v3RVFrame==='function')v3RVFrame();
   if(!V3UR.city&&!V3UR.town&&!V3UR.pcity)return;const hp=1.7*R*(V3U.ppu||1);
   const bld=hp>=26,pt=hp>=14;
   if(V3UR.city)V3UR.city.visible=bld;if(V3UR.town)V3UR.town.visible=bld;
