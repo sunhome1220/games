@@ -10,7 +10,7 @@ function farChip(x,y,nm,tag,col,key){
     '<text class="far-lbl" x="'+x+'" y="'+r(t+f1+2.5*k)+'" style="font-size:'+r(f1)+'px">'+nm+'</text>'+(tag?'<text class="far-tag" x="'+x+'" y="'+r(t+f1+f2+5*k)+'" fill="'+col+'" style="font-size:'+r(f2)+'px">'+tag+'</text>':'')+'</g>';}
 let GUAM_LL=null; // 關島示意位置（供海底地形判斷）
 // 外圍示意區的地標：以真實經緯度定位（粗格座標 = 細格像素 / KS），陸地形狀見 ISLANDS
-// 知名地標：只在放大到 900% 以上時顯示（#map.zhi），不能點選、不影響規則。位置為實際經緯度；圖示以底部中央為原點、高約 10 單位
+// 知名地標：只在放大到最大（1000%）時顯示（#map.zhi），不能點選、不影響規則。位置為實際經緯度；圖示以底部中央為原點、高約 10 單位
 const LM_SEG=[0,1,2,3,4].map(i=>'M-1.2 '+(-2.5-i*1.2)+'L-1.8 '+(-3.7-i*1.2)+'L1.8 '+(-3.7-i*1.2)+'L1.2 '+(-2.5-i*1.2)+'Z').join('');
 const LANDMARKS=[
   ['台北101',121.5645,25.0340,'<path d="M-2.1 0L-1.6 -2.5L1.6 -2.5L2.1 0Z'+LM_SEG+'M-.7 -8.5L-.7 -9.4L.7 -9.4L.7 -8.5Z"/><path class="ln" d="M0 -9.4L0 -11.6"/>'],
@@ -18,12 +18,25 @@ const LANDMARKS=[
   ['高雄85大樓',120.3000,22.6117,'<path d="M-2.7 0L-2.7 -6.2L-1.1 -6.2L-1.1 -9.6L1.1 -9.6L1.1 -6.2L2.7 -6.2L2.7 0L1.1 0L1.1 -3.8L-1.1 -3.8L-1.1 0Z"/><path class="ln" d="M0 -9.6L0 -11.6"/>'],
   ['彰化大佛',120.5497,24.0780,'<circle cx="0" cy="-6.3" r="1.25"/><circle cx="0" cy="-7.7" r=".55"/>'+
     '<path d="M-1.5 -5.1Q-3.1 -3.6 -3.6 -1.9L-4.8 -1.2L-4.8 0L4.8 0L4.8 -1.2L3.6 -1.9Q3.1 -3.6 1.5 -5.1Z"/><path d="M-5.4 .4L5.4 .4L4.4 1.5L-4.4 1.5Z"/>'],
-  ['淡江大橋',121.4180,25.1700,'<path class="ln" d="M-8 -1.6L8 -1.6M-1.5 0L-1.5 -9M-1.5 -8.6L-7 -1.6M-1.5 -7.4L-5.2 -1.6M-1.5 -6.2L-3.4 -1.6M-1.5 -8.6L6.5 -1.6M-1.5 -7.4L4.3 -1.6M-1.5 -6.2L2 -1.6"/>']];
-function landmarkSVG(){
+  ['淡江大橋',121.41778,25.17531,()=>djbSVG(),9.4]]; // 位置：維基百科（橋中心）；第 5 欄＝名稱標籤的上緣（預設 1.2）
+/* 淡江大橋（2026-12-12）：單塔不對稱斜張橋，主橋 920 m、主跨 450 m、塔高 211 m（維基百科）；跨淡水河口，東接淡水、西接八里（橋身約東北—西南走向，★方位角 40° 為依地圖推估）；
+   橋塔偏向淡水側（知新聞 2025-09）；塔形「雙手合十」，畫成兩腳向上合攏。2D 圖示與 3D 模型用同一組尺寸（圖示單位，見 DJB） */
+const DJB={brg:40,L:18,tw:.25,th:11};
+function djbGeo(){ // 圖示座標（x 向東、y 向南、h 向上）：橋面兩端、塔腳、塔頂、斜張索落點
+  const a=DJB.brg*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a),hl=DJB.L/2,t=DJB.tw*hl,P=d=>[ux*d,uy*d];
+  const cd=[-3,-5.5,-8,-10.5,2.2,4,5.8]; /* 斜張索落點：距橋塔的距離，八里側（主跨）較長 */
+  return {A:P(-hl),B:P(hl),T:P(t),u:[ux,uy],t,cd,cab:cd.map(d=>P(t+d))};}
+function djbSVG(){const g=djbGeo(),f=v=>v.toFixed(2),[tx,ty]=g.T,top=ty-DJB.th;
+  const dk='M'+f(g.A[0])+' '+f(g.A[1])+'L'+f(g.B[0])+' '+f(g.B[1]);
+  return '<path class="dk" d="'+dk+'"/><path class="dk2" d="'+dk+'"/>'+
+    '<path class="ln cb" d="'+g.cab.map(p=>'M'+f(tx)+' '+f(top+1)+'L'+f(p[0])+' '+f(p[1])).join('')+'"/>'+
+    '<path d="M'+f(tx-1.3)+' '+f(ty)+'L'+f(tx-.25)+' '+f(top)+'L'+f(tx+.25)+' '+f(top)+'L'+f(tx+1.3)+' '+f(ty)+'L'+f(tx+.55)+' '+f(ty)+'L'+f(tx)+' '+f(top+3)+'L'+f(tx-.55)+' '+f(ty)+'Z"/>';}
+function landmarkSVG(){ // 名稱：白底圓角標籤（同基地標籤 .mlp 的樣式，框線用中性色）
   const s=R*.055;let o='<g class="lmk">';
-  for(const [n,lon,lat,g] of LANDMARKS){
-    const [c,r]=llToRC(lon,lat),h=TER[K(c,r)],p=llPx(lon,lat),x=p[0],y=p[1]-(h?elev(h):0);
-    o+='<g data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+s.toFixed(3)+')">'+g+'<text y="5.6" text-anchor="middle">'+n+'</text></g>';
+  for(const [n,lon,lat,g0,ly] of LANDMARKS){
+    const [c,r]=llToRC(lon,lat),h=TER[K(c,r)],p=llPx(lon,lat),x=p[0],y=p[1]-(h?elev(h):0),g=typeof g0==='function'?g0():g0,fs=3.4,w=n.length*fs+2.6,t=ly==null?1.2:ly;
+    o+='<g data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+s.toFixed(3)+')">'+g+
+      '<g class="lmp"><rect x="'+(-w/2).toFixed(1)+'" y="'+t+'" width="'+w.toFixed(1)+'" height="'+(fs+2.2).toFixed(1)+'" rx="1.4"/><text y="'+(t+fs*.86+1.1).toFixed(2)+'" text-anchor="middle">'+n+'</text></g></g>';
   }
   return o+'</g>';
 }
@@ -34,6 +47,20 @@ function landmarkDim(){ // 地標和棋子重疊時變淡，不擋住棋子上�
     const x=+e.dataset.x,y=+e.dataset.y;
     e.classList.toggle('dim',us.some(p=>x-p[0]>-.7*R&&x-p[0]<1.3*R&&y-p[1]>-.9*R&&y-p[1]<1.15*R));
   });
+}
+function lblAvoid(){ // 地名和棋子（或基地標籤）重疊：整個地名移到重疊棋子的上緣之上或下緣之下（取移動較少、且不撞到其他地名與棋子的一邊）
+  const m=$('#map'),gs=[...document.querySelectorAll('#gL .lblw')];if(!gs.length||!m)return;
+  let inv;try{inv=m.getScreenCTM().inverse();}catch(e){return;}
+  const p=m.createSVGPoint(),box=el=>{const r=el.getBoundingClientRect();if(!(r.width>0))return null;p.x=r.left;p.y=r.top;const a=p.matrixTransform(inv);p.x=r.right;p.y=r.bottom;const b=p.matrixTransform(inv);return [a.x,a.y,b.x,b.y];};
+  gs.forEach(g=>g.removeAttribute('transform'));
+  const us=[...document.querySelectorAll('#gD g.u,#map .mlp,#gD .btag')].map(box).filter(Boolean);if(!us.length)return; /* 基地標籤也要避開 */
+  const hitAt=(b,dy,ob)=>ob.filter(u=>u[0]<b[2]&&u[2]>b[0]&&u[1]<b[3]+dy&&u[3]>b[1]+dy);
+  const L=gs.map(g=>({g,b:box(g)})).filter(x=>x.b),fixed=[],mv=[];
+  for(const x of L)(hitAt(x.b,0,us).length?mv:fixed).push(x);
+  const ob=us.concat(fixed.map(x=>x.b));
+  for(const x of mv){const b=x.b,go=sg=>{let dy=0;for(let i=0;i<6;i++){const h=hitAt(b,dy,ob);if(!h.length)return dy;dy=sg<0?Math.min(...h.map(u=>u[1]))-1-b[3]:Math.max(...h.map(u=>u[3]))+1-b[1];}return null;};
+    const up=go(-1),dn=go(1),dy=up==null?dn==null?hitAt(b,0,us).length?Math.min(...hitAt(b,0,us).map(u=>u[1]))-1-b[3]:0:dn:dn==null||-up<=dn*1.3?up:dn;
+    if(dy)x.g.setAttribute('transform','translate(0 '+dy.toFixed(1)+')');ob.push([b[0],b[1]+dy,b[2],b[3]+dy]);}
 }
 // 外圍大陸沿岸的重要城市名稱（真實位置；只是地標文字、不能點選、不影響規則；寧波、舟山、福州、廈門等已有基地標記的不重複）
 const FAR_CITIES=[['上海',121.47,31.23],['杭州',120.15,30.27],['金華',119.65,29.08]];
@@ -320,20 +347,19 @@ function buildStatic(){
     if(h.mud)o+='<polygon class="mud" points="'+hexPts(x,y,R-3)+'"/>';
     o+=tileDetail(h,x,y);}
     if(h.name&&(h.t!=='plain'||h.isl==='JP'||['宜蘭','恆春','澎湖'].includes(h.name))&&!(h.t==='air'&&(nearCity(h)||h.isl==='TW'))){ /* 台澎機場的名稱改由可點的基地標籤（baseTagsSVG）顯示 */const ob=h.k===TAIPEI||PORTS.includes(h.k);
-      lbls+='<text class="lbl'+(ob?' obj':' minor')+'" font-size="'+(8.5*Math.max(.72,SC)).toFixed(1)+'" x="'+x+'" y="'+(FG>2?y-R*1.2:y-(h.t==='mtn'?11:9))+'">'+h.name+'</text>';
+      lbls+='<g class="lblw"><text class="lbl'+(ob?' obj':' minor')+'" font-size="'+(8.5*Math.max(.72,SC)).toFixed(1)+'" x="'+x+'" y="'+(FG>2?y-R*1.2:y-(h.t==='mtn'?11:9))+'">'+h.name+'</text></g>';
       } // 機場旁 25 km 內已有城市或港口名就不重複標（點機場仍看得到名稱）；縮小時只顯示勝負要點
     if(!ULTRA)o+='</g>';
   }
   o+=coastRiverSVG(land);
   o+=bridgesSVG(); // 平潭的兩座橋（示意位置）
-  o+=lbls; // 地名畫在河流、海岸線之後，河流不會壓過字
   o+='<text class="big" font-size="15" x="'+cc(6,3)[0]+'" y="'+cc(6,3)[1]+'" writing-mode="tb">台灣海峽</text>';
   o+='<text class="big" font-size="13" x="'+cc(15,7)[0]+'" y="'+cc(15,7)[1]+'" writing-mode="tb">太平洋</text>';
   o+='<text class="big" font-size="12" x="'+cc(1,1)[0]+'" y="'+cc(1,1)[1]+'" writing-mode="tb">大陸沿海</text>';
   $('#gS').innerHTML=o;
-  $('#gL').innerHTML=landmarkSVG(); // 地標畫在棋子上方（不能點選），所在格有棋子時也看得到
+  $('#gL').innerHTML=lbls+landmarkSVG(); // 地名與地標畫在棋子上方（不能點選），所在格有棋子時也看得到；地名遇到棋子時往上移（lblAvoid）
   $('#map').classList.toggle('zlo',FG>2&&(typeof ZOOM==='undefined'?1:ZOOM)<1.6);
-  $('#map').classList.toggle('zhi',typeof ZOOM!=='undefined'&&ZOOM>=9);
+  $('#map').classList.toggle('zhi',typeof ZOOM!=='undefined'&&typeof ZMAX!=='undefined'&&ZOOM>=ZMAX-.005);
   const svg=$('#map');svg.setAttribute('viewBox',(-MX0)+' '+(-MY0)+' '+EVBW.toFixed(1)+' '+EVBH.toFixed(1));
   STATIC.fleets=FLEETS.map(F=>{const a=center(F.from[0],F.from[1]),b=center(F.to[0],F.to[1]);return [b[0]-a[0],b[1]-a[1]];});
   STATIC.built=true;
