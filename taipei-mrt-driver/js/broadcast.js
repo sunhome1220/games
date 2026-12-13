@@ -92,6 +92,13 @@ function bcEnParts(kind,st,enName){
   return out;
 }
 // 播報：依設定的語言與站別組出句子，顯示字幕並依序朗讀
+// 目前字幕要顯示哪一行（索引）：朗讀完後輪流顯示沒有語音的語言；沒有朗讀事件時用計時輪流；否則是正在朗讀的那一種語言
+function bcCurIdx(now){
+  const c=BCAP;if(!c)return -1;const n=c.lines.length,el=now-c.t0;
+  if(c.tailT)return c.tail[Math.min(c.tail.length-1,Math.floor((now-c.tailT)/2200))];
+  if(!c.evt&&el>2500)return Math.min(n-1,Math.floor(el/2600));
+  return c.cur;
+}
 function announce(kind,st){
   const g=G;if(!SET.bcOn||!g||!st)return;
   const en=g.L.en?g.L.en[st.idx]:st.name,n={zh:st.name,en:en||st.name};
@@ -101,17 +108,33 @@ function announce(kind,st){
     lines.push({id:L.id,name:L.name,tag:L.tag,text:BC_TXT[L.id](kind,n,st.side),voice:!!bcVoice(L.id)});
   }
   if(!lines.length)return;
-  BCAP={lines,t0:performance.now(),dur:kind==='next'?9000:7000};
-  if(!('speechSynthesis' in window))return;
-  try{
-    speechSynthesis.cancel();
-    for(const l of lines){
-      if(!l.voice)continue;                       // 沒有語音的語言只顯示字幕，不用別的語言的聲音假裝
-      const parts=l.id==='en'?bcEnParts(kind,st,n.en):[[l.id,l.text]];
-      for(const [lang,text] of parts){
-        const v=bcVoice(lang);if(!v)continue;
-        const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=(l.id==='en'?0.88:0.95)*(0.97+Math.random()*0.06);u.pitch=0.98+Math.random()*0.05;speechSynthesis.speak(u);
-      }
-    }
-  }catch(e){}
+  // 字幕一次只顯示「正在播的那一種語言」：有語音的語言以該語言第一段開始朗讀（onstart）為準；
+  // 沒有語音的語言（例如台語、客語）排在最後，各顯示約 2.2 秒；瀏覽器不發出朗讀事件時，改用計時輪流顯示。
+  const cap=BCAP={lines,t0:performance.now(),dur:Math.max(kind==='next'?9000:7000,lines.length*2600+800),cur:0,evt:false,tail:null,tailT:0};
+  const startTail=()=>{
+    if(BCAP!==cap||cap.tailT)return;
+    const un=[];lines.forEach((l,i)=>{if(!l.spoken)un.push(i);});
+    const now=performance.now();
+    if(!un.length){cap.dur=Math.min(cap.dur,now-cap.t0+900);return;}
+    cap.tail=un;cap.tailT=now;cap.dur=now-cap.t0+un.length*2200+700;
+  };
+  let lastU=null;
+  if('speechSynthesis' in window){
+    try{
+      speechSynthesis.cancel();
+      lines.forEach((l,i)=>{
+        if(!l.voice)return;                       // 沒有語音的語言只顯示字幕，不用別的語言的聲音假裝
+        const parts=l.id==='en'?bcEnParts(kind,st,n.en):[[l.id,l.text]];
+        let first=true;
+        for(const [lang,text] of parts){
+          const v=bcVoice(lang);if(!v)continue;
+          const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=(l.id==='en'?0.88:0.95)*(0.97+Math.random()*0.06);u.pitch=0.98+Math.random()*0.05;
+          if(first){first=false;l.spoken=true;u.onstart=()=>{if(BCAP===cap){cap.cur=i;cap.evt=true;}};}
+          lastU=u;speechSynthesis.speak(u);
+        }
+      });
+      if(lastU){const prev=lastU.onstart;lastU.onend=lastU.onerror=startTail;}
+    }catch(e){}
+  }
+  if(!lastU)startTail();                          // 完全沒有語音：全部用計時輪流顯示
 }
