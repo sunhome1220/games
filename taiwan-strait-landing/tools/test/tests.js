@@ -727,6 +727,27 @@ add('真實情報模式：畫面只顯示情報圖（問號標記、過時、資
   r.push([await p.evaluate(()=>{const a=visUnits().filter(u=>!GHOSTS.has(u.id)).length,b=S.units.filter(u=>!subHidden(u)&&!(u.ship&&atSea(u))&&!u.dropHide).length;return intelSide()===null&&a===b&&!visUnits().some(u=>u.intelQ);}),'經典模式：畫面單位與以往完全相同']);
   r.push(...noErr(p,'經典畫面'));await p.close();return r;});
 
+add('真實情報模式：戰報不洩漏看不到的敵軍行動、戰後揭露；經典模式戰報不變','medium',async c=>{const r=[];
+  const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
+    const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
+  const go=async(mode)=>{const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,hide:true,seed:11});await p.evaluate(m=>{$('#optIntel').value=m;},mode);await L.startGame(p);return p;};
+  let p=await go('fog');r.push([await adv(p,4)==='ok','真實情報：推到第 4 回合']);
+  const v=await p.evaluate(()=>{const sd=intelSide(),hid=S.log.filter(l=>l.hs===sd&&!l.alt),oth=S.log.filter(l=>l.hs&&l.hs!==sd);renderLog();
+    const h=document.querySelector('#log').innerHTML,leak=hid.filter(l=>h.includes(l.msg)).length,
+      all=logText({hs:sd,msg:'x'})===null&&logText({hs:'zz',msg:'x'})==='x'&&logText({msg:'x'})==='x';
+    S.over=true;renderLog();const h2=document.querySelector('#log').innerHTML,reveal=hid.every(l=>h2.includes(l.msg))&&!h2.includes('戰爭迷霧');S.over=false;
+    const t=intelVsHTML(sd);return {sd,nh:hid.length,no:oth.length,leak,all,notice:h.includes('戰爭迷霧'),reveal,tbl:t.includes('北部')&&t.includes('實際')};});
+  r.push([v.sd==='atk'&&v.nh+v.no>0,'有標記為對方看不到的戰報（對攻方隱藏 '+v.nh+' 則、對守方隱藏 '+v.no+' 則）']);
+  r.push([v.leak===0,'戰報頁不出現對攻方隱藏的戰報']);
+  r.push([v.all,'logText：隱藏者回傳 null、其他照原文']);
+  r.push([v.nh===0||v.notice,'有隱藏時顯示「戰爭迷霧」小標示']);
+  r.push([v.reveal,'結束後戰報頁揭露全部、標示消失']);
+  r.push([v.tbl,'「情報 vs 實際」表格可產生']);
+  r.push(...noErr(p,'真實情報戰報'));await p.close();
+  p=await go('full');r.push([await adv(p,4)==='ok','經典：推到第 4 回合']);
+  r.push([await p.evaluate(()=>{renderLog();return !S.log.some(l=>l.hs||l.alt)&&!document.querySelector('#log').innerHTML.includes('戰爭迷霧');}),'經典模式：戰報沒有隱藏欄位、沒有小標示']);
+  r.push(...noErr(p,'經典戰報'));await p.close();return r;});
+
 add('存檔：自動存檔、手動存檔位、讀檔後與不中斷的結果相同','medium',async c=>{const r=[];
   const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
     const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};

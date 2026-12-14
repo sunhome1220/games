@@ -287,6 +287,7 @@ function afterAction(win){
   const top=lossBy('atk')[0];
   return '<div class="aar"><div class="eyebrow fin-eb">戰後檢討報告 · 參戰情境：'+FXSCEN[S.fxScen]+'</div>'+
     acc('勝負關鍵',Math.min(5,keys.length)+' 項重點（'+keys[0][1].split('：')[0]+' 等）','<ol>'+keys.slice(0,5).map(k=>'<li>'+k[1]+'</li>').join('')+'</ol>',true)+
+    (fogOn()&&!S.sim?acc('情報 vs 實際','你以為的敵軍分布與實際的差別',(yours?[yours]:['atk','def']).map(intelVsHTML).join(''),true):'')+
     costReport(win)+
     acc('部隊傷亡來源（不含空軍、海軍、防空）',top?'攻方最大來源：'+top[0]:'—','<div class="aar-loss">'+lossList('atk','攻方')+lossList('def','守方')+'</div>',false)+
     acc('檢討與改進措施','攻方 '+atkTips.length+' 項・守方 '+defTips.length+' 項','<div class="aar-grid">'+(yours==='def'?tipBlock('def')+tipBlock('atk'):tipBlock('atk')+tipBlock('def'))+'</div>',yours==='atk'&&win!=='atk')+'</div>';
@@ -351,8 +352,9 @@ function buildNews(){
   PORTS.forEach(k=>{if(st.owner[k]!==S.owner[k])items.push(S.owner[k]==='atk'?'攻方奪下'+TER[k].name+'，取得卸載港口':'守軍奪回'+TER[k].name);});
   if(a.as===0&&b.as>0)items.push('攻方部隊登陸台灣，灘頭激戰');
   {const sn=newsSea(t,a,b);if(sn)items.push(sn);}
-  if(b.ds<=a.ds-5)items.push('守軍傷亡慘重，島上戰力降至'+cpTxt(b.ds));
-  if(b.as<=a.as-4)items.push('攻方登陸部隊受挫，島上戰力剩'+cpTxt(b.as));
+  const fg=intelSide(); // 真實情報模式：對方的兵力數字視角方不知道，不寫進快訊
+  if(b.ds<=a.ds-5&&fg!=='atk')items.push('守軍傷亡慘重，島上戰力降至'+cpTxt(b.ds));
+  if(b.as<=a.as-4&&fg!=='def')items.push('攻方登陸部隊受挫，島上戰力剩'+cpTxt(b.as));
   newsCarrier(t,a,b).forEach(x=>items.push(x));
   if(b.navy<a.navy)items.push('攻方護航艦隊折損 '+(a.navy-b.navy)+' 艘次');
   {const cn=newsCN(t);if(cn)items.push(cn);}

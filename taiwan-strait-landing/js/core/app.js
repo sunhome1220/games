@@ -445,7 +445,7 @@ async function assistPhase(){
   if(!sk&&!reuse){S.intentSig=S.intentSig||{};S.intentSig[side]=sg;}
   if(sk)toast('沿用上次的指揮官意圖（按「重設意圖」可以修改）',1800);
   S.intent=it;S.busy=true;S.sel=null;S.mode=null;render();
-  if(Object.values(it).some(Boolean))log('【指揮官意圖】'+SIDE[side]+'：'+intentGroups(side).map(g=>{const o=g.o.find(x=>x[0]===(it[g.k]||''));return o&&o[0]?g.t+'＝'+o[1]:'';}).filter(Boolean).join('、'));
+  if(Object.values(it).some(Boolean))logOnly(side,'【指揮官意圖】'+SIDE[side]+'：'+intentGroups(side).map(g=>{const o=g.o.find(x=>x[0]===(it[g.k]||''));return o&&o[0]?g.t+'＝'+o[1]:'';}).filter(Boolean).join('、'));
   try{if(side==='atk')await aiAtk();else await aiDef();}catch(e){console.error(e);}
   S.intent=null;S.busy=false;render();
   if(!S.over)endPhase();

@@ -42,7 +42,7 @@ function spawnSsn(grp,near){
 }
 function ssnSync(){
   const f=S.fx&&S.fx.units.find(x=>x.id==='ssn');if(!f)return;const on=f.hp>0&&fxActive(f),u=ssnIndep();
-  if(on&&!u){const n=spawnSsn(null,null);if(n)log('美軍攻擊潛艦進入台灣東南外海（隱蔽，地圖棋子由電腦操作）');}
+  if(on&&!u){const n=spawnSsn(null,null);if(n)logOnly('def','美軍攻擊潛艦進入台灣東南外海（隱蔽，地圖棋子由電腦操作）');}
   else if(!on&&u)S.units=S.units.filter(x=>x!==u);
 }
 const JPNAME={nme:'與那國',mdt:'石垣'};

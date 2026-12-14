@@ -165,3 +165,34 @@ function intelCardHTML(r){ // 接觸／過時：資訊卡只寫知道的內容
   return '<h2 style="color:var(--'+side+')">'+(st?'過時的情報':'不明目標')+'</h2><div class="hint">'+(DN[r.dom]||'')+'目標，大小級別 '+(r.sz||'?')+(r.type?'；先前辨識為「'+TYPES[r.type].n+'」':'；兵種、戰力不明')+
     '。'+(st?'這是 '+age+' 回合前最後看到的位置，現在可能已移動。':'目前偵測到，但還無法辨識。')+'</div>';
 }
+
+/* ---------- 戰報與快訊不洩漏（PR 2-2） ----------
+   S.log 保持真實（戰後檢討、統計與基準值都讀它）；看不到這件事的一方記在 l.hs，l.alt＝只接觸到時的替代文字。
+   顯示端用 logText(l)：視角方是 hs 時回傳 alt，沒有就是 null（不顯示）；上帝視角、經典模式、戰後都顯示全部。 */
+const intelOpp=s=>s==='atk'?'def':'atk';
+function logOnly(side,msg){log(msg,fogOn()?intelOpp(side):null);} // 只有 side 自己知道的事（動員、布雷、整補、意圖…）
+function logSeen(msg,u,alt){ // 單位 u 的行動：對方情報圖至少接觸到才寫入；回傳對方是否看得到
+  if(!fogOn()||!u){log(msg);return true;}
+  const bl=intelOpp(u.side),r=intelOf(bl,u);
+  if(r&&r.lv==='id'){log(msg);return true;}
+  log(msg,bl,r&&r.lv==='contact'&&alt?alt:null);return false;
+}
+function logText(l){const sd=S.over?null:intelSide();return !sd||l.hs!==sd?l.msg:(l.alt||null);}
+const logHidden=()=>{const sd=S.over?null:intelSide();return !!sd&&S.log.some(l=>l.hs===sd&&!l.alt);};
+function intelZone(c,r){ // 情報 vs 實際：依最近的區域地點分區
+  if(!TER[K(c,r)]||TER[K(c,r)].isl==='CN')return 'cn';
+  if(atSea({c,r}))return 'sea';
+  let b='north',bd=1e9;
+  for(const z in ZONES)for(const k of ZONES[z]){const h=TER[k];if(!h)continue;const d=hd(h,{c,r});if(d<bd){bd=d;b=z;}}
+  return b;
+}
+const INTEL_ZN={north:'北部',central:'中部',penghu:'澎湖',sea:'海上',cn:'大陸'};
+function intelVsHTML(side){ // 戰後：視角方以為的敵軍分布與實際
+  const real={},bel={id:{},contact:{},stale:{}},Z=Object.keys(INTEL_ZN);
+  Z.forEach(z=>{real[z]=0;for(const l in bel)bel[l][z]=0;});
+  for(const u of S.units)if(u.side!==side&&u.hp>0&&!intelAboard(u))real[intelZone(u.c,u.r)]++;
+  for(const r of Object.values(S.intel[side]||{}))bel[r.lv][intelZone(r.c,r.r)]++;
+  const row=z=>'<tr><th>'+INTEL_ZN[z]+'</th><td>'+bel.id[z]+'</td><td>'+bel.contact[z]+'</td><td>'+bel.stale[z]+'</td><td>'+real[z]+'</td></tr>';
+  return '<div class="tbl"><table class="ctable"><thead><tr><th>'+SIDE[side]+'的情報（對'+SIDE[intelOpp(side)]+'）</th><th>已辨識</th><th>接觸</th><th>過時</th><th>實際</th></tr></thead><tbody>'+Z.map(row).join('')+'</tbody></table></div>'+
+    '<div class="hint">過時紀錄可能是已移動或已被消滅的單位，不等於現在還在那裡；船上的旅不單獨計算。</div>';
+}

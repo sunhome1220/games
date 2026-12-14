@@ -85,7 +85,7 @@ function shelterOrder(side){
     for(const [k,v] of rc){if(v.kind!=='sail'&&v.kind!=='move')continue;const sc=dp(TER[k]);if(sc<bs){bs=sc;b=k;}}
     if(b){doMove(u,b,'sail');moved++;}
   }
-  if(n){const ty=S.nextW&&S.nextW.ty;log('【避風令】'+SIDE[side]+'海上船艇 '+n+' 個朝最近港口避風（'+moved+' 個移動；'+(ty?'下回合'+TYC[ty.cls].n+'颱風的預測位置會影響所在海域':'預報下回合所在海域浪高達 2.2 公尺以上')+'）');render();}
+  if(n){const ty=S.nextW&&S.nextW.ty;logOnly(side,'【避風令】'+SIDE[side]+'海上船艇 '+n+' 個朝最近港口避風（'+moved+' 個移動；'+(ty?'下回合'+TYC[ty.cls].n+'颱風的預測位置會影響所在海域':'預報下回合所在海域浪高達 2.2 公尺以上')+'）');render();}
   return n;
 }
 // 預報：下一回合某一格的浪高（海峽預報的誤差比例套用到各海域）

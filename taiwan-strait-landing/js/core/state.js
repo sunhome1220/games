@@ -64,7 +64,7 @@ const onTW=u=>hexOf(u).isl==='TW'&&u.type!=='ff'&&u.type!=='hk'; // 港內艦艇
 const alive=u=>S.units.includes(u);
 
 let LOGN=0;
-function log(msg){S.log.unshift({t:S.turn,p:S.phase,msg,n:++LOGN});if(S.log.length>300)S.log.pop();}
+function log(msg,hs,alt){const e={t:S.turn,p:S.phase,msg,n:++LOGN};if(hs){e.hs=hs;if(alt)e.alt=alt;}S.log.unshift(e);if(S.log.length>300)S.log.pop();}
 // 快訊格式（2026-12-08）：標題＝第一個不在括號內的「：」之前（金黃粗體、自成一行）；句中括號小一號灰色；句尾括號備註更小、換到最下面一行；
 //  命中／擊沉／擊落／摧毀／突破＋數字、扣步（−N 艘／步）用色塊（>0 橘紅、0 灰）；枚、艘、架、批、次、輛、km、% 前的數字白色粗體。
 //  英文、日文由翻譯字典逐段比對，切成多段會翻不到，所以只在中文介面套用格式

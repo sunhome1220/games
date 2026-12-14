@@ -184,7 +184,8 @@ function renderVC(){
   $('#miniGoal').innerHTML=verdictNote(n)+'（詳見「勝負」頁）';
 }
 function renderLog(){
-  $('#log').innerHTML=S.log.length?S.log.map(l=>'<li><span class="tn">T'+l.t+(l.p==='atk'?'攻':'守')+'</span>'+l.msg+'</li>').join(''):'<li>尚無戰報。</li>';
+  const rows=S.log.map(l=>[l,logText(l)]).filter(x=>x[1]!==null).map(([l,m])=>'<li><span class="tn">T'+l.t+(l.p==='atk'?'攻':'守')+'</span>'+m+'</li>');
+  $('#log').innerHTML=(logHidden()?'<li class="hint">🌫 戰爭迷霧：沒偵察到的敵軍行動不會寫進戰報（戰後檢討報告會揭露）。</li>':'')+(rows.length?rows.join(''):'<li>尚無戰報。</li>');
 }
 function renderAll(){renderMap();renderStatus();renderCtrl();renderInfo();renderVC();renderNodes();renderLog();renderTheater();renderCost();}
 // while recording a video simulation, a render call stores a frame instead of drawing

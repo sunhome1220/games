@@ -74,7 +74,7 @@ async function atkPhaseStart(){
     if(S.turn>=3&&S.owner[MAGONG]!=='atk'&&S.units.some(u=>u.side==='def'&&hexOf(u).k===MAGONG)&&S.units.some(u=>u.side==='atk'&&atSea(u)&&!isShip(u))){antiShip('守方（澎湖前沿警戒）',1,4,false,'','roc','cm');render();}
     (ATK_REINF[S.turn]||[]).forEach(([t,z])=>{ // 第 8 回合後的持續增援：兩棲旅每回合 2 個，掌握港口時再加 1 個重型旅
       const h=t==='arm'?placeNear(FK('4,4'),x=>x.isl==='CN'&&x.t==='port'):placeNear(FK('4,4'),x=>x.isl==='CN'&&x.coastal);
-      if(h){if(!z){const ax=(S.plan&&S.plan.axes)||['north','central'];z=ax[S.zoneFlip++%ax.length];}S.units.push(mkUnit('atk',t,h.k,{zone:z}));log('攻方增援 '+TYPES[t].n+' 抵達 '+hname(h));}
+      if(h){if(!z){const ax=(S.plan&&S.plan.axes)||['north','central'];z=ax[S.zoneFlip++%ax.length];}S.units.push(mkUnit('atk',t,h.k,{zone:z}));logOnly('atk','攻方增援 '+TYPES[t].n+' 抵達 '+hname(h));}
     });
     log('第 '+S.turn+' 回合開始，天候'+S.weather.n+'（海上移動 '+S.weather.sea+'，火力 '+S.fire+' 點'+(S.weather.air?'':'，無法空降')+'）');
 }
@@ -88,7 +88,7 @@ async function defPhaseStart(){
     if(wave.length)for(let i=0;i<S.mods.defReinfExtra;i++)wave.push(wave[0]);
     wave.forEach(k=>{
       const h=(S.owner[k]==='def'&&!unitAt(k))?TER[k]:placeNear(k,x=>x.isl==='TW'&&x.t!=='mtn'&&S.owner[x.k]==='def'&&!inZOC('def',x));
-      if(h){const nu=mkUnit('def','res',h.k);nu.mobT=S.turn;S.units.push(nu);S.stats.reserves++;log('守方後備旅於 '+hname(h)+' 完成動員（裝備與人員還在編成，攻防各 −1，到下一個攻方階段結束）');}
+      if(h){const nu=mkUnit('def','res',h.k);nu.mobT=S.turn;S.units.push(nu);S.stats.reserves++;logOnly('def','守方後備旅於 '+hname(h)+' 完成動員（裝備與人員還在編成，攻防各 −1，到下一個攻方階段結束）');}
     });
     S.dfire=lrPackets();usReview();render(); // 本階段可發射的包數（每包 4 枚）：受發射車與存量限制
     if(S.ctrl.def!=='human')for(const m of S.units.filter(u=>u.side==='def'&&u.type==='ff'))await ffSortie(m); // 守方艦艇先出港，再進行海上交戰結算

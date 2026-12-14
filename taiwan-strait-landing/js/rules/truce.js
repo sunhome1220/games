@@ -34,8 +34,8 @@ function portOptions(k){
 }
 function applyPort(k,o){
   const h=TER[k],rec={turn:S.turn,phase:S.phase,title:'港口破壞評估（'+(h.name||'港口')+'）',id:'port_'+k,choice:o.label,who:'def',rolls:[],effects:[]};
-  if(o.id!=='wait'&&o.id!=='reinf')S.portAsked[k]=true;log('【'+rec.title+'】守方選擇「'+o.label+'」');
-  if(o.id==='reinf'){const R=portReinf(k);if(R){const from=hname(hexOf(R));doMove(R,k,'move');const t=uname(R)+' 從 '+from+' 進駐 '+(h.name||'港口')+'加強防守';log(t);rec.effects.push(t);}}
+  if(o.id!=='wait'&&o.id!=='reinf')S.portAsked[k]=true;logOnly('def','【'+rec.title+'】守方選擇「'+o.label+'」');
+  if(o.id==='reinf'){const R=portReinf(k);if(R){const from=hname(hexOf(R));doMove(R,k,'move');const t=uname(R)+' 從 '+from+' 進駐 '+(h.name||'港口')+'加強防守';logOnly('def',t);rec.effects.push(t);}}
   if(o.id==='demolish'){S.portDown[k]=S.turn;rec.effects.push((h.name||'港口')+'設施遭破壞：無法卸載重型旅、補給容量 +1、不計入控制港口，攻方整修需 2 個回合');fxq({t:'txt',at:[h.c,h.r],s:'破壞',col:'def'});}
   if(o.id==='x_raze'){S.portDown[k]=S.turn+2;S.cost.dmg.TW+=2;rec.effects.push('港口與周邊設施徹底破壞：攻方至少 4 個回合無法使用，經濟損失增加');fxq({t:'txt',at:[h.c,h.r],s:'徹底破壞',col:'def'});}
   rec.snap=snap();S.events.push(rec);
@@ -144,7 +144,7 @@ function truceAuto(side,info){
 function applyTruce(side,o){
   const eff=[];
   const rec={turn:S.turn,phase:S.phase,title:side==='atk'?'停戰評估（攻方）':'放棄評估（守方）',id:'truce_'+side,choice:o.label,who:side,rolls:[],effects:eff};
-  log('【'+rec.title+'】'+SIDE[side]+'選擇「'+o.label+'」');
+  logOnly(side,'【'+rec.title+'】'+SIDE[side]+'選擇「'+o.label+'」');
   const m=S.mods,t=S.turn;let end=null;
   if(o.id==='declare'||o.id==='talks')end=truceVerdict(o.id);
   else if(o.id==='retreat'||o.id==='surrender')end=truceVerdict(o.id);

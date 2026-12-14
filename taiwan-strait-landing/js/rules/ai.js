@@ -48,7 +48,7 @@ function applyPlan(){
   if(load<=1.5){addTurns(m.atkAtk,1,3,1);out.push('集中突擊：第 1～3 回合攻方攻擊 +1');}
   else if(load>=3.5){addTurns(m.atkAtk,1,3,-1);out.push('兵力分散於多條軸線：第 1～3 回合攻方攻擊 −1');}
   else out.push('兩條軸線並進：沒有集中突擊的加成');
-  log('攻擊計畫：'+isl.map(z=>z==='north'?'北部':'中部').join('＋')+(P?'＋澎湖':'')+'。'+out.join('；'));
+  logOnly('atk','攻擊計畫：'+isl.map(z=>z==='north'?'北部':'中部').join('＋')+(P?'＋澎湖':'')+'。'+out.join('；'));
 }
 function aiPlan(){
   if(S.plan&&S.plan.axes)return S.plan;
@@ -63,7 +63,7 @@ function aiPlan(){
     s+=HJ(z)*2;
     if(s<bs){bs=s;best=z;}
   }
-  S.plan={zone:best};if(S.ctrl.def!=='human')log('攻方主登陸區：'+(best==='north'?'北部（林口、桃園）':'中部（新竹、苗栗、台中港）'));
+  S.plan={zone:best};if(S.ctrl.def!=='human')logOnly('atk','攻方主登陸區：'+(best==='north'?'北部（林口、桃園）':'中部（新竹、苗栗、台中港）'));
   return S.plan;
 }
 function friendAdj(k,side){const h=TER[k];let n=0;for(const x of ring2(h)){const us=unitsAt(x.k).filter(u=>u.side===side&&isLand(x));if(us.length)n+=us.length;else if(x.isl==='TW'&&S.owner[x.k]===side)n+=.3/3;}return n;}
