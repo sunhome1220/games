@@ -309,8 +309,8 @@ function fireSub(u,t){
   if(w==='tp')u.tp--;else u.hm--;u.shots=0;u.acted=true;useRec('潛艦攻擊',1,w==='hm'?'潛射魚叉':'重型魚雷（齊射）',1,subNm(u),t);
   const nm=w==='hm'?'魚叉飛彈':'重型魚雷',sv=w==='hm'&&adCover(t).length?salvoCalc(t,1,false,'hkSalvo>'+t.type,'魚叉'):null; // 魚叉在艦隊防空涵蓋內：以齊射模型計算
   const hit=sv?sv.hits>0:hitP(w==='hm'?Math.max(.1,hkP(t,u)-.12):hkP(t,u),'sub:'+w+'>'+t.type),big=t.type==='cv'||t.type==='csg',steps=!hit?0:sv&&big?takeInt(.5,'salvoBig'):1;
-  log(subNm(u)+'以'+nm+'攻擊 '+uname(t)+(sv?'：對方防空發射 '+sv.I+' 枚攔截彈，':'')+(hit?'命中'+(steps?'':'（航艦體積大，未造成重創）'):'未命中')+'（魚雷 '+u.tp+' 齊射、魚叉 '+u.hm+' 枚'+(sv?'；齊射模型，參數為推估':'')+'）');
-  fxq({t:'sub',from:[u.c,u.r],to:[t.c,t.r],hit,w});
+  logFire(subNm(u)+'以'+nm+'攻擊 '+uname(t)+(sv?'：對方防空發射 '+sv.I+' 枚攔截彈，':'')+(hit?'命中'+(steps?'':'（航艦體積大，未造成重創）'):'未命中')+'（魚雷 '+u.tp+' 齊射、魚叉 '+u.hm+' 枚'+(sv?'；齊射模型，參數為推估':'')+'）',u,fireAlt(t,hit?1:0));
+  fxq({t:'sub',by:u.id,from:[u.c,u.r],to:[t.c,t.r],hit,w});
   if(hit){S.stats.subHits=(S.stats.subHits||0)+1;if(steps)damage(t,steps,subNm(u)+nm);}
   const d=S.units.filter(e=>e.side==='atk'&&(e.type==='dd'||isEsc(e))&&alive(e)&&rd(hexOf(u),hexOf(e))<=kmH(80)).length,pa=Math.min(.65,(.1+.12*d)*hkU(u)[1]*(w==='hm'?.5:1));
   if(hitP(pa,'sub:'+w+'>'+t.type)){log(subNm(u)+'被反潛兵力發現並攻擊');damage(u,1,'反潛攻擊');}

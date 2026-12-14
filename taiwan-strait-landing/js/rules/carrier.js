@@ -275,7 +275,7 @@ const escVal=e=>e.type==='cv'||e.type==='csg'?(cvOOA(e)?.5:6):e.type==='tak'?5:i
 // 協同齊射：射程內能打到同一目標的護航艦一起發射，用數量飽和對方防空（現實中的艦隊戰術）
 function fireVolley(shooters,t){
   let n=0;const names=[],mix={};
-  for(const m of shooters){const wp=escWpn(m,t);if(!wp||wp.n<=0)continue;const k=wp.n;m.mag[wp.k]-=k;n+=k;mix[wp.nm]=(mix[wp.nm]||0)+k;m.shots=0;m.acted=true;m.revealed=true;names.push(TYPES[m.type].s);fxq({t:'hmr',from:[m.c,m.r],to:[t.c,t.r],hit:false,atc:true});}
+  for(const m of shooters){const wp=escWpn(m,t);if(!wp||wp.n<=0)continue;const k=wp.n;m.mag[wp.k]-=k;n+=k;mix[wp.nm]=(mix[wp.nm]||0)+k;m.shots=0;m.acted=true;m.revealed=true;names.push(TYPES[m.type].s);fxq({t:'hmr',by:m.id,cls:'cruise',from:[m.c,m.r],to:[t.c,t.r],hit:false,atc:true});}
   if(!n)return false;
   const r=salvoHit(t,n,'salvo:'+shooters[0].side+'>'+t.type,undefined,mix),big=isBigShip(t),steps=r.steps;
   log(SIDE[shooters[0].side]+'艦隊協同齊射（'+names.join('、')+'）共 '+n+' 枚反艦飛彈攻擊 '+uname(t)+'：對方防空發射 '+r.I+' 枚攔截彈，約 '+Math.round(r.surv*10)/10+' 枚突破，命中 '+r.hits+' 枚'+salvoStepTxt(t,steps,'，未造成重創')+'（齊射模型，參數為推估）');

@@ -43,8 +43,8 @@ function psubFire(u,t){
   const nm=w==='hm'?'鷹擊-18 潛射反艦飛彈':'魚-6 重型魚雷',C=psubCls(u);let hit,steps=0,sv=null;
   if(w==='hm'){sv=salvoHit(t,2,'psubHm>'+t.type,undefined,'鷹擊-18');hit=sv.hits>0;steps=sv.steps;}
   else{hit=hitP(psubP(t),'psub:tp>'+t.type);steps=hit?1:0;}
-  log(C.n+'以'+nm+'攻擊 '+uname(t)+(sv?'：對方防空發射 '+sv.I+' 枚攔截彈，約 '+fmt1(sv.surv)+' 枚突破，命中 '+sv.hits+' 枚':(hit?'：命中':'：未命中'))+'（魚雷 '+u.tp+'、鷹擊-18 '+u.hm+'；推估）');
-  fxq({t:'sub',from:[u.c,u.r],to:[t.c,t.r],hit,w});
+  logFire(C.n+'以'+nm+'攻擊 '+uname(t)+(sv?'：對方防空發射 '+sv.I+' 枚攔截彈，約 '+fmt1(sv.surv)+' 枚突破，命中 '+sv.hits+' 枚':(hit?'：命中':'：未命中'))+'（魚雷 '+u.tp+'、鷹擊-18 '+u.hm+'；推估）',u,fireAlt(t,hit?1:0));
+  fxq({t:'sub',by:u.id,from:[u.c,u.r],to:[t.c,t.r],hit,w});
   if(steps)damage(t,steps,C.n+nm);
   // 開火暴露：80 km 內的守方反潛艦艇反擊
   const near=S.units.filter(e=>e.side==='def'&&alive(e)&&(isEsc(e)||e.fl||e.type==='csg'||e.type==='ddh'||e.type==='jdg'||e.type==='jdd')&&rd(hexOf(u),hexOf(e))<=kmH(80)).length;
