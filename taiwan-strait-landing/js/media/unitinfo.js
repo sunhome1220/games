@@ -119,7 +119,7 @@ let CARDHTML=null;
   const FLEETN={'第7艦隊':'csg','海自護衛隊群':'jmsdf'};
   const html=el=>{
     const ue=el.closest('[data-id]');
-    if(ue){const u=S&&S.units&&S.units.find(x=>x.id===+ue.dataset.id);if(!u||!alive(u))return '';return unitCard(u);}
+    if(ue){const u=S&&S.units&&S.units.find(x=>x.id===+ue.dataset.id);if(!u||!alive(u))return '';if(!intelKnown(u)){const r=intelOf(intelSide(),u);return r?'<b>'+(r.lv==='stale'?'過時的情報':'不明目標')+'</b><div class="td">兵種與戰力不明</div>':'';}return unitCard(u);}
     const fe=el.closest('[data-far]');
     if(fe){const nm=fe.getAttribute('data-far'),f=FARINFO[nm];if(!f)return '';
       const fu=FLEETN[nm]&&S.fx&&S.fx.units.find(x=>x.id===FLEETN[nm]);

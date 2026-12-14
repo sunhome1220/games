@@ -381,6 +381,7 @@ const unitCat=t=>(t==='cvy'||t==='fob'||t==='lst'||t==='ro'||t==='tak')?'l':(t==
 const HULLN=t=>t==='dd'?2:(t==='lst'||t==='ro'||t==='cvy'||t==='ff'||t==='jdd'||t==='csg')?3:0;
 const HULLS=(bx,by,n)=>{const sp=18/n,w=sp-.7;return Array.from({length:n},(_,i)=>{const x0=bx+.35+i*sp,y0=by+7.6-(n===3?(i===1?1.6:0):(i===1?1.2:0));return '<path class="sym" data-h="1" d="M'+x0.toFixed(1)+' '+y0.toFixed(1)+'h'+w.toFixed(1)+'l-1 1.9h-'+(w-2).toFixed(1)+'z"/><path class="sym" d="M'+(x0+w*.26).toFixed(1)+' '+y0.toFixed(1)+'v-1.8h'+(w*.48).toFixed(1)+'v1.8"/>';}).join('');};
 function unitSVG(u,withSmoke){
+  if(u.intelQ)return intelMarkSVG(u); // 真實情報模式：接觸／過時的敵軍只畫問號標記
   const [x0,y0]=cen(u.c,u.r),[sx,sy]=stackPos(u),x=x0+sx,y=y0+sy,stk=stackVis(K(u.c,u.r)),open=stk.length>1&&stackOpen(K(u.c,u.r)),stacked=open,T=TYPES[u.type];
   const deckTop=stk.length>1&&!open&&stk.indexOf(u)===stk.length-1; // 疊放時最上面那一個：右上角標「×2」
   const done=S.started&&u.side===S.phase&&u.acted,sel=S.sel===u||!!(u.boundTo&&S.sel&&S.sel.id===u.boundTo),yy=y-2;
