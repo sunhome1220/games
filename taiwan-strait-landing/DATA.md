@@ -17,6 +17,7 @@
 | [`docs/data/ground.md`](docs/data/ground.md) | 地面作戰、登陸與補給 | 9 |
 | [`docs/data/map.md`](docs/data/map.md) | 地圖、地形與地理位置 | 4 |
 | [`docs/data/misc.md`](docs/data/misc.md) | 美軍立場、語言與語音 | 2 |
+| [`docs/data/intel.md`](docs/data/intel.md) | 情報與偵察（真實情報模式、情報圖） | 0 |
 
 新增或修改數據時：寫進對應主題的檔案（找不到合適的就放 `misc.md`），沒有來源的數字標 ★；程式裡的變數名稱寫在說明中，方便雙向查找。
 

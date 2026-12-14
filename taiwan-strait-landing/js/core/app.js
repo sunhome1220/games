@@ -110,7 +110,8 @@ const SETUP_PAGES=[
  {t:'對戰方式',s:'方式',d:'先決定怎麼玩：自己指揮，或交給電腦推演整場戰爭。（語言、速度、快訊、語音在右上角「⚙ 設定」）',fields:[
   {sel:'optMode',q:'模式',opts:{play:['對戰','由你下令移動、攻擊與打擊，隨時掌握戰場。'],sim:['電腦推演','雙方由電腦操作，途中在 7 個關鍵節點暫停，由你做決策或擲骰，最後產出推演時間軸與檢討報告。','電腦推演'],video:['純模擬（看影片）','全程由電腦操作，並自動決策與擲骰，像看攻防影片：以戰棋地圖為背景播放，雙方動作與影響顯示在下方字幕區。可暫停、變速、拖曳時間軸，結束後附戰後檢討。','純模擬']}},
   {sel:'optPre',q:'先由電腦推演幾回合再接手？',when:()=>$('#optMode').value==='play'&&$('#optSide').value!=='none',opts:{'0':['從第 1 回合開始','由你從開戰前的集結開始操作。'],'3':['電腦先打 3 回合（約 1.5 天）','雙方先由電腦依規則推演，第 4 回合起由你接手：此時灘頭堡剛建立、第一波空襲與飛彈戰剛打完。'],'5':['電腦先打 5 回合（約 2.5 天）','第 6 回合起由你接手：登陸戰與奪港已進入中段。'],'8':['電腦先打 8 回合（4 天）','第 9 回合起由你接手：戰局已到中後段，兵力與補給都已消耗。']}},
-  {sel:'optSide',q:'你要操作哪一方？',when:()=>$('#optMode').value==='play',opts:{atk:['攻方（紅）','你指揮渡海登陸，電腦防守台灣。'],def:['守方（藍）','你防守台灣，電腦負責進攻。'],both:['雙方都操作','同一台裝置輪流操作兩方。'],none:['都不操作（觀戰）','兩邊都由電腦操作，看戰局演變。','觀戰']}}]},
+  {sel:'optSide',q:'你要操作哪一方？',when:()=>$('#optMode').value==='play',opts:{atk:['攻方（紅）','你指揮渡海登陸，電腦防守台灣。'],def:['守方（藍）','你防守台灣，電腦負責進攻。'],both:['雙方都操作','同一台裝置輪流操作兩方。'],none:['都不操作（觀戰）','兩邊都由電腦操作，看戰局演變。','觀戰']}},
+  {sel:'optIntel',q:'情報模式',when:()=>INTEL_UI,opts:{full:['完全情報（經典）','雙方都看得到對方全部部署。'],fog:['真實情報（戰爭迷霧）','真實情報：只看得到偵察到的敵軍，電腦對手也一樣；適合想體驗真實戰場的玩家。（開發中，目前效果與經典相同）','真實情報']}}]},
  {t:'判定回合與兵力年代',s:'回合',d:'戰爭持續到指定回合結束，才依三項條件判定勝負，攻方達成 2 項以上獲勝：① 台北由攻方控制 ② 攻方控制的主要港口（基隆、台北港、台中港、高雄）卸載容量足以支撐島上部隊（容量依實際吞吐量：高雄 25、台中港 8、台北港 5、基隆 4，至少 8） ③ 攻方島上綜合戰力（依部隊種類加權）不少於守方。只拿下台北且連續控制 2 個回合以上，判「僵局」（首都陷落但攻方孤立）；到最後才占領則視為暫時占領，仍判守方勝。每回合約半天。',fields:[
   {sel:'optT',q:'幾回合後判定？',opts:{'6':['第 6 回合','約 3 天。時間很緊，攻方多半來不及站穩。'],'8':['第 8 回合','約 4 天。基準設定。'],'10':['第 10 回合','約 5 天。攻方有較多時間奪港。'],'12':['第 12 回合','約 6 天。長期戰，攻方較有機會站穩。'],'16':['第 16 回合','約 8 天。美軍第 3 航艦打擊群（自本土調派，約 8 天抵達）有機會趕上。'],'24':['第 24 回合','約 12 天。長期消耗戰；後勤、補給與海空戰力的長期變化才看得出來。']}},
   {sel:'optEra',q:'兵力年代（年份）',opts:Object.fromEntries(Object.entries(ERA).map(([y,e])=>[y,[e.n,e.d,e.short]]))}]},
@@ -223,6 +224,7 @@ function renderWizard(){
     rows.push(['判定',optLabel('optT',$('#optT').value)]);if($('#optMode').value==='play'&&$('#optPre').value!=='0')rows.push(['接手',optLabel('optPre',$('#optPre').value)]);rows.push(['年代',optLabel('optEra',$('#optEra').value)]);
     rows.push(['集結',sim?'推演中選擇':optLabel('optBuild',$('#optBuild').value)]);
     rows.push(['參戰',optLabel('optFx',$('#optFx').value)]);
+    if(INTEL_UI)rows.push(['情報',optLabel('optIntel',$('#optIntel').value)]);
       if(!sim&&$('#optSide').value!=='atk')rows.push(['盟軍',optLabel('optAlly',$('#optAlly').value)]);
       rows.push(['空戰',optLabel('optAirModel',$('#optAirModel').value)+'・'+optLabel('optAirGen',$('#optAirGen').value)+'・電戰'+optLabel('optEW',$('#optEW').value)]);
       rows.push(['快訊',optLabel('optNews',$('#optNews').value)]);
@@ -243,7 +245,7 @@ $('#wzPrev').onclick=()=>wzGo(-1);
 $('#wzNext').onclick=()=>wzGo(1);
 $('#wzBody').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.g){WZ.open=WZ.open||{};WZ.open[d.dataset.g]=d.open;}},true);
 $('#wzBody').addEventListener('change',e=>{if(e.target.id!=='wzSeed')return;const v=e.target.value.trim(),o=parseSeedCode(v);WZ.seedTxt=v;
-  if(o&&o.c){Object.entries(o.c).forEach(([id,x])=>{const el=$('#'+id);if(el&&[...el.options].some(q=>q.value===x)&&el.value!==x){el.value=x;el.dispatchEvent(new Event('change'));}});toast('已套用戰局碼的設定');}});
+  if(o&&o.c){Object.entries(Object.assign({optIntel:'full'},o.c)).forEach(([id,x])=>{const el=$('#'+id);if(el&&[...el.options].some(q=>q.value===x)&&el.value!==x){el.value=x;el.dispatchEvent(new Event('change'));}});toast('已套用戰局碼的設定');}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copyseed]');if(!b)return;const t=S.seedCode||'';try{navigator.clipboard.writeText(t).then(()=>toast('已複製戰局碼'),()=>toast('複製失敗，請手動選取'));}catch(x){toast('複製失敗，請手動選取');}});
 $('#wzBody').addEventListener('click',e=>{
   const b=e.target.closest('.segb[data-sel]');if(!b)return;
