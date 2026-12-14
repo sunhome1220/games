@@ -400,7 +400,7 @@ function fireHimars(m,t){
   if(m.side==='def')useRec('海馬士齊射',1,atc?'陸軍戰術飛彈':'海馬士火箭彈（莢艙）',n,hname(hexOf(m)));
   const need=Math.min(6,(atc?5:4)+terrCover(h)),fr=n/HMR_PKG*(atc&&!atSea(t)&&FOOT.includes(t.type)?.5:1),hit=hitP(pNeed(need)*fr,'fireHimars'); // ★陸軍戰術飛彈是單點精準武器，打分散的步兵效果差（×0.5） // 不滿 4 輛時命中率依比例縮小
   fxq({t:'hmr',by:m.id,from:[m.c,m.r],to:[t.c,t.r],hit,atc});
-  logFire('海馬士 '+n+' 輛齊射 '+(atc?n+' 枚陸軍戰術飛彈':n+' 個火箭莢艙（'+n*6+' 發）')+'（庫存剩 '+Math.round(S.pools?S.pools[key]:0)+(atc?' 枚飛彈）':' 個莢艙）')+(atc&&!atSea(t)&&FOOT.includes(t.type)?'（精準飛彈打分散步兵，命中率 ×0.5）':'')+(hit?'，命中 ':'，未命中 ')+hname(h)+' 的 '+TYPES[t.type].n+'（'+lastTxt()+'）',m,fireAlt(t,hit?1:0));
+  logFire('海馬士 '+n+' 輛齊射 '+(atc?n+' 枚陸軍戰術飛彈':n+' 個火箭莢艙（'+n*6+' 發）')+'（庫存剩 '+Math.round(S.pools?S.pools[key]:0)+(atc?' 枚飛彈）':' 個莢艙）')+(atc&&!atSea(t)&&FOOT.includes(t.type)?'（精準飛彈打分散步兵，命中率 ×0.5）':'')+(hit?'，命中 ':'，未命中 ')+hname(h)+' 的 '+TYPES[t.type].n+'（'+lastTxt()+'）',m,fireAlt(t,hit?1:0,'ballistic'));
   if(hit)damage(t,1,'海馬士火箭砲');
   checkInstant();
 }
@@ -410,7 +410,7 @@ function fireMlrs(m,t){
   if(S.pools)S.pools.rocRkt=Math.max(0,S.pools.rocRkt-1);
   const need=Math.min(6,(sea?6:5)+(sea?0:terrCover(h))),fr=lchFrac(m),hit=hitP(pNeed(need)*fr,'fireMlrs'); // 無導引面積火力：命中率比海馬士低；打機動中的船更難
   fxq({t:'hmr',by:m.id,from:[m.c,m.r],to:[t.c,t.r],hit,atc:false});
-  logFire('雷霆2000發射火箭彈（'+(d<=kmH(20)?'15 km 級':'30～45 km 級')+'）'+(fr<1?'（可射 '+ssmReady(m)+'／'+lchV0(m)+' 輛）':'')+(hit?'，命中 ':'，未命中 ')+hname(h)+' 的 '+TYPES[t.type].n+'（'+lastTxt()+'）',m,fireAlt(t,hit?1:0));
+  logFire('雷霆2000發射火箭彈（'+(d<=kmH(20)?'15 km 級':'30～45 km 級')+'）'+(fr<1?'（可射 '+ssmReady(m)+'／'+lchV0(m)+' 輛）':'')+(hit?'，命中 ':'，未命中 ')+hname(h)+' 的 '+TYPES[t.type].n+'（'+lastTxt()+'）',m,fireAlt(t,hit?1:0,'ballistic'));
   if(hit)damage(t,1,'雷霆2000火箭');
   checkInstant();
 }

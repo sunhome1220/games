@@ -768,6 +768,7 @@ add('真實情報模式：不明火力——看不到的攻擊者不顯示位置
   r.push([v.sb==='bang'&&v.ak==='bang','潛射與近戰：只有落點的爆炸']);
   r.push([!v.ct&&v.ok,'接觸以上的攻擊者：動畫照原樣']);
   r.push([v.e1==='atk|Y 遭不明火力攻擊|Y 遭不明火力攻擊'&&v.e2==='none','戰報：看不到攻擊者改寫成不明火力；已辨識照常（'+v.e1+'）']);
+  r.push(await p.evaluate(()=>{const t=S.units.find(u=>u.hp>0),a=fireAlt(t,1,'cruise'),b=fireAlt(t,0,'ballistic'),c=fireAlt(t,1);return [a.includes('來襲飛彈')&&a.includes('來源不明')&&b.includes('彈道')&&c.includes('不明火力')&&!c.includes('來源不明'),'戰報：掠海飛彈與彈道飛彈寫彈種但來源不明，其餘仍寫不明火力（'+a+'／'+b+'）'];}));
   r.push([!v.err,'不明火力動畫可以播放：'+(v.err||'ok')]);
   r.push(...noErr(p,'不明火力'));await p.close();
   p=await go('full');r.push([await adv(p,2)==='ok','經典：推到第 2 回合']);
