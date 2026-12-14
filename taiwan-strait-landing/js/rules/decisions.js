@@ -157,7 +157,7 @@ function recLine(r){return [r.choice&&(SIDE[r.who]+'選擇「'+r.choice+'」'),.
 function finishRec(ev,rec,choice,rolls){
   const fx=ev.apply(choice&&choice.id,rolls.map(r=>r.row));
   rec.effects=fx;rec.rolls=rolls;rec.snap=snap();S.events.push(rec);
-  log('【'+ev.title+'】'+recLine(rec)+'：'+fx.join('、'));
+  logOnly(rec.who||'def','【'+ev.title+'】'+recLine(rec)+'：'+fx.join('、'));
   return fx;
 }
 

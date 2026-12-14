@@ -68,7 +68,7 @@ function tideRange(h){
 const TIDE_STRAND=3;
 function shipRelease(u,h){ // 上岸後船留在外海卸載，下回合起返航；兩棲艦在大潮差海岸會退潮擱淺，晚一回合
   const sh=shipOf(u);u.ship=null;if(!sh)return;sh.boundTo=null;sh.ret=true;sh.retT=S.turn;
-  const tr=tideRange(h);if(sh.type==='lst'&&tr>=TIDE_STRAND){sh.retT=S.turn+1;log(TYPES[sh.type].n+'在 '+hname(h)+' 外卸載：潮差約 '+tr.toFixed(1)+' m，退潮擱淺，下一回合漲潮後才能返航（期間仍可能遭攻擊）');}
+  const tr=tideRange(h);if(sh.type==='lst'&&tr>=TIDE_STRAND){sh.retT=S.turn+1;logSeen(TYPES[sh.type].n+'在 '+hname(h)+' 外卸載：潮差約 '+tr.toFixed(1)+' m，退潮擱淺，下一回合漲潮後才能返航（期間仍可能遭攻擊）',sh);}
 }
 function landAssault(u,h){
   const foes=()=>unitsAt(h.k).filter(e=>e.side!==u.side&&!isShip(e));
@@ -300,7 +300,7 @@ function doMove(u,k,kind){
   if(u.ship&&kind==='land')shipRelease(u,h); // 上岸後船留在外海卸載，下回合起返航（大潮差海岸的兩棲艦晚一回合）
   if(isLand(h))claim(u.side,h);
   if((kind==='land'||kind==='drop')&&S.stats.firstLand===null&&h.isl==='TW')S.stats.firstLand=S.turn;
-  if(kind==='land'){fxq({t:'land',at:[h.c,h.r]});u.acted=true;const lc=u.type==='arm'&&shT==='lst'&&h.t!=='port';if(lc)S.lcacT=S.turn;log(uname(u)+' 於 '+hname(h)+' 登陸'+(lc?'（726 氣墊登陸艇運送戰車上灘；本回合氣墊艇已用於這個重型旅）':h.mud?'（726 氣墊登陸艇越過泥灘潮間帶）':''));mineCheck(u,h);}
+  if(kind==='land'){fxq({t:'land',at:[h.c,h.r]});u.acted=true;const lc=u.type==='arm'&&shT==='lst'&&h.t!=='port';if(lc)S.lcacT=S.turn;logSeen(uname(u)+' 於 '+hname(h)+' 登陸'+(lc?'（726 氣墊登陸艇運送戰車上灘；本回合氣墊艇已用於這個重型旅）':h.mud?'（726 氣墊登陸艇越過泥灘潮間帶）':''),u,'在 '+hname(h)+' 一帶偵測到不明部隊登陸');mineCheck(u,h);}
   else if(kind==='drop'){
     u.acted=true;u.dropped=true;
     const heli=u.type==='aas',vb=heli?'機降':'空降',lift=heli?'直升機群':'運輸機群';
@@ -312,9 +312,9 @@ function doMove(u,k,kind){
     const lose=(shot?1:0)+(lz?1:0),dead=lose>=hp0;
     fxq({t:'drop',from:org,at:[h.c,h.r],lost:shot?1:0,fail:dead,id:u.id});
     if(!S.sim&&!S.video&&!REC.quiet&&!S.rec&&!reduce()){u.dropHide=1;setTimeout(()=>{if(u.dropHide){u.dropHide=0;render();}},8000);} // 動畫中的運輸機還沒飛到前，地圖上先不畫這個空降旅（保險：最多 8 秒）
-    if(lose){msg+='，'+[shot?lift+'遭防空攔截（攔截率 '+Math.round(pA*100)+'%，推估）':'',lz?'落點遭地面火力壓制':''].filter(Boolean).join('、')+'，損失 '+stpU(u,Math.min(lose,hp0))+(dead?'，'+vb+'失敗':'，其餘部隊落地');log(msg);damage(u,lose,vb+'損失');return;}
-    log(msg+'：'+lift+'突破防空，部隊落地（攔截率 '+Math.round(pA*100)+'%，推估）');
-  } else{if(kind==='sail'&&from.t!=='sea'&&!subHidden(u))log(uname(u)+' 自 '+hname(from)+' 出航');if(kind==='sail'||kind==='move')mineCheck(u,h);}
+    if(lose){msg+='，'+[shot?lift+'遭防空攔截（攔截率 '+Math.round(pA*100)+'%，推估）':'',lz?'落點遭地面火力壓制':''].filter(Boolean).join('、')+'，損失 '+stpU(u,Math.min(lose,hp0))+(dead?'，'+vb+'失敗':'，其餘部隊落地');logSeen(msg,u);damage(u,lose,vb+'損失');return;}
+    logSeen(msg+'：'+lift+'突破防空，部隊落地（攔截率 '+Math.round(pA*100)+'%，推估）',u);
+  } else{if(kind==='sail'&&from.t!=='sea'&&!subHidden(u))logSeen(uname(u)+' 自 '+hname(from)+' 出航',u);if(kind==='sail'||kind==='move')mineCheck(u,h);}
 }
 // 兵種相剋（★推估）：裝甲在平地壓制輕步兵；空降旅沒有重武器打不動裝甲；裝甲進城市或山地施展不開、易遭反裝甲伏擊
 // 空降旅（運輸機，約 400 km）、空中突擊旅（直-20／直-8 直升機機降，★約 250 km：福建沿岸到台灣西岸約 150～200 km，載重時作戰半徑有限）

@@ -62,7 +62,7 @@ async function interdictEval(){
   if(manual)o=await askTruce(info,ai);
   else{o=ai();if(!(S.rec&&REC.quiet)&&o.id!=='normal')toast(info.title+'：'+o.label);}
   const m=S.mods,t=S.turn,eff=[],rec={turn:t,phase:S.phase,title:info.title,id:'interdict_'+t,choice:o.label,who:'def',rolls:[],effects:eff};
-  log('【'+rec.title+'】守方選擇「'+o.label+'」');
+  logOnly('def','【'+rec.title+'】守方選擇「'+o.label+'」');
   m.intd=m.intd||{};
   if(o.id!=='normal'){m.intd[t+1]=o.id;S.stats.interdict=(S.stats.interdict||0)+1;m.lastInterdict=t;}
   if(o.id==='convoy'){pAdd('rocAS',-2);
@@ -81,7 +81,7 @@ async function interdictEval(){
   else if(o.id==='fob'){pAdd('rocRkt',-1);let hit=0;for(let i=0;i<2;i++){const fs=S.units.filter(x=>x.side==='atk'&&x.type==='fob'&&alive(x)&&x.hp>0);if(!fs.length)break;const f=pickBest(fs,x=>-x.hp);if(hitP(.5,'intdFob')){hit++;damage(f,1,'守方火力（灘頭補給站）');}}
     S.units.filter(x=>x.side==='def'&&(x.type==='hmr'||x.type==='mlrs')&&alive(x)).forEach(x=>{x.revealed=true;});
     eff.push('對灘頭補給站 2 次攻擊，命中 '+hit+' 次','雷霆火箭彈存量 −1','發射車開火後暴露');}
-  else if(o.id==='mine'||o.id.startsWith('mine@')){const k=o.spot?TER[o.spot]:intdMineSpot();if(k){S.mines=S.mines||{};S.mines[k.k]=1;syncMines();S.mods.mineT=S.turn+1;eff.push('在 '+hname(k)+' 補布一處水雷');log('守方布雷艇在 '+hname(k)+' 補布水雷');}
+  else if(o.id==='mine'||o.id.startsWith('mine@')){const k=o.spot?TER[o.spot]:intdMineSpot();if(k){S.mines=S.mines||{};S.mines[k.k]=1;syncMines();S.mods.mineT=S.turn+1;eff.push('在 '+hname(k)+' 補布一處水雷');logOnly('def','守方布雷艇在 '+hname(k)+' 補布水雷');}
     if(hitP(.25,'intdMine')&&S.pools.rocNavy>0){S.pools.rocNavy--;eff.push('布雷艇被發現擊沉（守方海軍 −1）');}}
   else if(o.id==='deny'){if(S.cost&&S.cost.civ)S.cost.civ.TW+=500;eff.push('下回合就地補給 −1','平民傷亡 +500');}
   rec.snap=snap();S.events.push(rec);
@@ -111,7 +111,7 @@ async function convoyEval(){
     return pickId(wDet(ws.filter(([id])=>O.some(o=>o.id===id)),'convoy'));};
   let o;if(manual)o=await askTruce(info,ai);else{o=ai();if(!(S.rec&&REC.quiet)&&o.id!=='normal')toast(info.title+'：'+o.label);}
   const m=S.mods,t=S.turn,eff=[],rec={turn:t,phase:S.phase,title:info.title,id:'convoy_'+t,choice:o.label,who:'atk',rolls:[],effects:eff};
-  log('【'+rec.title+'】攻方選擇「'+o.label+'」');
+  logOnly('atk','【'+rec.title+'】攻方選擇「'+o.label+'」');
   S.supOrd=S.supOrd||{};S.supOrd[t]={};
   if(o.id==='escort'){S.supOrd[t].escort=1;addTurns(m.atkAtk,t,t,-1);eff.push('船團遭攻擊命中率 −25%；攻方本回合攻擊 −1');}
   else if(o.id==='airlift'){S.supOrd[t].airlift=1;eff.push('空投 +1 點（有被擊落風險）');}

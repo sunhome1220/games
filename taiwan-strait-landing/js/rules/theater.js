@@ -58,7 +58,7 @@ function applyEra(){
   log('兵力年代：'+e.n+'。');log(applyLift()+'。');
   // 共軍渡海能力隨年代成長：075 兩棲攻擊艦（2021～2024 服役 3 艘，之後續建）、076 型（2025 年下水海試）、滾裝客貨輪與「水橋」登陸駁船（2024～2025 年陸續曝光）；首波兩棲旅依運力估計約每 2 年 +1 個（推估，不確定性高）
   const ex=AMPH_ERA[S.era]||0;for(let i=0;i<ex;i++){const h=placeNear(FK(i%2?'3,5':'3,2'),q=>q.isl==='CN'&&q.coastal);if(h)S.units.push(mkUnit('atk','amph',h.k,{zone:i%2?'central':'north'}));}
-  if(ex)log('共軍渡海運力成長：首波增加 '+ex+' 個兩棲旅，補給運輸船 '+fmt1(S.pools.plaLift)+' 個。');
+  if(ex)logOnly('atk','共軍渡海運力成長：首波增加 '+ex+' 個兩棲旅，補給運輸船 '+fmt1(S.pools.plaLift)+' 個。');
   placeShips();
   layMines();
 }
@@ -118,7 +118,7 @@ function layMines(){
     const h=(mineSpotsAt(pick,sea)[0])||(mineSpotsAt(pick,sea,4)[0])||(mineSpotsAt(pick,!sea)[0])||(mineSpotsAt(pick,!sea,4)[0]);
     if(h)S.mines[h.k]=1;
   }
-  syncMines();log('守方預先布雷：'+Object.keys(S.mines).length+' 處（灘頭地雷與近海水雷）。');
+  syncMines();logOnly('def','守方預先布雷：'+Object.keys(S.mines).length+' 處（灘頭地雷與近海水雷）。');
 }
 const syncMines=()=>{if(S.pools)S.pools.rocMine=Object.keys(S.mines).length;};
 function mineCheck(u,h){
@@ -133,7 +133,7 @@ function sweepMines(){
   const sea=S.units.filter(u=>u.side==='atk');
   ks.sort((a,b)=>{const f=k=>Math.min(99,...sea.map(u=>hd(TER[k],hexOf(u))));return f(a)-f(b);});
   for(let i=0;i<sw;i++){const k=ks[i];delete S.mines[k];got.push(hname(TER[k]));if(hitP(1/6,'sweepMines')){P.plaNavy--;got.push('掃雷艦觸雷（攻方護航艦 −1）');}}
-  syncMines();log('攻方掃雷：清除 '+got.join('、')+'。');
+  syncMines();logOnly('atk','攻方掃雷：清除 '+got.join('、')+'。');
 }
 const POOLN={rocHf3A:'雄三空射型（經國號；超音速、射程約 250 km；★2027 年起推估每年約 20 枚）',rocHf2A:'雄二空射型（經國號；★數量未公開，推估 40 枚）',rocHCD:'魚叉岸防系統飛彈（每點約 100 枚；依交付時程）',plaFAC:'海峽輕型艦艇（022 飛彈快艇、056 輕型護衛艦；★1 點約 6 艘，推估）',plaDrone:'舊戰機改裝無人機（誘餌，每個攻方階段放出 40 架消耗守方攔截彈）',
     rocRkt:'雷霆2000火箭彈庫存（每發 1 點）',plaLst:'兩棲艦群（運旅、可搶灘；往返制，一旦被擊沉即永久損失）',plaLift:'補給運輸船（商船、滾裝船）：往返運補，被擊沉就永久損失',rocAS:'雄二反艦飛彈（每點約 100 枚）',rocAS3:'雄三反艦飛彈（每點約 100 枚）',plaSub:'潛艦（地圖棋子：1 點＝1 個棋子，約 2～3 艘，含 093 型核潛艦）',rocMine:'布雷（火山布雷車、水雷）',
@@ -438,7 +438,7 @@ async function navalPhase(){
   const P=S.pools;
   if(P.rocNavy>0){antiShip('守方海軍',Math.ceil(Math.max(0,P.rocNavy-ffWsum()-1e-4)/2),4,false,'','roc','cm');} // 艦隊被攻方海空兵力打擊：改由攻方階段的 huntFleets 依定位與齊射模型計算
   // 守方空軍改由各機場出擊（airstrike.js：afStrike／afAuto），彈藥有實際庫存、損失依架次
-  if(P.rocDrone>0){antiShip('無人機與巡飛彈',Math.min(P.rocDrone,3),5,false,'','roc','drone');if(hitP(1/3,'navalPhase')){P.rocDrone--;log('無人機群遭干擾與攔截 −1');}}
+  if(P.rocDrone>0){antiShip('無人機與巡飛彈',Math.min(P.rocDrone,3),5,false,'','roc','drone');if(hitP(1/3,'navalPhase')){P.rocDrone--;logOnly('atk','無人機群遭干擾與攔截 −1');}}
   uavStrike();
   jmsSync();const act=S.fx.units.filter(fxActive);S._cvwDone=false;
   if(act.length)toast('美日部隊出擊');
