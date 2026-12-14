@@ -144,7 +144,7 @@ function recordHistory(v,m,kind){
   const c=costSummary(),seen={},ch=(S.events||[]).filter(e=>e.choice&&((seen[e.id+'|'+e.turn]=(seen[e.id+'|'+e.turn]||0)+1)===1)).map(e=>[e.title,e.choice,e.who||'']);
   const side=S.video||S.sim?'ai':(S.ctrl.atk==='human'&&S.ctrl.def==='human'?'both':S.ctrl.atk==='human'?'atk':'def');
   const ent={t:Date.now(),ver:VERSION,mode:S.video?'video':S.sim?'sim':'play',side,era:S.era,T:S.T,turn:S.turn,fx:S.fxScen,end:kind,vs:v.s,vt:v.t,n:m.n,ports:m.ports,pok:m.pok,tp:S.owner[TAIPEI]==='atk',as:m.as,ds:m.ds,
-    sA:m.A.total,sD:m.D.total,gA:m.A.grade,gD:m.D.grade,civ:Math.round(c.civ.TW),milA:Math.round(c.mil.atk.n),milD:Math.round(c.mil.def.n),mkt:Math.round(c.mkt*10)/10,us:S.fx.lv.US,jp:S.fx.lv.JP,ch};
+    sA:m.A.total,sD:m.D.total,gA:m.A.grade,gD:m.D.grade,civ:Math.round(c.civ.TW),milA:Math.round(c.mil.atk.n),milD:Math.round(c.mil.def.n),mkt:Math.round(c.mkt*10)/10,us:S.fx.lv.US,jp:S.fx.lv.JP,intel:S.intelMode||'full',ch};
   const a=loadHistory();a.unshift(ent);if(a.length>HMAX)a.length=HMAX;saveHistory(a);
 }
 const HMODE={play:'對戰',sim:'電腦推演',video:'純模擬'},HSIDE={atk:'你操作攻方',def:'你操作守方',both:'雙方都操作',ai:'電腦操作'};
@@ -161,7 +161,7 @@ function renderHistory(){
   let h='<div class="eyebrow">📜 戰績紀錄</div><h3>戰績紀錄</h3>'+historyOverview(a);
   h+='<div class="hlist-h"><b>每場結果</b><span class="dd">共 '+a.length+' 場（最多保留最近 '+HMAX+' 場）</span></div>';
   h+=a.length?'<div class="hlist">'+a.map((x,i)=>'<button class="hrow" data-hi="'+i+'"><span class="hth">'+endCardSVG(x.end)+'</span><span class="hmid"><b>'+ENDCARDS[x.end].t+
-      '</b><span class="dd">'+new Date(x.t).toLocaleString()+' · '+HMODE[x.mode]+' · '+HSIDE[x.side]+'</span><span class="dd">'+x.vt+'</span></span><span class="hsc"><i class="atk">'+
+      '</b><span class="dd">'+new Date(x.t).toLocaleString()+' · '+HMODE[x.mode]+' · '+HSIDE[x.side]+(x.intel==='fog'?' · 真實情報':'')+'</span><span class="dd">'+x.vt+'</span></span><span class="hsc"><i class="atk">'+
       x.gA+' '+x.sA+'</i><i class="def">'+x.gD+' '+x.sD+'</i></span></button>').join('')+'</div>':'<div class="wz-note">還沒有紀錄。打完一場推演就會自動存在這裡（只存在這台裝置的瀏覽器）。</div>';
   h+='<div class="btns" style="margin-top:14px"><button id="hClose">關閉</button>'+(a.length?'<button class="ghost" id="hExp">匯出紀錄（JSON）</button><button class="ghost" id="hClr">清除全部</button>':'')+'</div>';
   box.innerHTML=h;
@@ -175,7 +175,7 @@ function renderHistoryDetail(i){
   const C=ENDCARDS[x.end],bar=(l,v,mx)=>'<div class="sbar"><span>'+l+'</span><i><em style="width:'+Math.round(100*v/mx)+'%"></em></i><b>'+v+' / '+mx+'</b></div>';
   let h='<div class="eyebrow">📜 戰績紀錄 · '+new Date(x.t).toLocaleString()+'</div><h3>'+C.t+'</h3>'+
     '<div class="hd"><div class="hdi">'+endCardSVG(x.end)+'</div><div class="hdt"><div class="dd">'+C.sub+'</div><p><b>'+x.vt+'</b></p>'+
-    '<div class="dd">'+HMODE[x.mode]+' · '+HSIDE[x.side]+' · '+(ERA[x.era]?ERA[x.era].n:x.era)+' · 判定回合 '+x.T+' · 結束於回合 '+x.turn+' · '+optLabel('optFx',x.fx)+'</div>'+
+    '<div class="dd">'+HMODE[x.mode]+' · '+HSIDE[x.side]+(x.intel==='fog'?' · 真實情報':'')+' · '+(ERA[x.era]?ERA[x.era].n:x.era)+' · 判定回合 '+x.T+' · 結束於回合 '+x.turn+' · '+optLabel('optFx',x.fx)+'</div>'+
     '<div class="hcond"><span class="'+(x.tp?'ok':'no')+'">'+(x.tp?'✓':'✕')+' 首都台北</span><span class="'+((x.pok!==undefined?x.pok:x.ports>=2)?'ok':'no')+'">'+((x.pok!==undefined?x.pok:x.ports>=2)?'✓':'✕')+
         ' 主要港口 '+x.ports+'</span><span class="'+(x.as>=x.ds&&x.as>=4?'ok':'no')+'">'+(x.as>=x.ds&&x.as>=4?'✓':'✕')+' 島上戰力 '+cpNum(x.as)+' 對 '+cpNum(x.ds)+' '+cpU()+'</span></div></div></div>'+
     '<div class="escores"><div class="escore atk"><div class="eh"><b>攻方</b><span class="eg g'+x.gA+'">'+x.gA+'</span><span class="et">'+x.sA+' / 100</span></div></div><div class="escore def"><div class="eh"><b>守方</b><span class="eg g'+
