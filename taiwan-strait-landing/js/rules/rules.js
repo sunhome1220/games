@@ -199,6 +199,7 @@ function simulFlush(){
   S.units.forEach(u=>{if(u.pend)u.pend=0;});return q.length;
 }
 function damage(u,n,why){
+  intelSaw(u,why); // 真實情報模式：被打中的單位，攻擊的一方看得到（經典模式不做事）
   if(simulQ(u,n,why))return;
   if(u.type==='ro'&&!S._mir)roLoss(u,n,why); // 船與船上的旅同進退：但旅在搶灘戰鬥中的損失不會讓外海的運輸艦跟著沉（損失的是登陸艇與部隊）；船被擊沉時船上的旅一併損失
   if(!S._mir&&u.type!=='ro'&&!(u.ship&&shipOf(u)&&shipOf(u).type==='ro')&&!(u.ship&&(!why||why==='地面戰鬥'))){const link=u.ship?S.units.find(x=>x.id===u.ship):u.boundTo?S.units.find(x=>x.id===u.boundTo):null;if(link&&alive(link)){S._mir=true;try{damage(link,n,why);}finally{S._mir=false;}if(!alive(u))return false;}} // 船與船上的旅同進退

@@ -675,6 +675,35 @@ add('固定種子推演（其餘 3 場）','full',c=>baseCheck(c,[1,2,3]));
 const mission=async(c,q,hold,opts,want,name)=>{const p=await L.open(c.b,c.url,q,opts);const t=await L.playMission(p,hold);const r=[[t.includes(want),name+'：結算「'+want+'」'],...noErr(p,name)];await p.close();return r;}; // 一定要關掉頁面：沒關的頁面會繼續在背景跑，拖慢後面的測試
 add('關卡完整流程（關閉動畫）','medium',async c=>[].concat(
   ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{fast:true,hide:true},'任務成功','奪港過關'),mission(c,'?mission=port&ex=keelung&debug=1',false,{fast:true,hide:true},'任務失敗','奪港失敗')])));
+add('真實情報模式：情報圖更新、同種子結果相同、讀檔後與不中斷相同；經典模式不更新','medium',async c=>{const r=[];
+  const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
+    const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
+  const hash=p=>p.evaluate(()=>{const o=JSON.parse(JSON.stringify(S,function(k,v){return this===S&&SAVE_SKIP.has(k)?undefined:v;}));let h=0;const t=JSON.stringify({S:o,a:ACC,r:RNGA});for(let i=0;i<t.length;i++)h=(Math.imul(h,31)+t.charCodeAt(i))|0;return h+':'+t.length;});
+  const ih=p=>p.evaluate(()=>JSON.stringify(S.intel));
+  const go=async(mode)=>{const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,hide:true,seed:11});
+    await p.evaluate(m=>{$('#optIntel').value=m;},mode);await L.startGame(p);return p;};
+  let p=await go('fog');
+  r.push([await p.evaluate(()=>S.intelMode==='fog'),'開局為真實情報模式']);
+  r.push([await adv(p,2)==='ok','推到第 2 回合']);
+  await p.evaluate(()=>saveWrite('1'));
+  r.push([await adv(p,4)==='ok','推到第 4 回合']);
+  const n=await p.evaluate(()=>({a:intelCount('atk'),d:intelCount('def'),h:S.intel.h.length,
+    leak:Object.values(S.intel.atk).concat(Object.values(S.intel.def)).some(x=>x.lv==='contact'&&x.type!==null),
+    sub:S.units.filter(u=>intelSubHid(u)).some(u=>{const o=S.intel[u.side==='atk'?'def':'atk'][u.id];return o&&o.lv!=='stale'&&o.t===S.turn&&o.pk===S.turn+S.phase;})}));
+  r.push([n.h>=6&&n.a.id+n.a.contact>0&&n.d.id+n.d.contact>0,'雙方情報圖都有紀錄，每階段記一筆數量（'+JSON.stringify(n)+'）']);
+  r.push([!n.leak,'「接觸」等級不帶兵種']);
+  r.push([!n.sub,'海上隱蔽中的潛艦本階段沒有被偵測']);
+  const hA=await hash(p),iA=await ih(p);
+  r.push([await p.evaluate(()=>saveLoad('1'))==='','讀回第 2 回合的存檔']);
+  r.push([await adv(p,4)==='ok','讀檔後再推到第 4 回合']);
+  r.push([hA===await hash(p),'讀檔後的結果與不中斷相同（含情報圖）']);
+  r.push(...noErr(p,'真實情報'));await p.close();
+  p=await go('fog');r.push([await adv(p,4)==='ok','同一種子重跑到第 4 回合']);
+  r.push([iA===await ih(p),'同一種子：情報圖完全相同']);await p.close();
+  p=await go('full');r.push([await adv(p,4)==='ok','經典模式推到第 4 回合']);
+  r.push([await p.evaluate(()=>S.intelMode==='full'&&!Object.keys(S.intel.atk).length&&!Object.keys(S.intel.def).length&&!S.intel.h&&foesSeen('atk').length===S.units.filter(u=>u.side!=='atk'&&u.hp>0).length),'經典模式：情報圖不更新，查詢回傳全部真實敵軍']);
+  r.push(...noErr(p,'經典模式'));await p.close();return r;});
+
 add('存檔：自動存檔、手動存檔位、讀檔後與不中斷的結果相同','medium',async c=>{const r=[];
   const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
     const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
