@@ -704,6 +704,29 @@ add('真實情報模式：情報圖更新、同種子結果相同、讀檔後與
   r.push([await p.evaluate(()=>S.intelMode==='full'&&!Object.keys(S.intel.atk).length&&!Object.keys(S.intel.def).length&&!S.intel.h&&foesSeen('atk').length===S.units.filter(u=>u.side!=='atk'&&u.hp>0).length),'經典模式：情報圖不更新，查詢回傳全部真實敵軍']);
   r.push(...noErr(p,'經典模式'));await p.close();return r;});
 
+add('真實情報模式：畫面只顯示情報圖（問號標記、過時、資訊卡不洩漏）；經典模式畫面不變','medium',async c=>{const r=[];
+  const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
+    const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
+  const go=async(mode)=>{const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,hide:true,seed:11});await p.evaluate(m=>{$('#optIntel').value=m;},mode);await L.startGame(p);return p;};
+  let p=await go('fog');r.push([await adv(p,3)==='ok','真實情報：推到第 3 回合']);
+  const v=await p.evaluate(()=>{const sd=intelSide(),vis=visUnits(),en=vis.filter(u=>u.side!==sd&&!u.ghost),fk=en.filter(u=>u.intelQ),M=S.intel[sd];
+    let svgOk=true;try{vis.forEach(u=>{if(!unitSVG(u,true))svgOk=false;});}catch(e){svgOk=false;}
+    const hid=S.units.find(u=>u.side!==sd&&u.hp>0&&!M[u.id]&&!(u.ship&&atSea(u)));let leak=null;
+    if(hid){S.sel=null;S.baseSel=null;S.hover=K(hid.c,hid.r);S.hoverId=hid.id;renderInfoSide();leak=document.querySelector('#info').innerHTML.includes(TYPES[hid.type].n);}
+    const st=Object.values(M).find(x=>x.lv==='stale');let sl=null;
+    if(st){const real=S.units.find(u=>u.id===st.id);S.sel=null;S.hover=K(st.c,st.r);S.hoverId=st.id;renderInfoSide();sl=document.querySelector('#info').innerHTML.includes('過時');}
+    return {sd,svgOk,n:en.length,fk:fk.length,bad:fk.some(u=>u.mhp!==undefined||u.mag||u.fl),
+      miss:en.some(u=>{const rr=M[u.id];return !rr||(u.intelQ?rr.lv!==u.intelQ:rr.lv!=='id');}),hid:!!hid,leak,stale:!!st,sl,mk:document.querySelectorAll('#map g.iq').length};});
+  r.push([v.sd==='atk'&&v.svgOk,'視角為攻方；所有棋子都畫得出來']);
+  r.push([!v.miss&&v.n>0,'畫面上的敵軍＝情報圖裡有紀錄的（已辨識為真棋子，其餘為問號）（'+v.n+' 個，其中 '+v.fk+' 個問號）']);
+  r.push([!v.bad,'問號標記不帶兵種資料']);
+  if(v.hid)r.push([v.leak===false,'游標停在沒有紀錄的敵軍格：資訊欄不洩漏兵種']);
+  if(v.stale)r.push([v.sl===true,'過時紀錄：資訊欄顯示「過時」']);
+  r.push(...noErr(p,'真實情報畫面'));await p.close();
+  p=await go('full');r.push([await adv(p,3)==='ok','經典：推到第 3 回合']);
+  r.push([await p.evaluate(()=>{const a=visUnits().filter(u=>!GHOSTS.has(u.id)).length,b=S.units.filter(u=>!subHidden(u)&&!(u.ship&&atSea(u))&&!u.dropHide).length;return intelSide()===null&&a===b&&!visUnits().some(u=>u.intelQ);}),'經典模式：畫面單位與以往完全相同']);
+  r.push(...noErr(p,'經典畫面'));await p.close();return r;});
+
 add('存檔：自動存檔、手動存檔位、讀檔後與不中斷的結果相同','medium',async c=>{const r=[];
   const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
     const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};

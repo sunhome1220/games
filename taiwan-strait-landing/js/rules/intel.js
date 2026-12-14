@@ -116,3 +116,52 @@ function intelPhase(){ // beginPhase 呼叫：雙方各更新一次，並記錄�
   (S.intel.h=S.intel.h||[]).push({t:S.turn,ph:S.phase,atk:intelCount('atk'),def:intelCount('def')});
 }
 if(INTEL_UI)window.__intel=()=>({mode:S.intelMode,atk:S.intel&&S.intel.atk,def:S.intel&&S.intel.def,n:S.intel?{atk:intelCount('atk'),def:intelCount('def')}:null,h:S.intel&&S.intel.h});
+/* ---------- 畫面（PR 2-1）：玩家只看到自己的情報圖 ----------
+   intelSide()＝畫面視角：null＝上帝視角（經典模式、影片、觀戰、電腦對電腦）；'atk'／'def'＝只看該方的情報圖。
+   visUnits()（2D 與 3D 共用）經 intelFilter 過濾：已辨識＝真實棋子；接觸／過時＝假棋子（intelQ，只有位置、大類、大小）；沒有紀錄＝不畫。 */
+function intelSide(){
+  if(!fogOn())return null;
+  const c=S.ctrl||{};
+  if(S.video||S.sim||(c.atk!=='human'&&c.def!=='human'))return null;
+  return c.atk==='human'&&c.def!=='human'?'atk':c.def==='human'&&c.atk!=='human'?'def':S.phase;
+}
+function intelKnown(u){ // 這個單位的完整資料（兵種、戰力、射程）視角方看得到嗎
+  const sd=intelSide();if(!sd||u.side===sd)return true;
+  const r=intelOf(sd,u);return !!r&&r.lv==='id';
+}
+const INTEL_REP={land:'inf',sea:'dd',air:'heli'}; // 假棋子借用的兵種（只用來取顏色分類，畫面不顯示兵種）
+function intelFake(u,r){return {id:u.id,side:u.side,type:INTEL_REP[r.dom]||'inf',hp:1,c:r.c,r:r.r,intelQ:r.lv,intelDom:r.dom,intelSz:r.sz||1,intelT:r.t,intelTy:r.type};}
+function intelFilter(list,sd){
+  const o=[];
+  for(const u of list){
+    if(u.side===sd||u.ghost){o.push(u);continue;}
+    const r=intelOf(sd,u);if(!r)continue;
+    o.push(r.lv==='id'?u:intelFake(u,r));
+  }
+  return o;
+}
+function intelMarkSVG(u){ // 問號標記：陸地方形、海上船形；過時的淡化並標「N 回合前」
+  const [x,y]=cen(u.c,u.r),st=u.intelQ==='stale',sea=u.intelDom==='sea',k=.8+Math.min(.35,u.intelSz*.07),bx=x-9,by=y-7;
+  const shape=sea?'<path class="sym" d="M'+(x-9)+' '+(by+3)+'h18l-3 7h-12z"/>':'<rect class="sym" x="'+bx+'" y="'+by+'" width="18" height="12"/>';
+  const age=S.turn-u.intelT,lab=(u.intelTy?TYPES[u.intelTy].s+' ':'')+age+' 回合前';
+  return '<g class="u iq'+(st?' stale':'')+'" data-k="'+K(u.c,u.r)+'" data-id="'+u.id+'" data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'"'+(st?' opacity=".5"':'')+'><g class="ui">'+
+    '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+(US*k).toFixed(3)+') translate('+(-x).toFixed(1)+' '+(-y).toFixed(1)+')">'+
+    '<ellipse class="ush" cx="'+x+'" cy="'+(y+17)+'" rx="16" ry="5"/><rect class="uside '+u.side+'" x="'+(x-15)+'" y="'+(y-9)+'" width="30" height="28" rx="3"/>'+
+    '<rect class="body '+u.side+' c'+unitCat(u.type)+'" x="'+(x-15)+'" y="'+(y-14)+'" width="30" height="29" rx="3" stroke-dasharray="3 2"/>'+shape+
+    '<text class="tx" x="'+x+'" y="'+(y+6.5)+'">？</text>'+(sea?'<circle class="sea-tag" cx="'+(x+15)+'" cy="'+(y-12)+'" r="2.6"/>':'')+
+    (st?'<rect x="'+(x-19)+'" y="'+(y+13)+'" width="38" height="9" rx="4.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width=".6" opacity=".9"/><text x="'+x+'" y="'+(y+19.8)+'" text-anchor="middle" font-size="6.5" font-weight="700" fill="#444">'+lab+'</text>':'')+
+    '</g></g></g>';
+}
+function intelPickAt(k,hid){ // 資訊卡：格子 k 上視角方知道的單位（已辨識或己方），否則是接觸／過時的紀錄（只在紀錄的位置）
+  const sd=intelSide(),kn=unitsAt(k).filter(x=>x.side===sd||intelKnown(x));
+  if(hid){const a=kn.find(x=>x.id===hid);if(a)return {u:a};}
+  if(kn.length)return {u:kn[0]};
+  const rs=believedAt(sd,k).filter(r=>r.lv!=='id');
+  if(rs.length)return {u:null,fq:rs.find(r=>r.id===hid)||rs[0]};
+  return {u:null};
+}
+function intelCardHTML(r){ // 接觸／過時：資訊卡只寫知道的內容
+  const DN={land:'陸上',sea:'海上',air:'空中'},st=r.lv==='stale',age=S.turn-r.t,side=intelSide()==='atk'?'def':'atk';
+  return '<h2 style="color:var(--'+side+')">'+(st?'過時的情報':'不明目標')+'</h2><div class="hint">'+(DN[r.dom]||'')+'目標，大小級別 '+(r.sz||'?')+(r.type?'；先前辨識為「'+TYPES[r.type].n+'」':'；兵種、戰力不明')+
+    '。'+(st?'這是 '+age+' 回合前最後看到的位置，現在可能已移動。':'目前偵測到，但還無法辨識。')+'</div>';
+}
