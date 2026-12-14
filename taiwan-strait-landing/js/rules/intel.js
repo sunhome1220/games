@@ -196,3 +196,29 @@ function intelVsHTML(side){ // 戰後：視角方以為的敵軍分布與實際
   return '<div class="tbl"><table class="ctable"><thead><tr><th>'+SIDE[side]+'的情報（對'+SIDE[intelOpp(side)]+'）</th><th>已辨識</th><th>接觸</th><th>過時</th><th>實際</th></tr></thead><tbody>'+Z.map(row).join('')+'</tbody></table></div>'+
     '<div class="hint">過時紀錄可能是已移動或已被消滅的單位，不等於現在還在那裡；船上的旅不單獨計算。</div>';
 }
+
+/* ---------- 不明火力（PR 2-3a）：被打的一方不知道是誰打的、從哪打來（規格 docs/intel-plan.md 3.5） ---------- */
+const INTEL_FIRE={cruise:40,ballistic:100}; // ★推估：來襲方位的預警距離（km）：海面掠海巡弋飛彈受雷達視距限制；彈道飛彈由預警雷達與衛星測得發射區域
+const INTEL_FXCLS={msl:'cruise',salvo:'cruise',hmr:'ballistic',sub:'none',atk:'none'};
+function intelHides(by){ // 攻擊者對視角方是否看不到（沒有紀錄或過時）
+  const sd=intelSide();if(!sd||!by||by.side===sd)return false;
+  const r=intelOf(sd,by);return !r||r.lv==='stale';
+}
+function intelFx(o){ // fxq 排隊時過濾：o.by＝攻擊者 id
+  if(o.by===undefined)return o;
+  const by=S.units.find(x=>x.id===o.by);
+  const n=Object.assign({},o);delete n.by;
+  if(!fogOn()||!by||!intelHides(by))return n;
+  const km=INTEL_FIRE[o.cls||INTEL_FXCLS[o.t]];
+  if(!km)return {t:'bang',to:o.to,hit:o.hit,tsea:o.tsea===undefined?true:o.tsea}; // 沒有方位：只有落點的爆炸
+  const a=fxPos(o.from),b=fxPos(o.to),d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,k=km/KM_HEX*HPX/d;
+  n.fromPx=[b[0]+(a[0]-b[0])*k,b[1]+(a[1]-b[1])*k];n.air=null; // 從落點往來襲方向退 km 處出現
+  return n;
+}
+const fireAlt=(t,hits)=>uname(t)+' 遭不明火力攻擊：'+(hits>0?'命中'+(hits>1?' '+hits+' 枚':''):'未命中');
+function logFire(msg,by,alt){ // 攻擊者開火的戰報：被打的一方沒辨識出攻擊者時改寫成 alt（遭不明火力攻擊）；接觸只知道位置，不知道兵種，也算看不到
+  if(!fogOn()||!by)return log(msg);
+  const r=intelOf(intelOpp(by.side),by);
+  if(r&&r.lv==='id')return log(msg);
+  log(msg,intelOpp(by.side),alt||'遭不明火力攻擊');
+}

@@ -748,6 +748,32 @@ add('真實情報模式：戰報不洩漏看不到的敵軍行動、戰後揭露
   r.push([await p.evaluate(()=>{renderLog();return !S.log.some(l=>l.hs||l.alt)&&!document.querySelector('#log').innerHTML.includes('戰爭迷霧');}),'經典模式：戰報沒有隱藏欄位、沒有小標示']);
   r.push(...noErr(p,'經典戰報'));await p.close();return r;});
 
+add('真實情報模式：不明火力——看不到的攻擊者不顯示位置與身分；經典模式不變','medium',async c=>{const r=[];
+  const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
+    const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
+  const go=async(mode)=>{const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,hide:true,seed:11});await p.evaluate(m=>{$('#optIntel').value=m;},mode);await L.startGame(p);return p;};
+  let p=await go('fog');r.push([await adv(p,2)==='ok','真實情報：推到第 2 回合']);
+  const v=await p.evaluate(()=>{const d=S.units.find(u=>u.side==='def'&&u.hp>0&&!u.ghost&&!(u.ship&&atSea(u))),t=S.units.find(u=>u.side==='atk'&&u.hp>0);
+    const dist=o=>{const a=o.fromPx,b=fxPos(o.to);return Math.hypot(a[0]-b[0],a[1]-b[1])/HPX*KM_HEX;};
+    const mk=ty=>({t:ty,by:d.id,from:[d.c,d.r],to:[t.c,t.r],hit:true,tsea:true});
+    delete S.intel.atk[d.id];
+    const m=intelFx(mk('msl')),h=intelFx(mk('hmr')),sb=intelFx(mk('sub')),ak=intelFx(mk('atk'));
+    S.intel.atk[d.id]={id:d.id,lv:'contact',c:d.c,r:d.r,t:S.turn,pk:0,type:null,dom:'land',sz:1,fake:false};const ct=intelFx(mk('msl'));
+    S.intel.atk[d.id].lv='id';const ok=intelFx(mk('msl'));delete S.intel.atk[d.id];
+    const n0=S.log.length;logFire('X 攻擊',d,'Y 遭不明火力攻擊');const e1=S.log[0];
+    S.intel.atk[d.id]={id:d.id,lv:'id',c:d.c,r:d.r,t:S.turn,pk:0,type:d.type,dom:'land',sz:1,fake:false};logFire('X2 攻擊',d,'Y2');const e2=S.log[0];delete S.intel.atk[d.id];
+    let err=null;try{runFx(sb);runFx(m);runFx(h);}catch(e){err=String(e);}
+    return {m:Math.round(dist(m)),h:Math.round(dist(h)),mby:m.by,sb:sb.t,ak:ak.t,ct:!!ct.fromPx,ok:!ok.fromPx&&ok.by===undefined,e1:e1.hs+'|'+e1.alt+'|'+logText(e1),e2:e2.hs||'none',err,sd:intelSide()};});
+  r.push([v.sd==='atk'&&v.m===40&&v.h===100&&v.mby===undefined,'沒偵察到的攻擊者：巡弋飛彈從落點外 40 km、彈道飛彈 100 km 出現（'+v.m+'／'+v.h+' km），不帶攻擊者']);
+  r.push([v.sb==='bang'&&v.ak==='bang','潛射與近戰：只有落點的爆炸']);
+  r.push([!v.ct&&v.ok,'接觸以上的攻擊者：動畫照原樣']);
+  r.push([v.e1==='atk|Y 遭不明火力攻擊|Y 遭不明火力攻擊'&&v.e2==='none','戰報：看不到攻擊者改寫成不明火力；已辨識照常（'+v.e1+'）']);
+  r.push([!v.err,'不明火力動畫可以播放：'+(v.err||'ok')]);
+  r.push(...noErr(p,'不明火力'));await p.close();
+  p=await go('full');r.push([await adv(p,2)==='ok','經典：推到第 2 回合']);
+  r.push([await p.evaluate(()=>{const d=S.units.find(u=>u.side==='def'&&u.hp>0),t=S.units.find(u=>u.side==='atk'&&u.hp>0),o={t:'msl',by:d.id,from:[d.c,d.r],to:[t.c,t.r],hit:true},q=intelFx(o);logFire('Z',d,'A');return !q.fromPx&&q.by===undefined&&!S.log[0].hs;}),'經典模式：動畫與戰報不變']);
+  r.push(...noErr(p,'經典不明火力'));await p.close();return r;});
+
 add('存檔：自動存檔、手動存檔位、讀檔後與不中斷的結果相同','medium',async c=>{const r=[];
   const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
     const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};

@@ -204,9 +204,9 @@ async function usTomahawk(f){
     m.mag.lam-=LAM.per;const T=tomahawkTargets();
     if(T.fob.length||T.ports.length){
       const fob=T.fob.length?pickBest(T.fob,x=>x.hp):null,k=fob?null:T.ports[0],h=fob?hexOf(fob):TER[k],ok=hitP(pNeed(5),'tomahawk:island');
-      fxq({t:'msl',from:[m.c,m.r],to:[h.c,h.r],hit:ok});
+      fxq({t:'msl',by:m.id,from:[m.c,m.r],to:[h.c,h.r],hit:ok});
       if(ok){if(fob)damage(fob,1,'戰斧巡弋飛彈');else{S.portDown[k]=S.turn;}}
-      log(uname(m)+'發射 '+LAM.per+' 枚戰斧巡弋飛彈攻擊 '+(fob?'灘頭補給站（'+hname(h)+'）':'被占領的 '+hname(h))+(ok?'：命中'+(fob?'':'，港口卸載停擺 2 回合'):'：未命中（'+lastTxt()+'）')+'（剩 '+m.mag.lam+' 枚）');
+      logFire(uname(m)+'發射 '+LAM.per+' 枚戰斧巡弋飛彈攻擊 '+(fob?'灘頭補給站（'+hname(h)+'）':'被占領的 '+hname(h))+(ok?'：命中'+(fob?'':'，港口卸載停擺 2 回合'):'：未命中（'+lastTxt()+'）')+'（剩 '+m.mag.lam+' 枚）',m,(fob?'灘頭補給站':'港口')+'遭不明巡弋飛彈攻擊：'+(ok?'命中':'未命中'));
     }else{const id=aiPickCN();if(!id){m.mag.lam+=LAM.per;break;}log(uname(m)+'發射 '+LAM.per+' 枚戰斧巡弋飛彈縱深打擊（剩 '+m.mag.lam+' 枚）');strikeCN(id,'US');}
     render();await sleep(200);
   }

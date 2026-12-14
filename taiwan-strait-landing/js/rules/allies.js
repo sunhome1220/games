@@ -60,8 +60,8 @@ function landSync(){
 function pieceSalvo(m,t,n,wn,key){
   n=Math.min(n,m.mag.asm);if(n<=0)return false;m.mag.asm-=n;m.revealed=true;
   const r=salvoHit(t,n,key+'>'+t.type,undefined,wn),big=isBigShip(t),steps=r.steps;
-  fxSalvo([m.c,m.r],t,r);
-  log(uname(m)+'以 '+n+' 枚'+wn+'攻擊 '+uname(t)+'：對方防空發射 '+r.I+' 枚攔截彈，約 '+Math.round(r.surv*10)/10+' 枚突破，命中 '+r.hits+' 枚'+salvoStepTxt(t,steps,'，未造成重創')+'（齊射模型，參數為推估）');
+  fxSalvo([m.c,m.r],t,r,null,m.id);
+  logFire(uname(m)+'以 '+n+' 枚'+wn+'攻擊 '+uname(t)+'：對方防空發射 '+r.I+' 枚攔截彈，約 '+Math.round(r.surv*10)/10+' 枚突破，命中 '+r.hits+' 枚'+salvoStepTxt(t,steps,'，未造成重創')+'（齊射模型，參數為推估）',m,fireAlt(t,r.hits));
   if(steps)damage(t,steps,TYPES[m.type].n+wn);checkInstant();return true;
 }
 function shipFoes(u,R){return S.units.filter(e=>e.side==='atk'&&atSea(e)&&isShip(e)&&!isSubT(e)&&e.type!=='fob'&&rd(hexOf(u),hexOf(e))<=R);}
@@ -81,8 +81,8 @@ function ssnFire(u,tgt,opt){
   const nm=w==='hm'?'魚叉飛彈':'重型魚雷',sv=w==='hm'&&adCover(t).length?salvoCalc(t,n,false,'ssnSalvo>'+t.type,'魚叉'):null,big=t.type==='cv'||t.type==='csg';
   let hits=0;if(sv)hits=sv.hits;else{const p=w==='hm'?Math.max(.1,hkP(t)-.12):hkP(t),k=w==='tp'?Math.ceil(n/2):n;for(let i=0;i<k;i++)if(hitP(p,'ssn:'+w+'>'+t.type))hits++;}
   const hit=hits>0,steps=!hit?0:sv&&big?takeInt(.5*hits,'salvoBig'):hits;
-  log('美軍攻擊潛艦以 '+n+' 枚'+nm+'攻擊 '+uname(t)+(sv?'：對方防空發射 '+sv.I+' 枚攔截彈，':'')+(hit?'命中 '+hits+(steps?'':'（航艦體積大，未造成重創）'):'未命中')+'（魚雷 '+u.tp+'、魚叉 '+u.hm+'、戰斧 '+u.mag.lam+' 枚；參數為推估）');
-  fxq({t:'sub',from:[u.c,u.r],to:[t.c,t.r],hit,w});
+  logFire('美軍攻擊潛艦以 '+n+' 枚'+nm+'攻擊 '+uname(t)+(sv?'：對方防空發射 '+sv.I+' 枚攔截彈，':'')+(hit?'命中 '+hits+(steps?'':'（航艦體積大，未造成重創）'):'未命中')+'（魚雷 '+u.tp+'、魚叉 '+u.hm+'、戰斧 '+u.mag.lam+' 枚；參數為推估）',u,fireAlt(t,hit?1:0));
+  fxq({t:'sub',by:u.id,from:[u.c,u.r],to:[t.c,t.r],hit,w});
   if(hit&&steps)damage(t,steps,'美軍攻擊潛艦'+nm);
   const pa=ssnDetP(u,w);
   if(hitP(pa,'ssn:'+w+'>'+t.type)){log('美軍攻擊潛艦被反潛兵力發現並攻擊');damage(u,1,'反潛攻擊');}

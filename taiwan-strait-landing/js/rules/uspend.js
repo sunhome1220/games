@@ -102,10 +102,10 @@ function usFire(P){
 // 依分配表發射（每艘一輪）：同一套齊射模型
 function fireVolleyPlan(plan,t){
   let n=0;const names=[],mix={};
-  for(const p of plan){const m=p.m;m.mag[p.k]-=p.n;n+=p.n;mix[p.nm]=(mix[p.nm]||0)+p.n;m.shots=0;m.acted=true;m.revealed=true;names.push(TYPES[m.type].s);fxq({t:'hmr',from:[m.c,m.r],to:[t.c,t.r],hit:false,atc:true});}
+  for(const p of plan){const m=p.m;m.mag[p.k]-=p.n;n+=p.n;mix[p.nm]=(mix[p.nm]||0)+p.n;m.shots=0;m.acted=true;m.revealed=true;names.push(TYPES[m.type].s);fxq({t:'hmr',by:m.id,cls:'cruise',from:[m.c,m.r],to:[t.c,t.r],hit:false,atc:true});}
   if(!n)return false;
   const r=salvoHit(t,n,'salvo:'+plan[0].m.side+'>'+t.type,undefined,mix),steps=r.steps;
-  log(SIDE[plan[0].m.side]+(plan.length>1?'艦隊協同齊射（':'艦射（')+names.join('、')+'）共 '+n+' 枚反艦飛彈攻擊 '+uname(t)+'：對方防空發射 '+r.I+' 枚攔截彈，約 '+Math.round(r.surv*10)/10+' 枚突破，命中 '+r.hits+' 枚'+salvoStepTxt(t,steps,'，未造成重創')+'（齊射模型，參數為推估）');
+  logFire(SIDE[plan[0].m.side]+(plan.length>1?'艦隊協同齊射（':'艦射（')+names.join('、')+'）共 '+n+' 枚反艦飛彈攻擊 '+uname(t)+'：對方防空發射 '+r.I+' 枚攔截彈，約 '+Math.round(r.surv*10)/10+' 枚突破，命中 '+r.hits+' 枚'+salvoStepTxt(t,steps,'，未造成重創')+'（齊射模型，參數為推估）',plan[0].m,fireAlt(t,r.hits));
   if(steps)damage(t,steps,plan.length>1?'艦隊齊射':'艦射反艦飛彈');
   checkInstant();return true;
 }

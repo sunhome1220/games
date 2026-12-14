@@ -5,9 +5,9 @@ const FX3=()=>typeof v3FxOn==='function'&&v3FxOn(); // 3D 地圖模式：底層�
 const fxPos=h=>TER[K(h[0],h[1])]?cen(h[0],h[1]):center(h[0],h[1]); // 格子座標 [c,r] → 畫面位置（地圖外的外圍格用 center）
 const SVGNS='http://www.w3.org/2000/svg';
 let PREVIEW=false;
-const fxq=o=>{if(!PREVIEW)FXQ.push(o);};
+const fxq=o=>{if(!PREVIEW)FXQ.push(intelFx(o));};
 // 齊射動畫：n 枚反艦飛彈飛向船艦；目標或護航艦有防空時，畫出攔截彈升空：攔下的空中爆炸、突破的命中或落海，最後顯示「攔截 X／命中 Y」
-const fxSalvo=(from,t,r,air)=>{if(!PREVIEW)FXQ.push({t:'salvo',mix:r.prof||null,from,to:[t.c,t.r],n:r.n,I:r.I,surv:r.surv,hits:r.hits,side:t.side,air:air||null});}; // air＝{km:飛彈射程, lost:被防空擊落架數}：戰機先飛到發射點再放飛彈
+const fxSalvo=(from,t,r,air,by)=>{if(!PREVIEW)FXQ.push(intelFx({by,t:'salvo',mix:r.prof||null,from,to:[t.c,t.r],n:r.n,I:r.I,surv:r.surv,hits:r.hits,side:t.side,air:air||null}));}; // air＝{km:飛彈射程, lost:被防空擊落架數}：戰機先飛到發射點再放飛彈
 const fxCapX=(from,t)=>{if(!PREVIEW)FXQ.push({t:'capx',from,to:[t.c,t.r]});}; // 打擊機群半途遭艦載機攔截
 const fxToast=(s,ms)=>{if(PREVIEW)return;FXQ.push({t:'toast',s,ms});}; // 打擊結果的訊息：等飛彈或戰機飛到、爆炸後才跳出
 // 「關閉動畫」：設定選「關閉」、網址加 ?fast=1（測試用）、或系統設了「減少動態效果」時，火力動畫不播放（打擊結果的訊息仍立刻顯示）、單位移動瞬間完成、電腦推演的動作之間不停頓
@@ -436,7 +436,7 @@ function fxCarrierAir(o){
 }
 if(/[?&]debug=1/.test(location.search))window.__cva=o=>fxCarrierAir(o);
 function fxHimars(o){
-  const a=cen(o.from[0],o.from[1]),b=cen(o.to[0],o.to[1]);if(reduce())return;
+  const a=o.fromPx||cen(o.from[0],o.from[1]),b=cen(o.to[0],o.to[1]);if(reduce())return;
   const dd=Math.hypot(b[0]-a[0],b[1]-a[1]),dir=b[0]>=a[0]?1:-1;
   // 發射：載具閃光與揚塵
   fxFlash([a[0],a[1]-4],2,12,'#fff3c4',200);
@@ -485,6 +485,7 @@ function runFx(o){
   if(o.t==='toast'){toast(o.s,o.ms);return;}
   if(o.t==='capx'){const PP=fxPos,a=PP(o.from),b=PP(o.to),m=[a[0]+(b[0]-a[0])*.55,a[1]+(b[1]-a[1])*.55];
     fxFlight(a,m,'plane',()=>{fxShot([b[0],b[1]-20],m,{arc:-20,dur:420,color:'#ffd9d0',trail:'#ff6a4a',w:1.2,r:2,style:'mis',shape:'sam',end:()=>{fxFlash(m,3,22,'#ff9a3c',420);fxSparks(m,8,24,'#ffd45a',420);fxText(m,'遭艦載機攔截','def',1100);}});});return;}
+  if(o.t==='bang'){fxImpact(fxPos(o.to),o.hit,o.tsea,true);return;} // 不明火力：只有落點的爆炸（PR 2-3a）
   if(o.t==='swarm'){fxSwarm(o);return;}
   if(o.t==='usv'){fxUsv(o);return;}
   if(o.t==='salvo'&&o.air){const PP=fxPos,a=PP(o.from),b=PP(o.to),d=Math.hypot(b[0]-a[0],b[1]-a[1]),rp=o.air.km/KM_HEX*HPX,k=d>rp?(d-rp)/d:0,lp=[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k],T=k>0?fxDur('plane',d-rp):0;
@@ -507,7 +508,7 @@ function runFx(o){
     else for(let i=0;i<n;i++)setTimeout(()=>{if(o.sea){fxFlash(a,2,9,'#ffe08a',150);fxShot(a,b,{arc:42,dur:340,end:()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false)});}else fxFlight(a,b,'arty',()=>fxImpact(b,o.hit&&i===n-1,o.tsea,false));},i*95*fxK());
   }else if(o.t==='sub'){fxSub(o);
   }else if(o.t==='msl'){
-    const a=P(o.from),b=P(o.to);fxFlight(a,b,mslFxPick(o.mix),()=>fxImpact(b,o.hit,true,true)); // 反艦飛彈（外觀與速度依彈種）
+    const a=o.fromPx||P(o.from),b=P(o.to);fxFlight(a,b,mslFxPick(o.mix),()=>fxImpact(b,o.hit,true,true)); // 反艦飛彈（外觀與速度依彈種）
   }else if(o.t==='air'){
     const b=P(o.at),src=o.src||'w',org=o.org||o.from,s=o.from?P(o.from):o.org?PO(o.org):src==='w'?[b[0]-200,b[1]-150]:src==='e'?[b[0]+200,b[1]-165]:[b[0],b[1]-230];
     const dd=Math.hypot(s[0]-b[0],s[1]-b[1]);if(org)fxFlash(s,3,14,'#fff',260);
@@ -551,16 +552,17 @@ function fxArrive(o){
   try{
     if(o.t==='air'){const b=P(o.at),src=o.src||'w',s=o.from?P(o.from):o.org?PO(o.org):src==='w'?[b[0]-200,b[1]-150]:src==='e'?[b[0]+200,b[1]-165]:[b[0],b[1]-230],dd=dist(s,b);
       if((o.org||o.from)&&o.k)return fl(o.ad&&o.k==='bomb'?'cm':o.k,dd);return (o.org||o.from)?Math.min(900,260+dd*.7):420;}
-    if(o.t==='msl')return fl('asm',dist(P(o.from),P(o.to)));
+    if(o.t==='msl')return fl('asm',dist(o.fromPx||P(o.from),P(o.to)));
+    if(o.t==='bang')return 250;
     if(o.t==='cva')return cvaGeo(o).tot;
     if(o.t==='helo'){const G=heloGeo(o);return G.tIn+HELO_LOOP+300;}
-    if(o.t==='salvo'){const q=fxPos,d=dist(q(o.from),q(o.to)),rp=o.air?o.air.km/KM_HEX*HPX:d;return (o.air&&d>rp?fxDur('plane',d-rp):0)+fl('asm',Math.min(d,rp))+Math.min(6,o.n)*110+300;}
+    if(o.t==='salvo'){const q=fxPos,d=dist(o.fromPx||q(o.from),q(o.to)),rp=o.air?o.air.km/KM_HEX*HPX:d;return (o.air&&d>rp?fxDur('plane',d-rp):0)+fl('asm',Math.min(d,rp))+Math.min(6,o.n)*110+300;}
     if(o.t==='capx'){const q=fxPos;return fxDur('plane',dist(q(o.from),q(o.to))*.55)+420;}
     if(o.t==='swarm'){const q=fxPos;return fxDur('drone',dist(q(o.from),q(o.to)))*1.15;}
     if(o.t==='usv'){const q=fxPos;return fxDur('usv',dist(q(o.from),q(o.to)))+Math.min(6,2+o.n)*90+60;}
     if(o.t==='drop'){const q=fxPos;return fxDur('plane',dist(q(o.from),q(o.at)))+900;}
     if(o.t==='atk')return o.sea?340:260+2*95;
-    if(o.t==='hmr'){const dd=dist(cen(o.from[0],o.from[1]),cen(o.to[0],o.to[1]));return fxDur(o.atc?'atc':'rkt',dd)+(o.atc?0:2*120);}
+    if(o.t==='hmr'){const dd=dist(o.fromPx||cen(o.from[0],o.from[1]),cen(o.to[0],o.to[1]));return fxDur(o.atc?'atc':'rkt',dd)+(o.atc?0:2*120);}
     if(o.t==='sub'){const dd=dist(cen(o.from[0],o.from[1]),cen(o.to[0],o.to[1]));return o.w==='hm'?360+fl('asm',dd):fl('torp',dd);}
   }catch(e){}
   return 400;
@@ -574,7 +576,7 @@ function playFx(list){
   const nShots=list.filter(x=>x.t==='air'||x.t==='msl').length,stepAir=nShots>=8?45:nShots>=4?85:170,stepMsl=nShots>=8?45:nShots>=4?70:110; // 齊射：發數多時間隔縮短，看起來是一起發射
   list.forEach(o=>{
     let start;
-    if(o.t==='atk'||o.t==='msl'||o.t==='hmr'||o.t==='sub'||o.t==='air'||o.t==='tfa'||o.t==='cva'||o.t==='drop'||o.t==='salvo'||o.t==='swarm'||o.t==='usv'||o.t==='capx'||o.t==='helo'){start=t;last=t;hitAt=t+(o.t==='tfa'?tfaDur(o):fxArrive(o));t+=(o.t==='air'?stepAir:o.t==='atk'?70:stepMsl);}
+    if(o.t==='atk'||o.t==='bang'||o.t==='msl'||o.t==='hmr'||o.t==='sub'||o.t==='air'||o.t==='tfa'||o.t==='cva'||o.t==='drop'||o.t==='salvo'||o.t==='swarm'||o.t==='usv'||o.t==='capx'||o.t==='helo'){start=t;last=t;hitAt=t+(o.t==='tfa'?tfaDur(o):fxArrive(o));t+=(o.t==='air'?stepAir:o.t==='atk'?70:stepMsl);}
     else if(o.t==='dmg'||o.t==='dead'||o.t==='txt'||o.t==='toast')start=Math.max(last+360,hitAt+80); // 等這一發武器飛到、爆炸後才顯示結果
     else start=0;
     if(start>0)setTimeout(()=>runFx(o),start*k);else runFx(o);
