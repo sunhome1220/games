@@ -10,7 +10,7 @@ async function penghuEval(){ // 每個階段開始檢查一次
   if(S.over||!S.stats||S.stats.penghuT||!S.started||!phHeld())return;
   S.stats.penghuT=S.turn;S.mods.resBonus=(S.mods.resBonus||0)-1;
   bigNews('澎湖陷落','攻方占領馬公並肅清澎湖守軍；澎湖成為前進基地（火力 +1、補給容量 +2），守方社會韌性 −1。這只是階段性目標：取得澎湖不等於取得本島。');
-  if(!(S.ctrl&&S.ctrl.atk==='human')||S.sim||S.video||S.rec)return;
+  if(!(S.ctrl&&S.ctrl.atk==='human')||S.sim||S.video||S.rec||(typeof MISSION!=='undefined'&&MISSION))return; // 關卡中不跳決策視窗
   const tv=truceVerdict('declare'),info={title:'澎湖陷落',blurb:'攻方已占領澎湖，達成階段性小目標。接下來要整備再攻本島，還是見好就收？本島三項條件目前達成 '+conditions().filter(c=>c.atk).length+' 項。',opts:[
     {id:'go',label:'整備後繼續進攻本島',desc:'澎湖作為前進基地（火力 +1、補給 +2），繼續向本島推進；本島是另一場硬仗。',est:'戰事繼續',rec:true},
     {id:'declare',label:'宣布達成目標、停止攻勢（有限戰果）',desc:'單方面宣布「階段性目標已達成」並停止攻勢；依目前控制的位置判定。',est:'結果：'+tv.t,rec:false}]};
