@@ -14,7 +14,7 @@ const padPress=async(p,i,hold,after)=>{await p.evaluate(i=>{__pad.buttons[i].pre
   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await p.evaluate(i=>{__pad.buttons[i].pressed=false;__pad.buttons[i].value=0;},i);await p.waitForTimeout(after);};
 const waitStarted=p=>p.waitForFunction(()=>S&&S.started,null,{timeout:60000});
 add('載入、更新日誌、關卡判定、海上突擊規則','quick',async c=>{const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true});const r=[];
-  r.push([await p.evaluate(()=>typeof S==='object'&&typeof startGame==='function'&&Object.keys(MISSION_DEFS).join()==='carrier,port,cut,cvduel,cvduel_us'),'頁面載入、關卡已註冊']);
+  r.push([await p.evaluate(()=>typeof S==='object'&&typeof startGame==='function'&&Object.keys(MISSION_DEFS).join()==='carrier,port,penghu,cut,cvduel,cvduel_us'),'頁面載入、關卡已註冊']);
   r.push(...noErr(p,'載入'));
   r.push([await p.evaluate(()=>CHANGELOG.length<=15&&CHANGELOG_OLD===null),'開頁只載入最近的更新日誌']);
   await p.evaluate(()=>showChangelog(true));await p.waitForFunction(()=>CHANGELOG_OLD&&document.querySelectorAll('#wn h4').length>CHANGELOG.length,null,{timeout:10000}).catch(()=>{});
@@ -354,7 +354,7 @@ add('首頁：選戰役模式或任務挑戰','medium',async c=>{const r=[];
   r.push([a.show&&a.on&&a.vis==='hidden'&&a.btns==='完整戰局,情境任務,系統設定','開啟（沒有網址參數）：顯示首頁，兩個選項「'+a.btns+'」，後面的遊戲畫面先藏起來']);
   await raw.click('#hmMission');
   const m=await raw.evaluate(()=>[...document.querySelectorAll('#homeIn .hm-mis')].map(a=>'?mission='+a.dataset.id+':'+a.querySelector('b').textContent).join());
-  r.push([m==='?mission=carrier:航艦打擊,?mission=port:72 小時港區奪控,?mission=cut:截斷後續梯隊,?mission=cvduel:中美航艦對決,?mission=cvduel_us:中美航艦對決','任務挑戰：列出所有任務 '+m]);
+  r.push([m==='?mission=carrier:航艦打擊,?mission=port:72 小時港區奪控,?mission=penghu:72 小時奪取澎湖,?mission=cut:截斷後續梯隊,?mission=cvduel:中美航艦對決,?mission=cvduel_us:中美航艦對決','任務挑戰：列出所有任務 '+m]);
   await raw.click('#homeFab');await raw.click('#hmCampaign');
   const b=await raw.evaluate(()=>({hid:document.getElementById('home').hidden,on:document.body.classList.contains('onhome'),vis:getComputedStyle(document.querySelector('.app')).visibility,ss:sessionStorage.getItem('tsl-home'),wz:!!document.querySelector('#wzNext')}));
   r.push([b.hid&&!b.on&&b.vis==='visible'&&b.ss==='1'&&b.wz,'選戰役模式：首頁關閉、顯示設定精靈，這個分頁不再顯示首頁']);
@@ -445,7 +445,7 @@ add('任務「截斷後續梯隊」：累計滾裝船損失、評星門檻、任
     return {c0,c1,c2,st:[0,4,5,6,7,8,12].map(n=>D.starsOf(n)).join(),by:Object.assign({},S.stats.roBy),deb:/各武器貢獻/.test(D.debrief(c2))&&/攻擊直升機：2 艘/.test(D.debrief(c2))&&/反艦飛彈（岸置、空射、艦射）：3 艘/.test(D.debrief(c2)),n:Object.keys(MISSION_DEFS).length};});
   r.push([o.c0===0&&o.c1===3&&o.c2===5,'累計滾裝船損失：開始 0 → 命中 3 艘（空射魚叉）→ 再 2 艘（直升機）＝ 5 艘 '+[o.c0,o.c1,o.c2]]);
   r.push([o.st==='0,0,1,1,2,3,3','評星：<5 無、5～6 ★、7 ★★、≥8 ★★★ → '+o.st]);
-  r.push([o.deb&&o.n===5,'結算依武器分組列出貢獻；共 5 個任務（含中美航艦對決兩版）']);
+  r.push([o.deb&&o.n===6,'結算依武器分組列出貢獻；共 6 個任務（含中美航艦對決兩版）']);
   r.push(...noErr(p,'截斷任務單元'));await p.close();
   p=await L.open(c.b,c.url,'?mission=cut',{fast:true,hide:true,seed:22});
   r.push([await p.evaluate(()=>!!document.getElementById('misGo')&&/截斷後續梯隊/.test(document.getElementById('mbox').textContent)&&/★★★ 8 艘/.test(document.getElementById('mbox').textContent)),'任務簡報：標題與評星門檻']);
@@ -674,7 +674,7 @@ add('固定種子推演（其餘 3 場）','full',c=>baseCheck(c,[1,2,3]));
 
 const mission=async(c,q,hold,opts,want,name)=>{const p=await L.open(c.b,c.url,q,opts);const t=await L.playMission(p,hold);const r=[[t.includes(want),name+'：結算「'+want+'」'],...noErr(p,name)];await p.close();return r;}; // 一定要關掉頁面：沒關的頁面會繼續在背景跑，拖慢後面的測試
 add('關卡完整流程（關閉動畫）','medium',async c=>[].concat(
-  ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{fast:true,hide:true},'任務成功','奪港過關'),mission(c,'?mission=port&ex=keelung&debug=1',false,{fast:true,hide:true},'任務失敗','奪港失敗')])));
+  ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{fast:true,hide:true},'任務成功','奪港過關'),mission(c,'?mission=port&ex=keelung&debug=1',false,{fast:true,hide:true},'任務失敗','奪港失敗'),mission(c,'?mission=penghu&debug=1',false,{fast:true,hide:true},'任務失敗','澎湖任務時限到')])));
 add('真實情報模式：情報圖更新、同種子結果相同、讀檔後與不中斷相同；經典模式不更新','medium',async c=>{const r=[];
   const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
     const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
@@ -877,6 +877,22 @@ add('機場設施：被毀影響起降、修得比跑道慢、攻守同一套規
   const e=await p.evaluate(()=>{const k=SPOT.hsinchuab;S.owner[k]='def';S.afDmg={};S.afFac={};let n=0;for(let i=0;i<40;i++){const t=afHitFac(k,true);if(t)n++;}return {n,down:afFacDownL(k).length};});
   r.push([e.n>0&&e.down>=1&&e.down<=4,'命中機場時可能打壞設施（輪流挑還沒壞的，最多 4 項）'+JSON.stringify(e)]);
   r.push(...noErr(p,'機場設施'));await p.close();return r;});
+add('澎湖任務：撐過守方階段才過關、評星、時限到失敗','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?mission=penghu&debug=1',{fast:true,hide:true,seed:3});
+  await p.click('#misGo');await p.waitForFunction(()=>S&&S.started,null,{timeout:60000});
+  const a=await p.evaluate(()=>{const D=MISSION_DEFS.penghu,o={};D.init();S.owner[SPOT.magong]='def';o.none=D.check();
+    S.turn=3;S.owner[SPOT.magong]='atk';o.same=D.check();o.holdT=D.hold; // 剛奪下：要再撐一個守方階段
+    S.turn=4;const w=D.check();o.win=w&&w.stars;o.t=w&&w.t;
+    D.init();S.turn=5;S.owner[SPOT.magong]='atk';D.check();S.turn=6;const w2=D.check();o.late=w2&&w2.stars;
+    D.init();S.turn=3;S.owner[SPOT.magong]='atk';D.check();S.stats.lstSunk=(S.stats.lstSunk||0)+999;D.seen.add(-1);D.seen.add(-2);S.turn=4;const w3=D.check();o.lossy=w3&&w3.stars;
+    D.init();S.turn=2;S.owner[SPOT.magong]='atk';D.check();S.owner[SPOT.magong]='def';o.lost=D.check();o.holdReset=D.hold;return o;});
+  r.push([a.none===null&&a.same===null&&a.holdT===3&&a.win===3&&a.t==='奪下並守住馬公','奪下當回合不算，撐過守方階段後過關；第 4 回合前奪下且損失少＝★★★ '+JSON.stringify(a)]);
+  r.push([a.late===1,'第 5 回合才奪下：★']);
+  r.push([a.lossy===2,'運輸船損失超過 30%：只有 ★★']);
+  r.push([a.lost===null&&a.holdReset===null,'奪下後又丟了：計時歸零']);
+  const f=await p.evaluate(()=>{S.owner[SPOT.magong]='def';MISSION_DEFS.penghu.init();S.turn=7;const lose=MISSION_DEFS.penghu.lose();return {txt:lose.d};});
+  r.push([/未佔領/.test(f.txt),'失敗結算：說明馬公未佔領']);
+  r.push(...noErr(p,'澎湖任務'));await p.close();return r;});
 add('關卡完整流程（正常動畫）','full',async c=>[].concat(
   ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{shrink:true},'任務成功','奪港過關（正常動畫）'),mission(c,'?mission=port&ex=keelung&debug=1',false,{shrink:true,hide:true},'任務失敗','奪港失敗（動畫程式照跑、不繪製地圖）')])));
 
