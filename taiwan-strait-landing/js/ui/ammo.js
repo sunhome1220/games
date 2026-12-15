@@ -87,6 +87,19 @@ function ledEstBar(n,v,m,F,k){ // 情報估計：只給剩餘比例的範圍（�
   const r=m>0?v/m:0,w=ledErr(F),c=Math.max(0,Math.min(1,r+(HJ(F+k)-.5)*w)),lo=Math.max(0,Math.floor((c-w)*10)),hi=Math.min(10,Math.ceil((c+w)*10));
   return '<div class="ab est"><span class="abn">'+n+'</span><span class="abt"><i class="'+ammoLv((lo+hi)/20)+'" style="margin-left:'+lo*10+'%;width:'+(hi-lo)*10+'%"></i></span><span class="abv">'+(lo===hi?lo:lo+'～'+hi)+'<small> 成</small></span></div>';
 }
+// 兵力（2026-12-15）：彈藥之外，把「地圖上看不到的兵力」也列出來（戰機、艦艇、潛艦、登陸運力）；雙方都看得到確切數字時加一行對比
+//  數字都是遊戲內部數量：戰機＝架數（陸基＋艦載）、艦艇＝護航艦隊／航艦／潛艦點數（1 點約 1 艘～2、3 艘，見 docs/data/pla.md）
+function forceRows(F){
+  const P=S.pools||{},A=S.air,R=[],add=(n,k,v)=>{const m=ledMax('F:'+F+':'+k,v);if(m>0)R.push([n,Math.round(v),Math.round(m)]);};
+  if(!A)return R;
+  if(F==='PLA'){add(TX('陸基戰機（架）'),'air',A.PLA);add(TX('艦載戰機（架）'),'cv',typeof cvFighters==='function'?cvFighters():0);
+    add(TX('護航艦隊（點）'),'navy',P.plaNavy||0);add(TX('航艦'),'cv2',P.plaCV||0);add(TX('潛艦（點）'),'sub',P.plaSub||0);add(TX('登陸運力（點）'),'lift',P.plaLift||0);}
+  else if(F==='TW'){add(TX('戰機（架）'),'air',A.TW);add(TX('海軍（點）'),'navy',P.rocNavy||0);add(TX('潛艦（點）'),'sub',P.rocSub||0);}
+  return R;
+}
+const forceHTML=(F,V)=>{const R=forceRows(F);if(!R.length)return '';
+  const cmp=V.PLA==='exact'&&V.TW==='exact'&&S.air?'<div class="adcap">'+TX('戰機 解放軍')+' <b>'+Math.round(S.air.PLA+(typeof cvFighters==='function'?cvFighters():0))+'</b> '+TX('架（陸基＋艦載）對 台灣')+' <b>'+Math.round(S.air.TW)+'</b> '+TX('架；美日另計。有效戰力還要看稀釋、預警機與飛彈。')+'</div>':'';
+  return '<div class="eyebrow" style="margin-top:6px">'+TX('兵力（含地圖上沒有棋子的部分）')+'</div>'+cmp+'<div class="ammo">'+R.map(([n,v,m])=>ammoBar(n,v,m)).join('')+'</div>';};
 function ledgerHTML(){
   const V=ledView(),Fs=Object.keys(LEDF).filter(F=>V[F]);if(!Fs.length)return '';
   let tab=S.ledTab;const sel=S.sel&&alive(S.sel)?S.sel:null,selF=sel?(sel.ally||(sel.side==='atk'?'PLA':'TW')):null;
@@ -100,7 +113,7 @@ function ledgerHTML(){
     body=(rows.length?'<div class="ammo">'+rows.map(([n,v,m],i)=>V[tab]==='est'?ledEstBar(n,v,m,tab,'r'+i):ammoBar(n,Math.round(v),Math.round(m))).join('')+'</div>':'<div class="hint">'+TX('目前沒有在場的單位。')+'</div>')+
       (V[tab]==='est'?'<div class="adcap"><small>'+TX(S.ctrl&&S.ctrl.def==='human'?'美國情報估計：只知道大約還剩幾成，誤差約 ±15%（推估）':'偵察估計：只知道大約還剩幾成，誤差約 ±'+Math.round(ledErr(tab)*100)+'%（推估）')+'</small></div>':'');}
   setTimeout(()=>{document.querySelectorAll('#ledger [data-led]').forEach(b=>b.onclick=()=>{S.ledTab=b.dataset.led;S.ledSelId=S.sel&&S.sel.id;const lg=$('#ledger');if(lg)lg.innerHTML=ledgerHTML();});},0);
-  return '<div class="eyebrow" style="margin-top:6px">'+TX('彈藥存量')+'</div>'+tabs+body;
+  return '<div class="eyebrow" style="margin-top:6px">'+TX('彈藥存量')+'</div>'+tabs+(V[tab]==='exact'?forceHTML(tab,V):'')+body;
 }
 // 國軍的估計版（攻方看）：同一組項目，換算成枚
 function twLedRows(){const P=S.pools||{},R=[],row=(n,k,per)=>{const m=poolMax(k)*(per||1);if(m>0)R.push([n,(P[k]||0)*(per||1),m]);};
