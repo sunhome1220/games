@@ -838,6 +838,22 @@ add('任務「航艦打擊」：美日不介入、時限結算、提前結束','
   x=await go(()=>{const cv=S.units.find(u=>u.type==='cv'&&u.side==='atk');MISSION.D.check();cv.hp=1;MISSION.D.check();S.turn=5;MISSION.D.phase('atk');});
   r.push([/任務成功/.test(x.t)&&/重創失能/.test(x.t)&&/守方手上/.test(x.t),'時限到、1 艘失能、守住台灣：任務成功（★★）']);await x.p.close();
   x=await go(()=>{S.units.filter(u=>u.type==='cv'&&u.side==='atk').forEach(u=>{u.hp=1;});});r.push([/任務成功/.test(x.t)&&/重創失能/.test(x.t),'全部航艦失能：提前結束，任務成功']);r.push(...noErr(x.p,'航艦成功流程'));await x.p.close();return r;});
+add('機場圖示：跑道數依 AF_RWY、受損跑道畫彈坑','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,seed:5,wait:2000});r.push([await L.startGame(p),'開局']);
+  const q=()=>p.evaluate(()=>{const cnt=(id)=>{const k=SPOT[id],h=TER[k],[x,y]=center(h.c,h.r),g=airfieldArt(k,x,y);return (g.match(/class="rwy"/g)||[]).length;};
+    const cr=(k)=>(airfieldCraters(k,0,0).match(/class="crt"/g)||[]).length;
+    return {tao:cnt('taoyuanap'),hsin:cnt('hsinchuab'),ckk:cnt('ckk'),chia:cnt('chiayiab'),hual:cnt('chiashan'),inDom:document.querySelectorAll('#map polygon.rwy').length,cr0:cr(SPOT.taoyuanap)};});
+  let a=await q();
+  r.push([a.tao===2&&a.chia===2&&a.hsin===1&&a.ckk===1&&a.hual===1,'跑道數：桃園 2、嘉義 2、新竹、志航、花蓮 1（依 AF_RWY）'+JSON.stringify(a)]);
+  r.push([a.inDom>=9,'地圖上每座台澎機場都畫了跑道（'+a.inDom+' 個）']);
+  r.push([a.cr0===0,'沒受損時沒有彈坑']);
+  const b=await p.evaluate(()=>{const k=SPOT.taoyuanap;S.afDmg=S.afDmg||{};S.afDmg[k]=1;const one=(airfieldCraters(k,0,0).match(/class="crt"/g)||[]).length;S.afDmg[k]=2;const two=(airfieldCraters(k,0,0).match(/class="crt"/g)||[]).length;
+    S.afDmg[k]=0;delete S.afDmg[k];const hk=SPOT.hsinchuab;S.afDmg[hk]=1;const h1=(airfieldCraters(hk,0,0).match(/class="crt"/g)||[]).length;S.afDmg[hk]=2;const h2=(airfieldCraters(hk,0,0).match(/class="crt"/g)||[]).length;delete S.afDmg[hk];
+    S.afDmg[k]=1;render();const dom=document.querySelectorAll('#map .afcr').length;delete S.afDmg[k];render();const dom0=document.querySelectorAll('#map .afcr').length;
+    return {one,two,h1,h2,dom,dom0};});
+  r.push([b.one===2&&b.two===4&&b.h1===2&&b.h2===2&&b.dom===1&&b.dom0===0,'每條斷掉的跑道畫 2 個彈坑（單跑道機場最多 1 條）；畫面上隨受損出現、搶修後消失 '+JSON.stringify(b)]);
+  await p.evaluate(()=>setQual('ultra'));await p.waitForTimeout(500);await p.evaluate(()=>setQual('normal'));await p.evaluate(()=>setTilt(40));await p.waitForTimeout(500);await p.evaluate(()=>setTilt(0));
+  r.push(...noErr(p,'機場圖示'));await p.close();return r;});
 add('關卡完整流程（正常動畫）','full',async c=>[].concat(
   ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{shrink:true},'任務成功','奪港過關（正常動畫）'),mission(c,'?mission=port&ex=keelung&debug=1',false,{shrink:true,hide:true},'任務失敗','奪港失敗（動畫程式照跑、不繪製地圖）')])));
 
