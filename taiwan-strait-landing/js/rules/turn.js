@@ -113,7 +113,7 @@ async function beginPhase(side){
   if(side==='atk'){subDetect();updateBeachheads();await convoyEval();if(S.over)return;}
   if(side==='def')await interdictEval();if(S.over)return;
   if(side==='def')intelStaging();
-  if(side==='def')repairAirfields(); // 跑道搶修好就能在本守方階段起飛
+  repairAirfields(side); // 各方在自己的階段開始時搶修自己的機場（跑道搶修好就能在本階段起飛）
   if(side==='atk'){repairPorts();repairCN();resolveSupply();convoyTurn();liftTurn();supplyAttrition();abnIsolation();if(S.over)return;}
   encircleTurn(side);if(S.over)return; // 被包圍斷補（雙方）
   if(side==='atk')await atkPhaseStart();else await defPhaseStart();if(S.over)return;

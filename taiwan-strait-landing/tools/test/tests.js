@@ -857,6 +857,26 @@ add('機場圖示：跑道數依 AF_RWY、受損跑道畫彈坑','medium',async 
   r.push([ln.n>0&&ln.n===ln.h&&ln.n===ln.d&&ln.attr,'機場標籤引線：每條有白色底線與起點圓點，.btl 仍帶 data-a／data-hk（3D 視角用） '+JSON.stringify(ln)]);
   await p.evaluate(()=>setQual('ultra'));await p.waitForTimeout(500);await p.evaluate(()=>setQual('normal'));await p.evaluate(()=>setTilt(40));await p.waitForTimeout(500);await p.evaluate(()=>setTilt(0));
   r.push(...noErr(p,'機場圖示'));await p.close();return r;});
+add('機場設施：被毀影響起降、修得比跑道慢、攻守同一套規則','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,seed:5,wait:2000});r.push([await L.startGame(p),'開局']);
+  const a=await p.evaluate(()=>{const k=SPOT.taoyuanap,o={};S.afDmg={};S.afFac={};o.full=afCap(k);
+    S.afFac[k]={tw:2};o.tw=afCap(k);S.afFac[k]={fu:4};o.fu=afCap(k);S.afFac[k]={hg:6};o.hg=afCap(k);S.afFac[k]={tm:4};o.tm=afCap(k);o.lv=afLevel(k);
+    S.afFac[k]={tw:2,fu:4,hg:6,tm:4};render();o.ruins=(airfieldCraters(k,0,0).match(/class="rub"/g)||[]).length;o.dom=document.querySelectorAll('#map .afcr .rub').length;
+    S.afFac={};render();o.dom0=document.querySelectorAll('#map .afcr').length;return o;});
+  r.push([a.full===1&&Math.abs(a.tw-.7)<1e-9&&Math.abs(a.fu-.6)<1e-9&&Math.abs(a.hg-.85)<1e-9&&a.tm===1&&a.lv===1,'塔台壞 ×0.7、油料庫壞 ×0.6、機庫壞 ×0.85、航廈不影響起降；只壞設施也標示受損 '+JSON.stringify(a)]);
+  r.push([a.ruins===6&&a.dom===6&&a.dom0===0,'被毀設施畫殘骸（機庫 2＋航廈＋塔台＋油槽 2 ＝ 6 處），修好後消失']);
+  const b=await p.evaluate(()=>{const k=SPOT.taoyuanap,o={};S.afDmg={[k]:2};S.afFac={[k]:{tw:2,hg:6,tm:4}};
+    repairAirfields('atk');o.defUntouched=S.afDmg[k]===2&&S.afFac[k].hg===6;repairAirfields('def');o.def1=S.afDmg[k]===1&&S.afFac[k].hg===5&&S.afFac[k].tw===1;
+    repairAirfields('def');o.def2=S.afDmg[k]===undefined&&S.afFac[k].tw===undefined&&S.afFac[k].hg===4&&S.afFac[k].tm===2;
+    S.owner[k]='atk';S.afDmg[k]=1;S.afFac[k]={hg:6};repairAirfields('def');o.atkNotByDef=S.afDmg[k]===1&&S.afFac[k].hg===6;repairAirfields('atk');o.atk=S.afDmg[k]===undefined&&S.afFac[k].hg===5;
+    return o;});
+  r.push([Object.values(b).every(x=>x===true),'搶修：各方只在自己的階段修自己的機場；跑道每階段 1 條，設施慢得多（攻守同一套）'+JSON.stringify(b)]);
+  const d=await p.evaluate(()=>{const k=SPOT.taoyuanap;S.owner[k]='atk';S.afDmg={};S.afFac={};S.afHeld={[k]:0};S.units.forEach(u=>{if(u.side==='atk'&&!isShip(u)&&u.hp>0&&u.c!=null){u.c=TER[k].c;u.r=TER[k].r;}});
+    S.turn=3;S.weather={air:true};S.airCtl='mid';const ok1=atkAF().some(h=>h.k===k);S.afFac[k]={tm:4};const ok2=atkAF().some(h=>h.k===k);S.afFac={};S.afDmg[k]=2;const ok3=atkAF().some(h=>h.k===k);return {ok1,ok2,ok3};});
+  r.push([d.ok1&&!d.ok2&&!d.ok3,'攻方佔領的機場：航廈被毀或跑道不足一半，就不能空運補給 '+JSON.stringify(d)]);
+  const e=await p.evaluate(()=>{const k=SPOT.hsinchuab;S.owner[k]='def';S.afDmg={};S.afFac={};let n=0;for(let i=0;i<40;i++){const t=afHitFac(k,true);if(t)n++;}return {n,down:afFacDownL(k).length};});
+  r.push([e.n>0&&e.down>=1&&e.down<=4,'命中機場時可能打壞設施（輪流挑還沒壞的，最多 4 項）'+JSON.stringify(e)]);
+  r.push(...noErr(p,'機場設施'));await p.close();return r;});
 add('關卡完整流程（正常動畫）','full',async c=>[].concat(
   ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{shrink:true},'任務成功','奪港過關（正常動畫）'),mission(c,'?mission=port&ex=keelung&debug=1',false,{shrink:true,hide:true},'任務失敗','奪港失敗（動畫程式照跑、不繪製地圖）')])));
 

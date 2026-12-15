@@ -161,7 +161,7 @@ function renderInfoSide(){
     if(matchMedia('(hover:none)').matches)o+='<button class="ghost" id="btnDetail" data-id="'+u.id+'">詳細資料（照片、說明、規則）</button>';
   } else if(h.t==='air'&&h.isl==='TW'){const lv=afLevel(h.k);
     o+='<h2 style="color:var(--def)">'+(h.name||'機場')+'</h2>';
-    /* 有標題，手機浮動資訊卡才會出現（才點得到出擊按鈕） */o+='<div class="hint">機場：'+(S.owner[h.k]==='atk'?'被攻方占領（無法起降）':afTxt(h.k))+'；每個守方階段搶修好 1 條。守方空軍只能從還能用的機場起飛；整體可用機場能量 '+Math.round(afShare()*100)+'%。</div>'+afPanelHTML(h.k);
+    /* 有標題，手機浮動資訊卡才會出現（才點得到出擊按鈕） */o+='<div class="hint">機場：'+(S.owner[h.k]==='atk'?'被攻方占領（守方無法起降）；現況：':'')+afTxt(h.k)+'。攻守雙方同一套規則：各方在自己的階段搶修，跑道每階段 1 條，塔台 2、航廈 4、油料庫 4、機庫 6 個階段（★推估）；塔台壞 ×0.7、油料庫壞 ×0.6、機庫壞 ×0.85 起降能力，航廈壞則無法空運補給。守方空軍只能從還能用的機場起飛；整體可用機場能量 '+Math.round(afShare()*100)+'%。</div>'+afPanelHTML(h.k);
   } else o+='<div class="hint">'+(terrDef(h)?'地形防禦 +'+terrDef(h)+'。':'')+(h.coastal&&!h.cliff&&!h.mud&&h.t!=='mtn'&&h.isl!=='CN'&&h.isl!=='JP'&&h.k!==TAIPEI?'可供登陸。':'')+
       (h.isl==='JP'?'日本領土（'+(h.name||'琉球群島')+'）。'+(FARINFO[h.name]?FARINFO[h.name].d+FARINFO[h.name].r:'')+'目前沒有日本地面部隊棋子，暫不開放登陸。':'')+'</div>';
   el.innerHTML=o;
