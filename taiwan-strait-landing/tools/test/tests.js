@@ -1042,6 +1042,19 @@ add('設定頁選項文字不超出格子（手機窄螢幕）','medium',async c
     r.push(...noErr(p,'設定頁 '+w));await p.close();}
   return r;});
 module.exports={T};
+add('陸戰旅放無人艇：只打周圍 50 km 內的海上敵艦、扣全軍庫存','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,seed:9,wait:2000});r.push([await L.startGame(p),'開局']);
+  const a=await p.evaluate(()=>{const m=S.units.find(u=>u.side==='def'&&u.type==='mar'&&alive(u)&&!atSea(u));if(!m)return {none:1};
+    S.units.filter(u=>u.side==='def'&&u.type==='mar'&&u!==m).forEach(u=>{u.hp=0;});
+    const sea=Object.values(TER).filter(h=>h.t==='sea'&&!unitsAt(h.k).length&&nbrs(h.c,h.r).some(x=>x.isl==='TW'&&x.t!=='sea'&&S.owner[x.k]==='def'))[0],ld=nbrs(sea.c,sea.r).find(x=>x.isl==='TW'&&x.t!=='sea'&&S.owner[x.k]==='def');m.c=ld.c;m.r=ld.r;
+    const mh=hexOf(m),far=Object.values(TER).filter(h=>h.t==='sea'&&hd(h,mh)>6&&!unitsAt(h.k).length)[0];
+    const sh=S.units.filter(u=>u.side==='atk'&&alive(u)&&isShip(u)&&!isSubT(u)&&atSea(u));const near=sh[0];
+    near.c=sea.c;near.r=sea.r;S.pools.rocUsv=110;S.p0.rocUsv=110;S.poolMax={};S.airCtl='def';
+    const o={s0:S.pools.rocUsv},parts=[];uavMarine(parts,{},1);o.s1=S.pools.rocUsv;o.txt=parts.join('|');
+    near.c=far.c;near.r=far.r;const p2=[];S.pools.rocUsv=110;uavMarine(p2,{},1);o.farUsed=110-S.pools.rocUsv;o.p2=p2.length;return o;});
+  r.push([!a.none&&a.s1<a.s0&&/陸戰旅/.test(a.txt),'陸戰旅旁邊有海上敵艦：放無人艇、扣庫存 '+JSON.stringify(a)]);
+  r.push([!a.none&&a.farUsed===0&&a.p2===0,'50 km 內沒有海上敵艦：不出擊、不扣庫存']);
+  r.push(...noErr(p,'陸戰旅無人艇'));await p.close();return r;});
 add('無人機與無人艇：依年份的數量與機型、蜂群出擊扣庫存','full',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{pad:true,fast:true,hide:true,seed:77});await L.startGame(p);
   const a=await p.evaluate(()=>{const ys=['2026','2027','2028','2029','2030','2031'].map(y=>UAV_POOL(y));const mono=ys.every((x,i)=>!i||(x.rocUav>=ys[i-1].rocUav&&x.rocUsv>=ys[i-1].rocUsv));
