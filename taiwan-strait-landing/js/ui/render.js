@@ -242,9 +242,9 @@ const ANIM={pos:new Map(),gid:null,ok:true};
 function tileGrad(id,v,fb){return '<linearGradient id="'+id+'" x1=".1" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="'+fb+'" style="stop-color:color-mix(in srgb,var(--'+
     v+') 76%,#fff)"/><stop offset="1" stop-color="'+fb+'" style="stop-color:color-mix(in srgb,var(--'+v+') 93%,#000)"/></linearGradient>';
   }
-function bldg(cx,cy,w,hh){ // small isometric building: front, right side, roof
+function bldg(cx,cy,w,hh,cls){ // small isometric building: front, right side, roof
   const d=w*.45;
-  return '<g class="bd"><polygon class="bf" points="'+[cx-w/2,cy,cx+w/2,cy,cx+w/2,cy-hh,cx-w/2,cy-hh].join(',')+'"/>'+
+  return '<g class="bd'+(cls?' '+cls:'')+'"><polygon class="bf" points="'+[cx-w/2,cy,cx+w/2,cy,cx+w/2,cy-hh,cx-w/2,cy-hh].join(',')+'"/>'+
     '<polygon class="bs" points="'+[cx+w/2,cy,cx+w/2+d,cy-d*.6,cx+w/2+d,cy-hh-d*.6,cx+w/2,cy-hh].join(',')+'"/>'+
     '<polygon class="br" points="'+[cx-w/2,cy-hh,cx+w/2,cy-hh,cx+w/2+d,cy-hh-d*.6,cx-w/2+d,cy-hh-d*.6].join(',')+'"/></g>';
 }
@@ -253,7 +253,40 @@ function peak(px,py,w,h){
     '<polygon class="pkR" points="'+[px,py-h,px+w*.12,py+w*.16,px+w/2,py].join(',')+'"/>'+
     '<polygon class="pkS" points="'+[px,py-h,px-w*.14,py-h+h*.28,px+w*.02,py-h+h*.2,px+w*.13,py-h+h*.3].join(',')+'"/>';
 }
-function tileDetail(h,x,y){const o=tileDetail0(h,x,y);return o?'<g transform="translate('+x+' '+y+') scale('+(.6*SC).toFixed(3)+') translate('+(-x)+' '+(-y)+')">'+o+'</g>':'';}
+// 機場圖示（2026-12）：跑道數依 AF_RWY（afRwy）：2 條畫平行雙跑道、1 條畫單跑道；跑道有厚度，旁邊有停機坪、航廈、塔台、機庫（沿用城市建築的立體畫法）。
+// 座標＝tileDetail 的座標（原點在機場格中心）；方向沿用舊圖示的斜向，不代表各機場真實的跑道方位（沒有可靠資料）。
+const AFG={ux:.934,uy:-.359,nx:.359,ny:.934,hw:2.6,len:15};
+const afOffs=n=>n>=2?[-8,0]:[-4]; // 各跑道沿法向的偏移
+const afP=(x,y,o,t)=>[x+AFG.nx*o+AFG.ux*t,y+AFG.ny*o+AFG.uy*t];
+function airfieldArt(k,x,y){
+  const n=Math.max(1,Math.min(3,(typeof afRwy==='function'?afRwy(k):1)||1)),offs=afOffs(n),P=(o,t)=>afP(x,y,o,t),q=pts=>pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const oa=offs[offs.length-1]+5,ob=oa+10; // 停機坪：最後一條跑道的下側
+  let o='<polygon class="aprS" points="'+q([P(oa,-13),P(ob,-13),P(ob,11),P(oa,11)].map(p=>[p[0],p[1]+1.6]))+'"/><polygon class="apr" points="'+q([P(oa,-13),P(ob,-13),P(ob,11),P(oa,11)])+'"/>';
+  offs.forEach(off=>{
+    const top=[P(off-AFG.hw,-AFG.len),P(off+AFG.hw,-AFG.len),P(off+AFG.hw,AFG.len),P(off-AFG.hw,AFG.len)];
+    o+='<polygon class="rwyS" points="'+q(top.map(p=>[p[0],p[1]+1.5]))+'"/><polygon class="rwy" points="'+q(top)+'"/>';
+    const a=P(off,-AFG.len+3.5),b=P(off,AFG.len-3.5);o+='<path class="rwl" d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+'L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'"/>';
+    [-1,1].forEach(e=>{for(let i=0;i<3;i++){const t=e*(AFG.len-1.6-i*1.2),u=P(off-1.7,t),v=P(off+1.7,t);o+='<path class="rwb" d="M'+u[0].toFixed(1)+' '+u[1].toFixed(1)+'L'+v[0].toFixed(1)+' '+v[1].toFixed(1)+'"/>';}}); // 跑道頭標線
+  });
+  if(n>=2){const a=P(offs[0]+AFG.hw,-6),b=P(offs[1]-AFG.hw,-6),c=P(offs[1]-AFG.hw,-3),d=P(offs[0]+AFG.hw,-3);o+='<polygon class="apr" points="'+q([a,b,c,d])+'"/>';} // 跑道間的聯絡滑行道
+  {const a=P(offs[offs.length-1]+AFG.hw,2),b=P(oa,2),c=P(oa,5),d=P(offs[offs.length-1]+AFG.hw,5);o+='<polygon class="apr" points="'+q([a,b,c,d])+'"/>';}
+  const m=o2=>P(oa+5,o2); // 建築沿停機坪排列（由後往前畫，前面的擋住後面的）
+  const h1=m(-8),h2=m(-1),tm=m(6),tw=P(ob-2,9);
+  o+=bldg(h1[0],h1[1],7,4,'hg')+bldg(h2[0],h2[1],7,4,'hg')+bldg(tm[0],tm[1],10,5,'tm');
+  o+=bldg(tw[0],tw[1],3,9,'tw')+bldg(tw[0],tw[1]-9,4.6,2.6,'cab'); // 塔台：細高的筒身＋玻璃塔台
+  return o;
+}
+// 被切斷的跑道：畫彈坑與裂痕（動態，每次重畫依 S.afDmg）。座標與 airfieldArt 相同，x,y＝機場格頂面中心
+function airfieldCraters(k,x,y){
+  const cut=typeof afCut==='function'?afCut(k):0;if(!cut||S.owner[k]==='atk')return '';
+  const n=Math.max(1,Math.min(3,afRwy(k)||1)),offs=afOffs(n);let o='';
+  for(let i=0;i<Math.min(cut,offs.length);i++){const c=afP(x,y,offs[i],i?4:-4),e=afP(x,y,offs[i],i?-8:7);
+    o+='<ellipse class="crt" cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" rx="3.6" ry="2.3"/><ellipse class="crt" cx="'+e[0].toFixed(1)+'" cy="'+e[1].toFixed(1)+'" rx="2.6" ry="1.7"/>'+
+      '<path class="crk" d="M'+(c[0]-5)+' '+(c[1]+1)+'L'+(c[0]-1)+' '+c[1]+'M'+(c[0]+1)+' '+c[1]+'L'+(c[0]+5)+' '+(c[1]-1.5)+'"/>';}
+  return '<g class="afcr" pointer-events="none" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+(AF_K*SC).toFixed(3)+') translate('+(-x).toFixed(1)+' '+(-y).toFixed(1)+')">'+o+'</g>';
+}
+const AF_K=.75; // 機場圖示比其他地形細節大一些（跑道、建築要看得清楚）
+function tileDetail(h,x,y){const o=tileDetail0(h,x,y);return o?'<g transform="translate('+x+' '+y+') scale('+((h.t==='air'?AF_K:.6)*SC).toFixed(3)+') translate('+(-x)+' '+(-y)+')">'+o+'</g>':'';}
 function tileDetail0(h,x,y){
   const tt=h.t==='main'&&h.vt?h.vt:h.t;
   if(FG>2&&h.vt&&(tt==='mtn'||tt==='hill')&&((h.c+h.r)&1))return ''; // 細格時大陸山地與丘陵隔格才畫，避免過密
@@ -264,6 +297,6 @@ function tileDetail0(h,x,y){
   if(tt==='mtn')return peak(x-6,y+8,24,22)+peak(x+9,y+10,17,14);
   if(h.t==='port')return '<rect class="pier" x="'+(x-3)+'" y="'+(y+3)+'" width="6" height="14" rx="1"/><rect class="cont c1" x="'+(x-12)+'" y="'+(y+2)+'" width="8" height="5"/><rect class="cont c2" x="'+
       (x+5)+'" y="'+(y+6)+'" width="8" height="5"/><path class="crane" d="M'+(x+9)+' '+(y+4)+'V'+(y-10)+'H'+(x-2)+'"/>';
-  if(h.t==='air')return '<polygon class="rwy" points="'+[x-15,y+2,x+13,y-4,x+15,y,x-13,y+6].join(',')+'"/><path class="rwl" d="M'+(x-11)+' '+(y+3)+'L'+(x+11)+' '+(y-2)+'"/>';
+  if(h.t==='air')return airfieldArt(h.k,x,y);
   return '';
 }

@@ -119,7 +119,7 @@ function mapMarksSVG(){let o=pierSVG();
   // 潛艦開火後的「最後已知位置」：潛艦已經回到隱蔽（看不到），只留一個淡淡的虛線圈，約 2 回合內逐漸變淡
   S.units.filter(s=>alive(s)&&isSubT(s)&&s.last&&S.turn-s.last.turn<=2&&typeof subHidden==='function'&&subHidden(s)).forEach(s=>{const h=TER[K(s.last.c,s.last.r)];if(!h)return;const [x,y]=cen(h.c,h.r),age=S.turn-s.last.turn;
     o+='<g class="lastk '+s.side+'" data-k="'+K(s.last.c,s.last.r)+'" pointer-events="none" opacity="'+[.9,.6,.35][age]+'"><title>潛艦最後已知位置（第 '+s.last.turn+' 回合）</title><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(R*.62).toFixed(1)+'"/><text x="'+x.toFixed(1)+'" y="'+(y+R*.2).toFixed(1)+'" text-anchor="middle" style="font-size:'+(R*.62).toFixed(1)+'px">？</text></g>';});
-  airfields().forEach(h=>{const lv=afLevel(h.k);if(!lv)return;const [x,y]=cen(h.c,h.r);o+='<text class="fxt af'+lv+'" data-hk="'+h.k+'" pointer-events="none" x="'+(x+R*.65).toFixed(1)+
+  airfields().forEach(h=>{const lv=afLevel(h.k);if(!lv)return;const [x,y]=cen(h.c,h.r);if(typeof airfieldCraters==='function')o+=airfieldCraters(h.k,x,y);o+='<text class="fxt af'+lv+'" data-hk="'+h.k+'" pointer-events="none" x="'+(x+R*.65).toFixed(1)+
       '" y="'+(y-R*.4).toFixed(1)+'" text-anchor="middle" style="font-size:'+((lv===3?15:12)*Math.max(.55,SC)).toFixed(1)+'px;stroke-width:'+(3*Math.max(.55,SC)).toFixed(1)+
       'px" fill="'+(lv===3?'#c0392b':lv===2?'#e67e22':'#e0a800')+'">'+(lv===3?'✕':'⚠')+'</text>';});
   Object.keys(S.portDown||{}).forEach(k=>{const h=TER[k];if(!h)return;const [x,y]=cen(h.c,h.r);o+='<text class="fxt dead" data-hk="'+k+'" pointer-events="none" x="'+x.toFixed(1)+'" y="'+(y+4).toFixed(1)+'" text-anchor="middle" font-size="18" fill="#c0392b">✕</text>';});
