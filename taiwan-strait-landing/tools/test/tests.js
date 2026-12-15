@@ -893,6 +893,14 @@ add('澎湖任務：撐過守方階段才過關、評星、時限到失敗','med
   const f=await p.evaluate(()=>{S.owner[SPOT.magong]='def';MISSION_DEFS.penghu.init();S.turn=7;const lose=MISSION_DEFS.penghu.lose();return {txt:lose.d};});
   r.push([/未佔領/.test(f.txt),'失敗結算：說明馬公未佔領']);
   r.push(...noErr(p,'澎湖任務'));await p.close();return r;});
+add('地圖線條：放大到 300% 以上線寬不隨倍率等比變粗','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,seed:5,wait:2000});r.push([await L.startGame(p),'開局']);
+  const a=await p.evaluate(()=>{const o={};const rv=()=>{const e=document.querySelector('#map .river');return e?parseFloat(getComputedStyle(e).strokeWidth):0;},lk=()=>document.querySelector('#map').style.getPropertyValue('--lk');
+    setZoom(2,false);o.lk2=lk();o.r2=rv();setZoom(3,false);o.lk3=lk();o.r3=rv();setZoom(7,false);o.lk7=lk();o.r7=rv();setZoom(10,false);o.lk10=lk();o.r10=rv();
+    const ik=+document.querySelector('#map').style.getPropertyValue('--ik');o.ik=ik;return o;});
+  r.push([+a.lk2===1&&+a.lk3===1&&+a.lk7<.6&&+a.lk10<+a.lk7,'線條係數 --lk：300% 以下為 1，之後隨倍率縮小 '+JSON.stringify([a.lk2,a.lk3,a.lk7,a.lk10])]);
+  r.push([a.r3>0&&a.r7<a.r3*.6&&a.r10<a.r7,'河流線寬（使用者座標）放大後變細：'+[a.r3,a.r7,a.r10].join('→')]);
+  r.push(...noErr(p,'地圖線條'));await p.close();return r;});
 add('關卡完整流程（正常動畫）','full',async c=>[].concat(
   ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{shrink:true},'任務成功','奪港過關（正常動畫）'),mission(c,'?mission=port&ex=keelung&debug=1',false,{shrink:true,hide:true},'任務失敗','奪港失敗（動畫程式照跑、不繪製地圖）')])));
 

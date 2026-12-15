@@ -173,7 +173,7 @@ function riverSVG(pts,w0,w1){ // w0＝河口（第 0 點）寬度、w1＝源頭�
     const p0=P(i-1),p1=P(i),p2=P(i+1),p3=P(i+2);
     const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
     const d='M'+f(p1[0])+' '+f(p1[1])+'C'+f(c1[0])+' '+f(c1[1])+' '+f(c2[0])+' '+f(c2[1])+' '+f(p2[0])+' '+f(p2[1]),w=(w1+(w0-w1)*(1-(i+.5)/(n-1)))*Math.max(.8,SC);
-    bank+='<path class="rvb" d="'+d+'" stroke-width="'+(w+1.8).toFixed(2)+'"/>';water+='<path class="river" d="'+d+'" stroke-width="'+w.toFixed(2)+'"/>';
+    bank+='<path class="rvb" d="'+d+'" style="stroke-width:calc('+(w+1.8).toFixed(2)+'px*var(--lk,1))"/>';water+='<path class="river" d="'+d+'" style="stroke-width:calc('+w.toFixed(2)+'px*var(--lk,1))"/>';
   }
   return bank+water;
 }
