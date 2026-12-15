@@ -852,6 +852,9 @@ add('機場圖示：跑道數依 AF_RWY、受損跑道畫彈坑','medium',async 
     S.afDmg[k]=1;render();const dom=document.querySelectorAll('#map .afcr').length;delete S.afDmg[k];render();const dom0=document.querySelectorAll('#map .afcr').length;
     return {one,two,h1,h2,dom,dom0};});
   r.push([b.one===2&&b.two===4&&b.h1===2&&b.h2===2&&b.dom===1&&b.dom0===0,'每條斷掉的跑道畫 2 個彈坑（單跑道機場最多 1 條）；畫面上隨受損出現、搶修後消失 '+JSON.stringify(b)]);
+  const ln=await p.evaluate(()=>{const g=[...document.querySelectorAll('#map .btl')],box=(k)=>document.querySelector('#map .btag[data-base="'+k+'"]');
+    return {n:g.length,h:document.querySelectorAll('#map .btlh').length,d:document.querySelectorAll('#map .btd').length,attr:g.every(e=>e.getAttribute('data-a')&&e.getAttribute('data-hk')),tags:document.querySelectorAll('#map .btag').length};});
+  r.push([ln.n>0&&ln.n===ln.h&&ln.n===ln.d&&ln.attr,'機場標籤引線：每條有白色底線與起點圓點，.btl 仍帶 data-a／data-hk（3D 視角用） '+JSON.stringify(ln)]);
   await p.evaluate(()=>setQual('ultra'));await p.waitForTimeout(500);await p.evaluate(()=>setQual('normal'));await p.evaluate(()=>setTilt(40));await p.waitForTimeout(500);await p.evaluate(()=>setTilt(0));
   r.push(...noErr(p,'機場圖示'));await p.close();return r;});
 add('關卡完整流程（正常動畫）','full',async c=>[].concat(
