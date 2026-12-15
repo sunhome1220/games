@@ -6,14 +6,27 @@
 const V3S={items:[],sig:'',geo:null};
 function v3SFree(){for(const m of V3S.items){V3.scene.remove(m);if(m.material)m.material.dispose();}V3S.items=[];}
 function v3SKind(h){return h.t==='air'?'air':h.t==='port'?'port':h.t==='city'?'city':h.town&&h.t!=='mtn'?'town':null;}
+// 機場建築：真的 3D 方塊（機庫、航廈、塔台＋玻璃塔台、圓柱油槽）；位置與大小取自 2D 同一份版面 afLay。被毀的設施壓低成深色殘骸
+function v3SAfBld(h,s){
+  const T=V3.T,L=afLay(h.k,0,0),w=v3W(h.c,h.r),down=afFacDownL(h.k),rot=Math.atan2(-AFG.uy,AFG.ux);
+  if(!V3S.bx){V3S.bx=new T.BoxGeometry(1,1,1);V3S.bx.translate(0,.5,0);V3S.cy=new T.CylinderGeometry(.5,.5,1,14);V3S.cy.translate(0,.5,0);}
+  const col={hg:0xaab2b7,tm:0xd9d6cc,tw:0xe6e6e2,tk:0xc9cdcf,cab:0x7fb6d6};
+  const add=(g,c,cx,cz,bw,bd,bh,dead)=>{const m=new T.Mesh(g,new T.MeshStandardMaterial({color:dead?0x3b3631:c,roughness:dead?1:.75}));
+    const x=w[0]+cx*s,z=w[1]+cz*s;m.scale.set(bw*s,(dead?Math.min(bh,2)*.45:bh)*s,bd*s);m.position.set(x,v3Height(x,z)-.1,z);m.rotation.y=rot;m.renderOrder=1;V3.scene.add(m);V3S.items.push(m);return m;};
+  for(const b of L.blds){const dead=down.includes(b.id);
+    if(b.tank)add(V3S.cy,col.tk,b.x,b.y-b.w*.3,b.w,b.w,b.hh,dead);
+    else{add(V3S.bx,col[b.cls],b.x,b.y-b.w*.3,b.w,b.w*.75,b.hh,dead);
+      if(b.cab&&!dead){const c=add(V3S.bx,col.cab,b.x,b.y-b.w*.3,4.6,4.6,2.6,false);c.position.y+=b.hh*s;}}}
+}
 function v3SiteSync(){
   if(!V3.ready||!window.tileDetail0)return;
-  const sig=V3.exag+'|'+SC;if(sig===V3S.sig)return;v3SFree();v3URFree();v3LMFree();V3S.sig=sig;
+  const sig=V3.exag+'|'+SC+'|'+JSON.stringify([S&&S.afFac,S&&S.afDmg]);if(sig===V3S.sig)return;v3SFree();v3URFree();v3LMFree();V3S.sig=sig;
   v3URBuild();v3LMBuild();if(typeof v3RiverSync==='function')v3RiverSync();
-  const T=V3.T,s=.6*SC*V3K,m0=v3OMeasurer();if(!V3S.geo)V3S.geo=new T.PlaneGeometry(1,1);
+  const T=V3.T,s0=.6*SC*V3K,m0=v3OMeasurer();if(!V3S.geo)V3S.geo=new T.PlaneGeometry(1,1);
   for(const h of Object.values(TER)){
     const kd=v3SKind(h);if(!kd||kd==='city'||kd==='town')continue; // 城市與城鎮不貼圖（改用 3D 建築）
-    const svg=tileDetail0(h,0,0);if(!svg)continue;
+    const isA=kd==='air'&&typeof afLay==='function',s=isA?AF_K*SC*V3K:s0,svg=isA?airfieldArt(h.k,0,0,true)+airfieldCraters(h.k,0,0,'3d'):tileDetail0(h,0,0);if(!svg)continue;
+    if(isA)v3SAfBld(h,s);
     const n=document.createElementNS('http://www.w3.org/2000/svg','g');n.innerHTML=svg;m0.appendChild(n); // 掛進頁面才讀得到 CSS 樣式
     const e=v3OTexFor(n,{strip:false});m0.removeChild(n);if(e.dead)continue;
     const mesh=new T.Mesh(V3S.geo,new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:0,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
