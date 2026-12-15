@@ -14,6 +14,10 @@ const OUT=process.env.SHOTS||'/tmp';
   await p.evaluate(()=>setView3d(true));await p.waitForFunction(()=>window.__v3&&window.__v3.on,null,{timeout:60000});await p.waitForTimeout(1500);
   const sc=await p.evaluate(()=>window.__v3.selfCheck(300));ok(sc.bad===0,'v3HexAt 自我檢查：'+sc.n+' 格往返，錯 '+sc.bad);
   const pr=await p.evaluate(()=>{const k=SPOT.tcport,xy=window.__v3.projectHex(k);return {k,xy};});ok(!!pr.xy,'projectHex 回傳螢幕座標 '+JSON.stringify(pr.xy));
+  {const r=await p.evaluate(()=>{const sg=v3RVSegs(),m=sg.find(x=>x[4]>.5),mid=[(m[0]+m[2])/2,(m[1]+m[3])/2];
+      const it=V3LM.items.find(x=>x.n==='台北101');return {n:sg.length,on:v3OnRiver(mid[0],mid[1],0),off:v3OnRiver(mid[0]+500,mid[1]+500,0),wetSea:v3Wet(-300,-300,.5)||v3Height(-300,-300)<=.02,ys:it?it.g.scale.y:0,pres:V3LM.items.find(x=>x.n==='總統府').g.scale.x};});
+    ok(r.n>0&&r.on&&!r.off,'河道線段判斷：河中央在河上、遠處不在 '+JSON.stringify(r));
+    ok(r.ys>=3&&r.pres>1.5,'台北101 垂直放大（比一般城市建築高得多）、總統府放大 '+JSON.stringify({ys:r.ys,pres:r.pres}));}
   const chkUnits=async(tag)=>{const r=await p.evaluate(()=>{render(); // 先重畫：可見狀態（例如潛艦被發現）可能在上次重畫後才變，2D 與 3D 都要等下一次 render 才更新
       const us=window.__v3.units(),vis=visUnits().concat(typeof ghostFleetUnits==='function'?ghostFleetUnits():[]),byId=new Map(us.map(u=>[u.id,u]));let bad=0;
       vis.forEach((u,i)=>{const g=byId.get(v3UKey(u,i));if(!g){bad++;return;}const q=v3UXZ(u);if(Math.abs(g.x-q[0])>1e-3||Math.abs(g.z-q[1])>1e-3)bad++;});
