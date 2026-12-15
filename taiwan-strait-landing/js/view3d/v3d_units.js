@@ -116,7 +116,7 @@ function v3UXZ(u){
   const sp=stackPos(u),w=v3W(u.c,u.r),x0=w[0]+sp[0]*V3K,z0=w[1]+sp[1]*V3K;
   if(typeof V3T==='undefined'||!V3T.hv)return [x0,z0];
   const water=atSea(u)||isShip(u)||(typeof isSubT==='function'&&isSubT(u)),key=K(u.c,u.r)+(water?'w':'l')+sp[0].toFixed(1)+','+sp[1].toFixed(1),c=V3SNAP.get(key);if(c)return c;
-  const Rw=R*V3K,m=1.3,sc=(x,z)=>{let n=0;for(const [a,b] of [[0,0],[m,0],[-m,0],[0,m],[0,-m]]){const h=v3Height(x+a,z+b);if(water?h<=.001:h>.001)n++;}return n;};
+  const Rw=R*V3K,m=1.3,sc=(x,z)=>{let n=0;for(const [a,b] of [[0,0],[m,0],[-m,0],[0,m],[0,-m]]){const h=v3Height(x+a,z+b);if(water?h<=.001:(h>.001&&!(typeof v3OnRiver==='function'&&v3OnRiver(x+a,z+b,0))))n++;}return n;};
   let best=[x0,z0],bs=sc(x0,z0),bd=0;
   if(bs<5)for(let ri=1;ri<=10&&bs<5;ri++){const r=Rw*ri*.09;for(let a=0;a<14;a++){const t=a/14*Math.PI*2,x=x0+Math.cos(t)*r,z=z0+Math.sin(t)*r;if(Math.hypot(x-w[0],z-w[1])>Rw*.9)continue;const q=sc(x,z);if(q>bs||(q===bs&&r<bd)){bs=q;best=[x,z];bd=r;if(q===5)break;}}}
   if(bs<3)best=[x0,z0]; // 附近根本沒有對的地面（整格都是另一種地面）：維持原位
