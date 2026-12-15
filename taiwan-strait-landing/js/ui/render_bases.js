@@ -63,7 +63,9 @@ function baseMarkersSVG(){
 }
 // 射程圈的線寬與文字大小固定為螢幕像素（地圖整張放大時不跟著變粗、變大）：--ik＝1／（每個座標單位的螢幕像素數）
 function ringScaleSync(){const m=document.querySelector('#map');if(!m)return;let k=1;try{const c=m.getScreenCTM();k=c&&c.a>0?c.a:1;}catch(e){}
-  const ik=(1/k).toFixed(4);if(m.__ik!==ik){m.__ik=ik;m.style.setProperty('--ik',ik);}}
+  const ik=(1/k).toFixed(4);if(m.__ik!==ik){m.__ik=ik;m.style.setProperty('--ik',ik);}
+  const z=typeof ZOOM!=='undefined'?ZOOM:3,lk=z>3?Math.pow(3/z,.8).toFixed(3):'1'; // 線條粗細：放大到 300% 以上時，使用者座標的線寬隨倍率縮小，螢幕上的粗細只慢慢變粗（7 倍時約 3.5 倍，而不是 7 倍）
+  if(m.__lk!==lk){m.__lk=lk;m.style.setProperty('--lk',lk);}}
 function textZoomFix(){ringScaleSync(); // 放大到 500% 以上時，地名、浪高等文字以自己的座標為中心縮小（不用 CSS transform-box：iOS Safari 對 SVG 文字支援不完整，會跑位）
   const k=typeof ZOOM!=='undefined'&&ZOOM>5?5/ZOOM:1;
   document.querySelectorAll('#map .lbl,#map .wxl,#map .mport,#map .fpier,#map .big,#map .fxt,#map .btag,#map .ltg').forEach(e=>{if(k===1){if(e.__tz){e.removeAttribute('transform');e.__tz=0;}return;}const x=+
