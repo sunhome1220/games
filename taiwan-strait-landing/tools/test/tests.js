@@ -906,6 +906,12 @@ add('兵力區：彈藥面板列出戰機、艦隊等看不到棋子的兵力','
   const t=await p.evaluate(()=>ledgerHTML().replace(/<[^>]+>/g,' ').replace(/\s+/g,' '));
   r.push([/陸基戰機（架） 299 \/300/.test(t)&&/艦載戰機（架） 48/.test(t)&&/護航艦隊/.test(t),'解放軍分頁有戰機與艦隊兵力列']);
   r.push(...noErr(p,'兵力區'));await p.close();return r;});
+add('其他戰區：圖外示意棋子、可點選、只顯示不進規則','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,seed:5,wait:2000});r.push([await L.startGame(p),'開局']);
+  const a=await p.evaluate(()=>{const n=[...document.querySelectorAll('#gE [data-far]')].map(e=>e.getAttribute('data-far')).filter(x=>/戰區/.test(x));FARSEL='北部戰區';S.sel=null;S.hover=null;renderInfoSide();return {n,txt:document.querySelector('#info').innerText};});
+  r.push([a.n.length===4,'四個戰區棋子：'+a.n.join('、')]);
+  r.push([/不計入遊戲兵力/.test(a.txt)&&/距台北約 \d+ 公里/.test(a.txt),'點選顯示說明與距離']);
+  r.push(...noErr(p,'其他戰區'));await p.close();return r;});
 add('關卡完整流程（正常動畫）','full',async c=>[].concat(
   ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{shrink:true},'任務成功','奪港過關（正常動畫）'),mission(c,'?mission=port&ex=keelung&debug=1',false,{shrink:true,hide:true},'任務失敗','奪港失敗（動畫程式照跑、不繪製地圖）')])));
 
