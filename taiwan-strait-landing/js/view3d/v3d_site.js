@@ -4,16 +4,33 @@
    做法同 v3d_over.js：用 2D 同一份標記產生貼圖（樣式取自 CSS），再畫成貼在地面的平面（世界座標，跟著地圖遠近縮放，和 2D 一樣），
    被山擋住時自然被地形遮住。貼圖只用在機場與港口；城市與城鎮改成真的 3D 小建築（見下方 V3UR）。山地的山峰 3D 有真的地形。 */
 const V3S={items:[],sig:'',geo:null};
+function v3Wet(x,z,pad){ // 這一點（含 pad 的緩衝）在海面或河面上嗎？建築、地標不蓋在水上
+  if(v3Height(x,z)<=.02||v3Height(x+pad,z)<=.02||v3Height(x-pad,z)<=.02||v3Height(x,z+pad)<=.02||v3Height(x,z-pad)<=.02)return true;
+  return typeof v3OnRiver==='function'&&v3OnRiver(x,z,pad);
+}
 function v3SFree(){for(const m of V3S.items){V3.scene.remove(m);if(m.material)m.material.dispose();}V3S.items=[];}
 function v3SKind(h){return h.t==='air'?'air':h.t==='port'?'port':h.t==='city'?'city':h.town&&h.t!=='mtn'?'town':null;}
+// 機場建築：真的 3D 方塊（機庫、航廈、塔台＋玻璃塔台、圓柱油槽）；位置與大小取自 2D 同一份版面 afLay。被毀的設施壓低成深色殘骸
+function v3SAfBld(h,s){
+  const T=V3.T,L=afLay(h.k,0,0),w=v3W(h.c,h.r),down=afFacDownL(h.k),rot=Math.atan2(-AFG.uy,AFG.ux);
+  if(!V3S.bx){V3S.bx=new T.BoxGeometry(1,1,1);V3S.bx.translate(0,.5,0);V3S.cy=new T.CylinderGeometry(.5,.5,1,14);V3S.cy.translate(0,.5,0);}
+  const col={hg:0xaab2b7,tm:0xd9d6cc,tw:0xe6e6e2,tk:0xc9cdcf,cab:0x7fb6d6};
+  const add=(g,c,cx,cz,bw,bd,bh,dead)=>{const m=new T.Mesh(g,new T.MeshStandardMaterial({color:dead?0x3b3631:c,roughness:dead?1:.75}));
+    const x=w[0]+cx*s,z=w[1]+cz*s;m.scale.set(bw*s,(dead?Math.min(bh,2)*.45:bh)*s,bd*s);m.position.set(x,v3Height(x,z)-.1,z);m.rotation.y=rot;m.renderOrder=1;V3.scene.add(m);V3S.items.push(m);return m;};
+  for(const b of L.blds){const dead=down.includes(b.id);
+    if(b.tank)add(V3S.cy,col.tk,b.x,b.y-b.w*.3,b.w,b.w,b.hh,dead);
+    else{add(V3S.bx,col[b.cls],b.x,b.y-b.w*.3,b.w,b.w*.75,b.hh,dead);
+      if(b.cab&&!dead){const c=add(V3S.bx,col.cab,b.x,b.y-b.w*.3,4.6,4.6,2.6,false);c.position.y+=b.hh*s;}}}
+}
 function v3SiteSync(){
   if(!V3.ready||!window.tileDetail0)return;
-  const sig=V3.exag+'|'+SC;if(sig===V3S.sig)return;v3SFree();v3URFree();v3LMFree();V3S.sig=sig;
+  const sig=V3.exag+'|'+SC+'|'+JSON.stringify([S&&S.afFac,S&&S.afDmg]);if(sig===V3S.sig)return;v3SFree();v3URFree();v3LMFree();V3S.sig=sig;
   v3URBuild();v3LMBuild();if(typeof v3RiverSync==='function')v3RiverSync();
-  const T=V3.T,s=.6*SC*V3K,m0=v3OMeasurer();if(!V3S.geo)V3S.geo=new T.PlaneGeometry(1,1);
+  const T=V3.T,s0=.6*SC*V3K,m0=v3OMeasurer();if(!V3S.geo)V3S.geo=new T.PlaneGeometry(1,1);
   for(const h of Object.values(TER)){
     const kd=v3SKind(h);if(!kd||kd==='city'||kd==='town')continue; // 城市與城鎮不貼圖（改用 3D 建築）
-    const svg=tileDetail0(h,0,0);if(!svg)continue;
+    const isA=kd==='air'&&typeof afLay==='function',s=isA?AF_K*SC*V3K:s0,svg=isA?airfieldArt(h.k,0,0,true)+airfieldCraters(h.k,0,0,'3d'):tileDetail0(h,0,0);if(!svg)continue;
+    if(isA)v3SAfBld(h,s);
     const n=document.createElementNS('http://www.w3.org/2000/svg','g');n.innerHTML=svg;m0.appendChild(n); // 掛進頁面才讀得到 CSS 樣式
     const e=v3OTexFor(n,{strip:false});m0.removeChild(n);if(e.dead)continue;
     const mesh=new T.Mesh(V3S.geo,new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:0,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
@@ -45,7 +62,8 @@ function v3URBuild(){
   const mk=(list,nPer,rad,hMin,hVar,wMin,wVar)=>{
     const rows=[];for(const h of list){const rnd=v3URRng(h),w=v3W(h.c,h.r),n=nPer[0]+Math.floor(rnd()*(nPer[1]-nPer[0]+1));
       for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*rad*Rw,x=w[0]+Math.cos(a)*d,z=w[1]+Math.sin(a)*d,mid=1-d/(rad*Rw),
-        bw=(wMin+rnd()*wVar)*Rw,bd=(wMin+rnd()*wVar)*Rw,bh=(hMin+rnd()*hVar*(.4+.6*mid))*Rw;rows.push([x,z,bw,bd,bh,rnd()*Math.PI,pal[Math.floor(rnd()*pal.length)]]);}}
+        bw=(wMin+rnd()*wVar)*Rw,bd=(wMin+rnd()*wVar)*Rw,bh=(hMin+rnd()*hVar*(.4+.6*mid))*Rw,ro=rnd()*Math.PI,pc=pal[Math.floor(rnd()*pal.length)]; // 先抽完亂數（位置固定），再判斷要不要畫
+        if(v3Wet(x,z,Math.max(bw,bd)*.7))continue;rows.push([x,z,bw,bd,bh,ro,pc]);}}
     if(!rows.length)return null;
     const im=new T.InstancedMesh(V3UR.bx,new T.MeshStandardMaterial({color:0xffffff,roughness:.9}),rows.length),M=new T.Matrix4(),sc=new T.Vector3(),p=new T.Vector3();
     rows.forEach((r,i)=>{M.makeRotationY(r[5]);sc.set(r[2],r[4],r[3]);M.scale(sc);p.set(r[0],v3Height(r[0],r[1])-.25,r[1]);M.setPosition(p);im.setMatrixAt(i,M);im.setColorAt(i,new T.Color(r[6]));});
@@ -80,15 +98,28 @@ function v3LMMat(c,r){return new V3.T.MeshStandardMaterial({color:c,roughness:r=
 function v3LMBox(g,m,w,h,d,x,y,z){const o=new V3.T.Mesh(new V3.T.BoxGeometry(w,h,d),m);o.position.set(x||0,(y||0)+h/2,z||0);g.add(o);return o;}
 function v3LMFrus(g,m,b,t,h,y,sides){ /* 方形（sides=4）或圓形截錐：b／t＝底／頂的半寬 */
   const n=sides||4,k=n===4?Math.SQRT2:1,o=new V3.T.Mesh(new V3.T.CylinderGeometry(t*k,b*k,h,n),m);o.position.y=y+h/2;if(n===4)o.rotation.y=Math.PI/4;g.add(o);return o;}
+const V3LM_YS={'台北101':3.4}; // 垂直放大倍率：101（508 m）要比一般城市建築高得多（一般最高約 0.9 格，原本 101 只有 0.64 格）；放大後約 2.2 格
+const V3LM_S={'總統府':1.8}; // 整體放大（總統府原本比旁邊的城市方塊小很多）
 const V3LM_MODEL={ // 圖示單位；回傳模型頂端高度（標籤放在上面）
   '台北101':(g,k)=>{const m=v3LMMat(0x8fb3a8,.35),w=v3LMMat(0xdfe5e2);v3LMFrus(g,m,2.1*k,1.6*k,2.5*k,0);
     for(let i=0;i<5;i++)v3LMFrus(g,m,1.2*k,1.8*k,1.2*k,(2.5+i*1.2)*k);v3LMBox(g,m,1.4*k,.9*k,1.4*k,0,8.5*k);
     const sp=new V3.T.Mesh(new V3.T.CylinderGeometry(.08*k,.14*k,2.2*k,6),w);sp.position.y=10.5*k;g.add(sp);return 11.6*k;},
-  '總統府':(g,k)=>{const m=v3LMMat(0xb5654a,.8),w=v3LMMat(0xe8e2d6,.7);
-    v3LMBox(g,m,3.6*k,2.4*k,10.4*k,0,0,0); /* 主樓：南北長、正面朝東 */
-    for(const z of [-3.5,3.5])v3LMBox(g,m,3.8*k,3.5*k,1*k,0,0,z*k);
-    v3LMBox(g,w,3.8*k,.25*k,10.6*k,0,2.4*k);v3LMBox(g,m,2*k,6.4*k,2*k,.9*k,0);
-    v3LMFrus(g,w,1.05*k,.05*k,1.4*k,6.4*k);return 7.8*k;},
+  '總統府':(g,k)=>{ /* 紅磚主樓＋中央高塔＋兩側前伸的側翼；白色花崗岩腰帶與簷口、深灰屋頂、塔頂錐形屋頂；正面朝東（+x） */
+    const m=v3LMMat(0xa9553d,.85),w=v3LMMat(0xece6da,.7),d=v3LMMat(0x4a5058,.8),gl=v3LMMat(0x6e8190,.35),T=V3.T;
+    v3LMBox(g,w,4*k,.35*k,11*k,0,0,0);                                  /* 白色基座 */
+    v3LMBox(g,m,3.4*k,2.4*k,9.6*k,0,.35*k,0);                           /* 主樓（紅磚） */
+    v3LMBox(g,w,3.6*k,.2*k,9.8*k,0,1.5*k,0);                            /* 二樓白色腰帶 */
+    v3LMBox(g,w,3.8*k,.3*k,9.9*k,0,2.75*k,0);                           /* 白色簷口 */
+    v3LMBox(g,d,3.2*k,.3*k,9.2*k,0,3.05*k,0);                           /* 屋頂 */
+    for(const z of [-4.2,4.2]){v3LMBox(g,m,1.6*k,2.4*k,2*k,2.2*k,.35*k,z*k);v3LMBox(g,w,1.8*k,.25*k,2.2*k,2.2*k,2.75*k,z*k);v3LMBox(g,d,1.5*k,.3*k,1.9*k,2.2*k,3*k,z*k);} /* 兩翼前伸 */
+    v3LMBox(g,m,1.3*k,2*k,2.6*k,2.2*k,.35*k,0);v3LMBox(g,w,1.45*k,.22*k,2.8*k,2.2*k,2.35*k,0); /* 中央門廊 */
+    for(let i=-3;i<=3;i++)v3LMBox(g,gl,.12*k,1.3*k,.42*k,1.75*k,.7*k,i*1.2*k); /* 一排窗 */
+    v3LMBox(g,m,2.3*k,3.2*k,2.3*k,0,3.05*k,0);                          /* 中央塔身（紅磚） */
+    for(const y of [4.2,5.6])v3LMBox(g,w,2.45*k,.18*k,2.45*k,0,y*k,0);  /* 塔身白色腰帶 */
+    v3LMBox(g,w,2.6*k,.3*k,2.6*k,0,6.25*k,0);                           /* 塔頂簷口 */
+    v3LMFrus(g,d,1.5*k,.1*k,1.5*k,6.55*k);                              /* 錐形塔頂 */
+    const sp=new T.Mesh(new T.CylinderGeometry(.04*k,.06*k,1*k,6),w);sp.position.y=8.5*k;g.add(sp);
+    return 9.1*k;},
   '高雄85大樓':(g,k)=>{const m=v3LMMat(0x6d7a86,.35),w=v3LMMat(0xdfe5e2);
     for(const x of [-1.9,1.9])v3LMBox(g,m,1.6*k,6.2*k,2.6*k,x*k,0);
     v3LMBox(g,m,2.2*k,5.8*k,2.6*k,0,3.8*k);
@@ -115,7 +146,7 @@ function v3LMBuild(){
   if(typeof LANDMARKS==='undefined')return;const T=V3.T,k=R*.055*V3K;
   for(const [n,lon,lat] of LANDMARKS){const f=V3LM_MODEL[n];if(!f)continue;
     const c=v3LL(lon,lat),g=new T.Group();g.position.set(c[0],v3Height(c[0],c[1]),c[1]);
-    const top=f(g,k,{c});g.visible=false;V3.scene.add(g);
+    const ys=V3LM_YS[n]||1,sc=V3LM_S[n]||1,top=f(g,k,{c})*ys*sc;if(ys!==1||sc!==1)g.scale.set(sc,sc*ys,sc);g.visible=false;V3.scene.add(g);
     const it={n,g,sp:null,e:null};V3LM.items.push(it);
     const e=v3LMLabel(n);if(e.dead)continue;
     const sp=new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false,opacity:0}));sp.renderOrder=3;sp.visible=false;

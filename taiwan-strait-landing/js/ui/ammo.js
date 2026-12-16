@@ -25,7 +25,7 @@ function ammoBarsHTML(u){
   const isAD=u.fl||u.type==='dd'||(isEsc(u)&&SHIPW[u.type]&&SHIPW[u.type].chan>0)||(u.type==='ddh'&&SHIPW.ddh);
   const cap=isAD&&u.mag&&u.mag.ad>0?chanOf(u):0;
   if(cap>0){const used=u.chT===S.turn+S.phase?(u.chU||0):0,left=Math.max(0,Math.min(cap-used,Math.floor(u.mag.ad/SALVO.perMsl)));
-    rows.push('<div class="adcap">'+TX('防空接戰')+'：'+TX('每波最多')+' <b>'+cap+'</b> '+TX('枚來襲')+(used?'，'+TX('本階段還能接戰')+' <b class="'+(left?'':'r')+'">'+left+'</b> '+TX('枚'):'')+
+    rows.push('<div class="adcap">'+TX('防空接戰')+'：'+TX('每波最多')+' <b>'+cap+'</b> '+TX('枚來襲')+(used?'，'+TX('本階段還能接戰')+' <b class="'+(left?'':'r')+'">'+fmt1(left)+'</b> '+TX('枚'):'')+
       '<small>（'+TX('每枚來襲用')+' '+SALVO.perMsl+' '+TX('枚攔截彈；超過上限的不會被攔截，近迫防禦另可處理')+' '+SALVO.ciws+' '+TX('枚')+'；★'+TX('推估')+'）</small></div>');}
   return rows.length?'<div class="ammo">'+rows.join('')+'</div>':'';
 }
@@ -87,6 +87,19 @@ function ledEstBar(n,v,m,F,k){ // 情報估計：只給剩餘比例的範圍（�
   const r=m>0?v/m:0,w=ledErr(F),c=Math.max(0,Math.min(1,r+(HJ(F+k)-.5)*w)),lo=Math.max(0,Math.floor((c-w)*10)),hi=Math.min(10,Math.ceil((c+w)*10));
   return '<div class="ab est"><span class="abn">'+n+'</span><span class="abt"><i class="'+ammoLv((lo+hi)/20)+'" style="margin-left:'+lo*10+'%;width:'+(hi-lo)*10+'%"></i></span><span class="abv">'+(lo===hi?lo:lo+'～'+hi)+'<small> 成</small></span></div>';
 }
+// 兵力（2026-12-15）：彈藥之外，把「地圖上看不到的兵力」也列出來（戰機、艦艇、潛艦、登陸運力）；雙方都看得到確切數字時加一行對比
+//  數字都是遊戲內部數量：戰機＝架數（陸基＋艦載）、艦艇＝護航艦隊／航艦／潛艦點數（1 點約 1 艘～2、3 艘，見 docs/data/pla.md）
+function forceRows(F){
+  const P=S.pools||{},A=S.air,R=[],add=(n,k,v)=>{const m=ledMax('F:'+F+':'+k,v);if(m>0)R.push([n,Math.round(v),Math.round(m)]);};
+  if(!A)return R;
+  if(F==='PLA'){add(TX('陸基戰機（架）'),'air',A.PLA);add(TX('艦載戰機（架）'),'cv',typeof cvFighters==='function'?cvFighters():0);
+    add(TX('護航艦隊（點）'),'navy',P.plaNavy||0);add(TX('航艦'),'cv2',P.plaCV||0);add(TX('潛艦（點）'),'sub',P.plaSub||0);add(TX('登陸運力（點）'),'lift',P.plaLift||0);}
+  else if(F==='TW'){add(TX('戰機（架）'),'air',A.TW);add(TX('海軍（點）'),'navy',P.rocNavy||0);add(TX('潛艦（點）'),'sub',P.rocSub||0);}
+  return R;
+}
+const forceHTML=(F,V)=>{const R=forceRows(F);if(!R.length)return '';
+  const cmp=V.PLA==='exact'&&V.TW==='exact'&&S.air?'<div class="adcap">'+TX('戰機 解放軍')+' <b>'+Math.round(S.air.PLA+(typeof cvFighters==='function'?cvFighters():0))+'</b> '+TX('架（陸基＋艦載）對 台灣')+' <b>'+Math.round(S.air.TW)+'</b> '+TX('架；美日另計。有效戰力還要看稀釋、預警機與飛彈。')+'</div>':'';
+  return '<div class="eyebrow" style="margin-top:6px">'+TX('兵力（含地圖上沒有棋子的部分）')+'</div>'+cmp+'<div class="ammo">'+R.map(([n,v,m])=>ammoBar(n,v,m)).join('')+'</div>';};
 function ledgerHTML(){
   const V=ledView(),Fs=Object.keys(LEDF).filter(F=>V[F]);if(!Fs.length)return '';
   let tab=S.ledTab;const sel=S.sel&&alive(S.sel)?S.sel:null,selF=sel?(sel.ally||(sel.side==='atk'?'PLA':'TW')):null;
@@ -100,7 +113,7 @@ function ledgerHTML(){
     body=(rows.length?'<div class="ammo">'+rows.map(([n,v,m],i)=>V[tab]==='est'?ledEstBar(n,v,m,tab,'r'+i):ammoBar(n,Math.round(v),Math.round(m))).join('')+'</div>':'<div class="hint">'+TX('目前沒有在場的單位。')+'</div>')+
       (V[tab]==='est'?'<div class="adcap"><small>'+TX(S.ctrl&&S.ctrl.def==='human'?'美國情報估計：只知道大約還剩幾成，誤差約 ±15%（推估）':'偵察估計：只知道大約還剩幾成，誤差約 ±'+Math.round(ledErr(tab)*100)+'%（推估）')+'</small></div>':'');}
   setTimeout(()=>{document.querySelectorAll('#ledger [data-led]').forEach(b=>b.onclick=()=>{S.ledTab=b.dataset.led;S.ledSelId=S.sel&&S.sel.id;const lg=$('#ledger');if(lg)lg.innerHTML=ledgerHTML();});},0);
-  return '<div class="eyebrow" style="margin-top:6px">'+TX('彈藥存量')+'</div>'+tabs+body;
+  return '<div class="eyebrow" style="margin-top:6px">'+TX('彈藥存量')+'</div>'+tabs+(V[tab]==='exact'?forceHTML(tab,V):'')+body;
 }
 // 國軍的估計版（攻方看）：同一組項目，換算成枚
 function twLedRows(){const P=S.pools||{},R=[],row=(n,k,per)=>{const m=poolMax(k)*(per||1);if(m>0)R.push([n,(P[k]||0)*(per||1),m]);};
@@ -161,7 +174,7 @@ function renderInfoSide(){
     if(matchMedia('(hover:none)').matches)o+='<button class="ghost" id="btnDetail" data-id="'+u.id+'">詳細資料（照片、說明、規則）</button>';
   } else if(h.t==='air'&&h.isl==='TW'){const lv=afLevel(h.k);
     o+='<h2 style="color:var(--def)">'+(h.name||'機場')+'</h2>';
-    /* 有標題，手機浮動資訊卡才會出現（才點得到出擊按鈕） */o+='<div class="hint">機場：'+(S.owner[h.k]==='atk'?'被攻方占領（無法起降）':afTxt(h.k))+'；每個守方階段搶修好 1 條。守方空軍只能從還能用的機場起飛；整體可用機場能量 '+Math.round(afShare()*100)+'%。</div>'+afPanelHTML(h.k);
+    /* 有標題，手機浮動資訊卡才會出現（才點得到出擊按鈕） */o+='<div class="hint">機場：'+(S.owner[h.k]==='atk'?'被攻方占領（守方無法起降）；現況：':'')+afTxt(h.k)+'。攻守雙方同一套規則：各方在自己的階段搶修，跑道每階段 1 條，塔台 2、航廈 4、油料庫 4、機庫 6 個階段（★推估）；塔台壞 ×0.7、油料庫壞 ×0.6、機庫壞 ×0.85 起降能力，航廈壞則無法空運補給。守方空軍只能從還能用的機場起飛；整體可用機場能量 '+Math.round(afShare()*100)+'%。</div>'+afPanelHTML(h.k);
   } else o+='<div class="hint">'+(terrDef(h)?'地形防禦 +'+terrDef(h)+'。':'')+(h.coastal&&!h.cliff&&!h.mud&&h.t!=='mtn'&&h.isl!=='CN'&&h.isl!=='JP'&&h.k!==TAIPEI?'可供登陸。':'')+
       (h.isl==='JP'?'日本領土（'+(h.name||'琉球群島')+'）。'+(FARINFO[h.name]?FARINFO[h.name].d+FARINFO[h.name].r:'')+'目前沒有日本地面部隊棋子，暫不開放登陸。':'')+'</div>';
   el.innerHTML=o;

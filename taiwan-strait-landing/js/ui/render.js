@@ -173,7 +173,7 @@ function riverSVG(pts,w0,w1){ // w0＝河口（第 0 點）寬度、w1＝源頭�
     const p0=P(i-1),p1=P(i),p2=P(i+1),p3=P(i+2);
     const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
     const d='M'+f(p1[0])+' '+f(p1[1])+'C'+f(c1[0])+' '+f(c1[1])+' '+f(c2[0])+' '+f(c2[1])+' '+f(p2[0])+' '+f(p2[1]),w=(w1+(w0-w1)*(1-(i+.5)/(n-1)))*Math.max(.8,SC);
-    bank+='<path class="rvb" d="'+d+'" stroke-width="'+(w+1.8).toFixed(2)+'"/>';water+='<path class="river" d="'+d+'" stroke-width="'+w.toFixed(2)+'"/>';
+    bank+='<path class="rvb" d="'+d+'" style="stroke-width:calc('+(w+1.8).toFixed(2)+'px*var(--lk,1))"/>';water+='<path class="river" d="'+d+'" style="stroke-width:calc('+w.toFixed(2)+'px*var(--lk,1))"/>';
   }
   return bank+water;
 }
@@ -242,9 +242,9 @@ const ANIM={pos:new Map(),gid:null,ok:true};
 function tileGrad(id,v,fb){return '<linearGradient id="'+id+'" x1=".1" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="'+fb+'" style="stop-color:color-mix(in srgb,var(--'+
     v+') 76%,#fff)"/><stop offset="1" stop-color="'+fb+'" style="stop-color:color-mix(in srgb,var(--'+v+') 93%,#000)"/></linearGradient>';
   }
-function bldg(cx,cy,w,hh){ // small isometric building: front, right side, roof
+function bldg(cx,cy,w,hh,cls){ // small isometric building: front, right side, roof
   const d=w*.45;
-  return '<g class="bd"><polygon class="bf" points="'+[cx-w/2,cy,cx+w/2,cy,cx+w/2,cy-hh,cx-w/2,cy-hh].join(',')+'"/>'+
+  return '<g class="bd'+(cls?' '+cls:'')+'"><polygon class="bf" points="'+[cx-w/2,cy,cx+w/2,cy,cx+w/2,cy-hh,cx-w/2,cy-hh].join(',')+'"/>'+
     '<polygon class="bs" points="'+[cx+w/2,cy,cx+w/2+d,cy-d*.6,cx+w/2+d,cy-hh-d*.6,cx+w/2,cy-hh].join(',')+'"/>'+
     '<polygon class="br" points="'+[cx-w/2,cy-hh,cx+w/2,cy-hh,cx+w/2+d,cy-hh-d*.6,cx-w/2+d,cy-hh-d*.6].join(',')+'"/></g>';
 }
@@ -253,7 +253,60 @@ function peak(px,py,w,h){
     '<polygon class="pkR" points="'+[px,py-h,px+w*.12,py+w*.16,px+w/2,py].join(',')+'"/>'+
     '<polygon class="pkS" points="'+[px,py-h,px-w*.14,py-h+h*.28,px+w*.02,py-h+h*.2,px+w*.13,py-h+h*.3].join(',')+'"/>';
 }
-function tileDetail(h,x,y){const o=tileDetail0(h,x,y);return o?'<g transform="translate('+x+' '+y+') scale('+(.6*SC).toFixed(3)+') translate('+(-x)+' '+(-y)+')">'+o+'</g>':'';}
+// 機場圖示（2026-12）：跑道數依 AF_RWY（afRwy）：2 條畫平行雙跑道、1 條畫單跑道；跑道有厚度，旁邊有停機坪、航廈、塔台、機庫（沿用城市建築的立體畫法）。
+// 座標＝tileDetail 的座標（原點在機場格中心）；方向沿用舊圖示的斜向，不代表各機場真實的跑道方位（沒有可靠資料）。
+const AFG={ux:.934,uy:-.359,nx:.359,ny:.934,hw:2.6,len:15};
+const afOffs=n=>n>=2?[-8,0]:[-4]; // 各跑道沿法向的偏移
+const afP=(x,y,o,t)=>[x+AFG.nx*o+AFG.ux*t,y+AFG.ny*o+AFG.uy*t];
+// 版面（座標＝x,y 為原點的絕對座標）：跑道、停機坪、建築清單；2D 圖示、毀損殘骸、3D 視角都用這一份
+function afLay(k,x,y){
+  const n=Math.max(1,Math.min(3,(typeof afRwy==='function'?afRwy(k):1)||1)),offs=afOffs(n),P=(o,t)=>afP(x,y,o,t),oa=offs[offs.length-1]+5,ob=oa+10,m=o2=>P(oa+5,o2);
+  const h1=m(-8),h2=m(-1),tm=m(6),tw=P(ob-2,9),t1=P(ob+4,-9),t2=P(ob+4,-3);
+  return {n,offs,P,oa,ob,blds:[{id:'hg',x:h1[0],y:h1[1],w:7,hh:4,cls:'hg'},{id:'hg',x:h2[0],y:h2[1],w:7,hh:4,cls:'hg'},{id:'tm',x:tm[0],y:tm[1],w:10,hh:5,cls:'tm'},
+    {id:'tw',x:tw[0],y:tw[1],w:3,hh:9,cls:'tw',cab:1},{id:'fu',x:t1[0],y:t1[1],w:5,hh:3.4,tank:1},{id:'fu',x:t2[0],y:t2[1],w:5,hh:3.4,tank:1}]};
+}
+function afTank(b){ // 油料庫：圓柱油槽（側面＋頂面橢圓）
+  const r=b.w/2,x=b.x.toFixed(1),y=b.y.toFixed(1),y0=(b.y-b.hh).toFixed(1);
+  return '<g class="bd tk"><path class="bf" d="M'+(b.x-r).toFixed(1)+' '+y0+'V'+y+'A'+r+' '+(r*.5)+' 0 0 0 '+(b.x+r).toFixed(1)+' '+y+'V'+y0+'Z"/><ellipse class="br" cx="'+x+'" cy="'+y0+'" rx="'+r+'" ry="'+(r*.5)+'"/></g>';
+}
+function afBldSvg(b){return b.tank?afTank(b):bldg(b.x,b.y,b.w,b.hh,b.cls)+(b.cab?bldg(b.x,b.y-b.hh,4.6,2.6,'cab'):'');}
+// noB＝不畫建築（3D 視角建築改用真的 3D 方塊，只貼跑道與停機坪）
+function airfieldArt(k,x,y,noB){
+  const L=afLay(k,x,y),n=L.n,offs=L.offs,P=L.P,oa=L.oa,ob=L.ob,q=pts=>pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  let o='<polygon class="aprS" points="'+q([P(oa,-13),P(ob,-13),P(ob,11),P(oa,11)].map(p=>[p[0],p[1]+1.6]))+'"/><polygon class="apr" points="'+q([P(oa,-13),P(ob,-13),P(ob,11),P(oa,11)])+'"/>';
+  offs.forEach(off=>{
+    const top=[P(off-AFG.hw,-AFG.len),P(off+AFG.hw,-AFG.len),P(off+AFG.hw,AFG.len),P(off-AFG.hw,AFG.len)];
+    o+='<polygon class="rwyS" points="'+q(top.map(p=>[p[0],p[1]+1.5]))+'"/><polygon class="rwy" points="'+q(top)+'"/>';
+    const a=P(off,-AFG.len+3.5),b=P(off,AFG.len-3.5);o+='<path class="rwl" d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+'L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'"/>';
+    [-1,1].forEach(e=>{for(let i=0;i<3;i++){const t=e*(AFG.len-1.6-i*1.2),u=P(off-1.7,t),v=P(off+1.7,t);o+='<path class="rwb" d="M'+u[0].toFixed(1)+' '+u[1].toFixed(1)+'L'+v[0].toFixed(1)+' '+v[1].toFixed(1)+'"/>';}}); // 跑道頭標線
+  });
+  if(n>=2){const a=P(offs[0]+AFG.hw,-6),b=P(offs[1]-AFG.hw,-6),c=P(offs[1]-AFG.hw,-3),d=P(offs[0]+AFG.hw,-3);o+='<polygon class="apr" points="'+q([a,b,c,d])+'"/>';} // 跑道間的聯絡滑行道
+  {const a=P(offs[offs.length-1]+AFG.hw,2),b=P(oa,2),c=P(oa,5),d=P(offs[offs.length-1]+AFG.hw,5);o+='<polygon class="apr" points="'+q([a,b,c,d])+'"/>';}
+  if(!noB)L.blds.forEach(b=>{o+=afBldSvg(b);}); // 建築由後往前畫（資料已排好順序）
+  return o;
+}
+// 被毀的設施：深色殘骸蓋在建築上＋冒煙（動態，依 S.afFac；攻守雙方的機場同一套）
+function afRuins(k,x,y){
+  const down=typeof afFacDownL==='function'?afFacDownL(k):[];if(!down.length)return '';let o='';
+  afLay(k,x,y).blds.filter(b=>down.includes(b.id)).forEach(b=>{
+    const d=b.tank?0:b.w*.45,x0=b.x-b.w/2-.6,x1=b.x+b.w/2+d+.6,y1=b.y+.8,hh=b.hh+(b.cab?2.6:0)+(b.tank?b.w*.25:d*.6)+.8,y0=y1-hh,w=x1-x0;
+    o+='<polygon class="rub" points="'+[[x0,y1],[x0,y1-hh*.45],[x0+w*.2,y1-hh*.3],[x0+w*.4,y1-hh*.6],[x0+w*.6,y1-hh*.35],[x0+w*.8,y1-hh*.55],[x1,y1-hh*.3],[x1,y1]].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/>'+
+      '<path class="rbl" d="M'+(x0+w*.15).toFixed(1)+' '+(y1-1).toFixed(1)+'L'+(x0+w*.35).toFixed(1)+' '+(y1-hh*.3).toFixed(1)+'M'+(x0+w*.6).toFixed(1)+' '+(y1-1).toFixed(1)+'L'+(x0+w*.75).toFixed(1)+' '+(y1-hh*.4).toFixed(1)+'"/>'+
+      '<ellipse class="smk" cx="'+(b.x+.5).toFixed(1)+'" cy="'+(y0-1).toFixed(1)+'" rx="1.8" ry="1.5"/><ellipse class="smk s2" cx="'+(b.x+2).toFixed(1)+'" cy="'+(y0-4.2).toFixed(1)+'" rx="2.4" ry="1.9"/><ellipse class="smk s3" cx="'+(b.x+.8).toFixed(1)+'" cy="'+(y0-8).toFixed(1)+'" rx="3" ry="2.3"/>';});
+  return o;
+}
+// 被切斷的跑道：畫彈坑與裂痕（動態，每次重畫依 S.afDmg）。座標與 airfieldArt 相同，x,y＝機場格頂面中心；raw＝不包縮放群組（3D 貼圖用，原點在 0,0；'3d' 不畫殘骸）
+function airfieldCraters(k,x,y,raw){
+  const cut=typeof afCut==='function'?afCut(k):0,ru=raw==='3d'?'':afRuins(k,x,y);if(!cut&&!ru)return '';
+  const n=Math.max(1,Math.min(3,afRwy(k)||1)),offs=afOffs(n);let o='';
+  for(let i=0;i<Math.min(cut,offs.length);i++){const c=afP(x,y,offs[i],i?4:-4),e=afP(x,y,offs[i],i?-8:7);
+    o+='<ellipse class="crt" cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" rx="3.6" ry="2.3"/><ellipse class="crt" cx="'+e[0].toFixed(1)+'" cy="'+e[1].toFixed(1)+'" rx="2.6" ry="1.7"/>'+
+      '<path class="crk" d="M'+(c[0]-5)+' '+(c[1]+1)+'L'+(c[0]-1)+' '+c[1]+'M'+(c[0]+1)+' '+c[1]+'L'+(c[0]+5)+' '+(c[1]-1.5)+'"/>';}
+  o+=ru;
+  return raw?o:'<g class="afcr" pointer-events="none" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+(AF_K*SC).toFixed(3)+') translate('+(-x).toFixed(1)+' '+(-y).toFixed(1)+')">'+o+'</g>';
+}
+const AF_K=.75; // 機場圖示比其他地形細節大一些（跑道、建築要看得清楚）
+function tileDetail(h,x,y){const o=tileDetail0(h,x,y);return o?'<g transform="translate('+x+' '+y+') scale('+((h.t==='air'?AF_K:.6)*SC).toFixed(3)+') translate('+(-x)+' '+(-y)+')">'+o+'</g>':'';}
 function tileDetail0(h,x,y){
   const tt=h.t==='main'&&h.vt?h.vt:h.t;
   if(FG>2&&h.vt&&(tt==='mtn'||tt==='hill')&&((h.c+h.r)&1))return ''; // 細格時大陸山地與丘陵隔格才畫，避免過密
@@ -264,6 +317,6 @@ function tileDetail0(h,x,y){
   if(tt==='mtn')return peak(x-6,y+8,24,22)+peak(x+9,y+10,17,14);
   if(h.t==='port')return '<rect class="pier" x="'+(x-3)+'" y="'+(y+3)+'" width="6" height="14" rx="1"/><rect class="cont c1" x="'+(x-12)+'" y="'+(y+2)+'" width="8" height="5"/><rect class="cont c2" x="'+
       (x+5)+'" y="'+(y+6)+'" width="8" height="5"/><path class="crane" d="M'+(x+9)+' '+(y+4)+'V'+(y-10)+'H'+(x-2)+'"/>';
-  if(h.t==='air')return '<polygon class="rwy" points="'+[x-15,y+2,x+13,y-4,x+15,y,x-13,y+6].join(',')+'"/><path class="rwl" d="M'+(x-11)+' '+(y+3)+'L'+(x+11)+' '+(y-2)+'"/>';
+  if(h.t==='air')return airfieldArt(h.k,x,y);
   return '';
 }

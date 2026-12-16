@@ -28,7 +28,14 @@ function baseTagsSVG(){
     cand.sort((a,b)=>a[1]-b[1]||a[0].r-b[0].r||a[0].c-b[0].c);
     const t=cand.length?cand[0][0]:h;used.add(t.k);
     const [x0,y0]=cen(h.c,h.r),[x,y]=cen(t.c,t.r),fs=8.5*Math.max(.72,SC),nm=(h.name||'機場').replace(/(基地|機場)$/,''),w=(nm.length+1.6)*fs+8,hh=fs+7,own=S.owner[h.k]==='atk';
-    if(t!==h)o+='<line class="btl'+(own?' lost':'')+'" data-a="'+h.k+'" data-hk="'+t.k+'" x1="'+x0.toFixed(1)+'" y1="'+y0.toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'"/>';
+    if(t!==h){ // 連到機場的引線：從圖示邊緣（不是格子中心，避免壓在新機場圖示上）到標籤邊框，起點有一顆小圓點；.btl 維持 line（3D 視角靠它的 data-a／data-hk 重畫）
+      const dx=x0-x,dy=y0-y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,sx=Math.abs(ux)>1e-6?(w/2)/Math.abs(ux):1e9,sy=Math.abs(uy)>1e-6?(hh/2)/Math.abs(uy):1e9,e=Math.min(sx,sy)+.5; // 標籤邊框上的交點
+      const ax=x0-ux*R*.55,ay=y0-uy*R*.55,ex=x+ux*e,ey=y+uy*e,c=own?' lost':'',f=v=>v.toFixed(1);
+      if(len>R*.55+e){
+        o+='<line class="btlh" pointer-events="none" x1="'+f(ax)+'" y1="'+f(ay)+'" x2="'+f(ex)+'" y2="'+f(ey)+'"/>'+
+          '<line class="btl'+c+'" data-a="'+h.k+'" data-hk="'+t.k+'" x1="'+f(ax)+'" y1="'+f(ay)+'" x2="'+f(ex)+'" y2="'+f(ey)+'"/>'+
+          '<circle class="btd'+c+'" pointer-events="none" cx="'+f(ax)+'" cy="'+f(ay)+'" r="'+f(1.7*Math.max(.7,SC))+'"/>';}
+    }
     o+='<g class="btag'+(own?' lost':'')+'" data-base="'+h.k+'" data-hk="'+t.k+'" data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'">'+
       '<rect x="'+(x-w/2).toFixed(1)+'" y="'+(y-hh/2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="3"/><text x="'+x.toFixed(1)+'" y="'+(y+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="'+fs.toFixed(1)+'">✈'+nm+'</text></g>';
   }
@@ -56,7 +63,9 @@ function baseMarkersSVG(){
 }
 // 射程圈的線寬與文字大小固定為螢幕像素（地圖整張放大時不跟著變粗、變大）：--ik＝1／（每個座標單位的螢幕像素數）
 function ringScaleSync(){const m=document.querySelector('#map');if(!m)return;let k=1;try{const c=m.getScreenCTM();k=c&&c.a>0?c.a:1;}catch(e){}
-  const ik=(1/k).toFixed(4);if(m.__ik!==ik){m.__ik=ik;m.style.setProperty('--ik',ik);}}
+  const ik=(1/k).toFixed(4);if(m.__ik!==ik){m.__ik=ik;m.style.setProperty('--ik',ik);}
+  const z=typeof ZOOM!=='undefined'?ZOOM:3,lk=z>3?Math.pow(3/z,.8).toFixed(3):'1'; // 線條粗細：放大到 300% 以上時，使用者座標的線寬隨倍率縮小，螢幕上的粗細只慢慢變粗（7 倍時約 3.5 倍，而不是 7 倍）
+  if(m.__lk!==lk){m.__lk=lk;m.style.setProperty('--lk',lk);}}
 function textZoomFix(){ringScaleSync(); // 放大到 500% 以上時，地名、浪高等文字以自己的座標為中心縮小（不用 CSS transform-box：iOS Safari 對 SVG 文字支援不完整，會跑位）
   const k=typeof ZOOM!=='undefined'&&ZOOM>5?5/ZOOM:1;
   document.querySelectorAll('#map .lbl,#map .wxl,#map .mport,#map .fpier,#map .big,#map .fxt,#map .btag,#map .ltg').forEach(e=>{if(k===1){if(e.__tz){e.removeAttribute('transform');e.__tz=0;}return;}const x=+
@@ -119,7 +128,7 @@ function mapMarksSVG(){let o=pierSVG();
   // 潛艦開火後的「最後已知位置」：潛艦已經回到隱蔽（看不到），只留一個淡淡的虛線圈，約 2 回合內逐漸變淡
   S.units.filter(s=>alive(s)&&isSubT(s)&&s.last&&S.turn-s.last.turn<=2&&typeof subHidden==='function'&&subHidden(s)).forEach(s=>{const h=TER[K(s.last.c,s.last.r)];if(!h)return;const [x,y]=cen(h.c,h.r),age=S.turn-s.last.turn;
     o+='<g class="lastk '+s.side+'" data-k="'+K(s.last.c,s.last.r)+'" pointer-events="none" opacity="'+[.9,.6,.35][age]+'"><title>潛艦最後已知位置（第 '+s.last.turn+' 回合）</title><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(R*.62).toFixed(1)+'"/><text x="'+x.toFixed(1)+'" y="'+(y+R*.2).toFixed(1)+'" text-anchor="middle" style="font-size:'+(R*.62).toFixed(1)+'px">？</text></g>';});
-  airfields().forEach(h=>{const lv=afLevel(h.k);if(!lv)return;const [x,y]=cen(h.c,h.r);o+='<text class="fxt af'+lv+'" data-hk="'+h.k+'" pointer-events="none" x="'+(x+R*.65).toFixed(1)+
+  airfields().forEach(h=>{const lv=afLevel(h.k);if(!lv)return;const [x,y]=cen(h.c,h.r);if(typeof airfieldCraters==='function')o+=airfieldCraters(h.k,x,y);o+='<text class="fxt af'+lv+'" data-hk="'+h.k+'" pointer-events="none" x="'+(x+R*.65).toFixed(1)+
       '" y="'+(y-R*.4).toFixed(1)+'" text-anchor="middle" style="font-size:'+((lv===3?15:12)*Math.max(.55,SC)).toFixed(1)+'px;stroke-width:'+(3*Math.max(.55,SC)).toFixed(1)+
       'px" fill="'+(lv===3?'#c0392b':lv===2?'#e67e22':'#e0a800')+'">'+(lv===3?'✕':'⚠')+'</text>';});
   Object.keys(S.portDown||{}).forEach(k=>{const h=TER[k];if(!h)return;const [x,y]=cen(h.c,h.r);o+='<text class="fxt dead" data-hk="'+k+'" pointer-events="none" x="'+x.toFixed(1)+'" y="'+(y+4).toFixed(1)+'" text-anchor="middle" font-size="18" fill="#c0392b">✕</text>';});

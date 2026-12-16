@@ -6,7 +6,7 @@
    攻方：攻 11 隱形無人僚機（與殲 20、殲 16D 編隊）＋攻 21 艦載型：以等級 gj 表示，加成共軍空中戰力（每級 +4%）。2030 年起視為常規戰力（★推估）。 */
 const UAV_ERA={'2026':{a:20,s:0,gj:0},'2027':{a:49,s:20,gj:0},'2028':{a:80,s:50,gj:1},'2029':{a:120,s:80,gj:1},'2030':{a:165,s:110,gj:2},'2031':{a:208,s:132,gj:2},'2032':{a:208,s:132,gj:2}};
 const UAV_POOL=era=>{const e=UAV_ERA[era]||UAV_ERA['2026'];return {rocUav:e.a,rocUsv:e.s};};
-const UAV={R:kmH(50),quota:.02,perBatch:.4,usvP:.2};
+const UAV={R:kmH(50),quota:.02,perBatch:.4,usvP:.2,marQ:.007}; // marQ：每個陸戰旅每階段可放的無人艇＝全軍庫存的 0.7%（★推估，約為島上蜂群份額的 1/9；報導未給性能，2026-12 海軍陸戰隊水面無人載具案 19.86 億元）
 const uavGj=()=>(UAV_ERA[S&&S.era]||UAV_ERA['2026']).gj;
 const uavModel=era=>+era<=2026?'商規無人機（FPV、固定翼；軍用商規標案）':+era===2027?'商規無人機＋濱海攻擊型（特別條例首批）':'濱海攻擊型無人機（特別條例採購）';
 const gjModel=era=>uavGj()>=2?'攻 11 隱形無人僚機（常規編隊）與攻 21 艦載型':uavGj()>=1?'攻 11 隱形無人僚機（少量編隊）':'攻 11 試驗與訓練階段（尚未形成戰力）';
@@ -27,6 +27,16 @@ function uavFrom(t,sea){ // 無人機：最近的守方沿岸陸地格；無人�
   return b?[b.c,b.r]:[t.c,t.r];}
 function uavFx(type,list){const by=new Map();for(const x of list){const g=by.get(x.t)||{t:x.t,n:0,h:0,at:[x.t.c,x.t.r],sea:atSea(x.t)};g.n++;if(x.ok)g.h++;by.set(x.t,g);}
   [...by.values()].sort((a,b)=>b.n-a.n).slice(0,3).forEach(g=>fxq({t:type,from:uavFrom(g.t,type==='usv'),to:g.at,n:g.n,hits:g.h,tsea:g.sea}));}
+// 陸戰旅放無人艇（2026-12，使用者決定）：還活著、在陸上的守方陸戰旅，可對自己周圍 50 km 內的海上敵艦放一批無人艇（用掉全軍庫存；澎湖、金門的陸戰旅也算，補上島上蜂群涵蓋不到的地方）
+function uavMarine(parts,soak,ctl){
+  const P=S.pools;if(!P||!(P.rocUsv>=1))return;let n=0,hits=0,units=0;const out=[],pend=new Map();
+  for(const m of S.units.filter(u=>u.side==='def'&&u.type==='mar'&&alive(u)&&!atSea(u)&&!u.ship)){
+    const mh=hexOf(m),tg=S.units.filter(x=>x.side==='atk'&&alive(x)&&atSea(x)&&!isSubT(x)&&x.type!=='fob'&&!x.ghostFleet&&hd(hexOf(x),mh)<=UAV.R);if(!tg.length)continue;
+    const nb=Math.min(Math.floor(P.rocUsv),takeInt(poolMax('rocUsv')*UAV.marQ,'usvMar:'+m.id));if(nb<=0)continue;units++;
+    for(let i=0;i<nb;i++){const t=pickBest(tg.filter(x=>alive(x)&&(pend.get(x)||0)<x.hp),tgtVal);if(!t)break;P.rocUsv-=1;n++;uavSoak(t,UAV_AD.usvCh,0,soak);const ok=hitP(UAV.usvP*ctl,'usvMar');out.push({t,ok});if(ok){hits++;pend.set(t,(pend.get(t)||0)+1);}}}
+  if(!out.length)return;uavFx('usv',out);out.forEach(x=>{if(x.ok&&alive(x.t))damage(x.t,1,'陸戰旅無人艇');});
+  parts.push('陸戰旅（'+units+' 個）放無人艇 '+n*10+' 艘命中 '+hits+' 次');
+}
 function uavStrike(){ // 守方階段：放出無人機蜂群與無人艇
   const P=S.pools;if(!P||S.over)return;const ctl=({atk:.6,mid:1,def:1.15})[S.airCtl||'mid'];
   const parts=[],soak={};
@@ -43,6 +53,7 @@ function uavStrike(){ // 守方階段：放出無人機蜂群與無人艇
         out.push({t,ok});if(ok){hits++;pend.set(t,(pend.get(t)||0)+1);}}
       uavFx('usv',out);out.forEach(x=>{if(x.ok&&alive(x.t))damage(x.t,1,'無人艇群');});
       parts.push('自殺無人艇 '+nu*10+' 艘命中 '+hits+' 次');}}
+  uavMarine(parts,soak,ctl);
   const sk=Object.entries(soak).filter(([,v])=>v.c>0||v.a>0);
   if(sk.length)parts.push('牽制共軍艦隊防空：'+sk.map(([k,v])=>k+' 占用接戰 '+Math.round(v.c)+(v.a?'、攔截彈 '+Math.round(v.a)+' 枚':'')).join('、')+'（本階段之後的飛彈較易突破）');
   if(parts.length)log('守方無人系統出擊：'+parts.join('；')+'（數量與成效為推估；共軍防空與電戰會降低成效）');

@@ -306,18 +306,33 @@ const airfields=()=>AFL||(AFL=Object.values(TER).filter(h=>h.t==='air'&&h.isl===
 const AF_RWY={taoyuanap:2,tainanab:2,gangshan:2,pingtung:2,chiayiab:2,chihhang:2,ckk:1,hsinchuab:1,chiashan:1};
 const afRwy=k=>{const id=Object.keys(AF_RWY).find(x=>SPOT[x]===k);return id?AF_RWY[id]:1;};
 const afCut=k=>Math.min(afRwy(k),(S.afDmg&&S.afDmg[k])||0);
-const afCap=k=>S.owner[k]==='atk'?0:(afRwy(k)-afCut(k))/afRwy(k); // 起降能力＝可用跑道 ÷ 總跑道
+// 機場設施（★推估，無公開資料）：塔台、油料庫、機庫、航廈；被打壞後要花數個「自己的階段」才修好（跑道每階段修 1 條，設施慢得多）。攻守雙方的機場同一套規則；設施損傷跟著機場，換手後接手的一方得自己修。
+//  S.afFac[k][id]＝還要修幾個自己的階段；mul＝壞掉時對起降能力的倍率（塔台改用機動塔台 ×0.7、油料庫改靠油車 ×0.6、機庫壞了整備變慢 ×0.85；航廈不影響起降，只影響空運補給）
+const AF_FAC={tw:{n:'塔台',rep:2,mul:.7},fu:{n:'油料庫',rep:4,mul:.6},hg:{n:'機庫',rep:6,mul:.85},tm:{n:'航廈',rep:4,mul:1}};
+const AF_FACS=Object.keys(AF_FAC);
+const afFacLeft=(k,id)=>(S.afFac&&S.afFac[k]&&S.afFac[k][id])||0;
+const afFacDownL=k=>AF_FACS.filter(id=>afFacLeft(k,id)>0);
+const afFacMul=k=>afFacDownL(k).reduce((a,id)=>a*AF_FAC[id].mul,1);
+const afOps=k=>(afRwy(k)-afCut(k))/afRwy(k)*afFacMul(k); // 起降能力（不分守攻）＝可用跑道 ÷ 總跑道 × 設施倍率
+const afCap=k=>S.owner[k]==='atk'?0:afOps(k); // 守方空軍能用的起降能力
 // 攻方占領的機場：跑道還有一半以上能用、制空不在守方、天候可飛時，可以空運（★每座每回合補給 1 個旅、最多 2 座；未空降的空降旅可直接機降）
 const afRoom=(u,k)=>{const a=unitsAt(k).filter(x=>!x.boundTo);return a.length<STACK_MAX&&a.every(x=>x.side===u.side&&x!==u);}; // 機降到自己守住的機場：不受敵方接觸區限制
 function atkAF(){ // 機場上要有攻方地面部隊、而且從上一回合就守住（剛奪下的跑道要先清理、確保安全）
   const H=S.afHeld||(S.afHeld={}),L=[];
   for(const h of airfields()){const on=S.owner[h.k]==='atk'&&unitsAt(h.k).some(u=>u.side==='atk'&&!isShip(u)&&u.hp>0);
     if(!on){delete H[h.k];continue;}if(H[h.k]==null)H[h.k]=S.turn;
-    if(H[h.k]<S.turn&&(afRwy(h.k)-afCut(h.k))/afRwy(h.k)>=.5)L.push(h);}
+    if(H[h.k]<S.turn&&afOps(h.k)>=.5&&!afFacLeft(h.k,'tm'))L.push(h);}
   return (!S.weather||S.weather.air)&&S.airCtl!=='def'?L:[];
 }
-const afLevel=k=>S.owner[k]==='atk'||afCap(k)<=0?3:afCut(k)===0?0:afCap(k)>=.5?1:2; // 0 完好、1 部分跑道受損、3 全部癱瘓或被占領（供圖示與電腦判斷）
-const afTxt=k=>afCap(k)<=0?'跑道全部癱瘓（無法起降）':afCut(k)?'切斷 '+afCut(k)+' 條跑道（剩 '+(afRwy(k)-afCut(k))+'／'+afRwy(k)+' 條，起降 '+Math.round(afCap(k)*100)+'%）':'完好（'+afRwy(k)+' 條跑道）';
+const afLevel=k=>S.owner[k]==='atk'||afCap(k)<=0?3:afCut(k)===0?(afFacDownL(k).length?1:0):afCap(k)>=.5?1:2; // 0 完好、1 部分跑道受損、3 全部癱瘓或被占領（供圖示與電腦判斷）
+const afFacTxt=k=>{const d=afFacDownL(k);return d.length?'；設施受損：'+d.map(id=>AF_FAC[id].n+'（還要 '+afFacLeft(k,id)+' 階段）').join('、'):'';};
+const afTxt=k=>{const q=S.owner[k]==='atk'?afOps(k):afCap(k);return (q<=0?'跑道全部癱瘓（無法起降）':afCut(k)||afFacDownL(k).length?(afCut(k)?'切斷 '+afCut(k)+' 條跑道（剩 '+(afRwy(k)-afCut(k))+'／'+afRwy(k)+' 條）':'跑道完好（'+afRwy(k)+' 條）')+'，起降 '+Math.round(q*100)+'%':'完好（'+afRwy(k)+' 條跑道）')+afFacTxt(k);};
+function afHitFac(k,hard){ // 命中機場時：除了切斷跑道，還可能打壞 1 項設施（★巡弋飛彈 60%、彈道飛彈與炸彈 30%；挑還沒壞的，輪流）。回傳說明文字
+  const ids=AF_FACS.filter(id=>!afFacLeft(k,id));if(!ids.length||!hitP(hard?.6:.3,'afFac'))return '';
+  S.afFac=S.afFac||{};S.afFacN=(S.afFacN||0)+1;const id=ids[S.afFacN%ids.length];(S.afFac[k]=S.afFac[k]||{})[id]=AF_FAC[id].rep;
+  let t='，另打壞'+AF_FAC[id].n+'（約 '+AF_FAC[id].rep+' 個階段才修好）';
+  if(id==='hg'&&S.owner[k]!=='atk'&&S.pools&&S.pools.rocAir>0&&gndMul()>0)t+='，地面戰機 −'+airLoseAt(k,2*gndMul(),'ground')+' 架（推估：機庫被毀）';
+  return t;}
 function afShare(){ // 守方戰機實際能起降的比例：依各基地戰機數加權（炸沒有戰鬥機的民用機場或訓練基地，不影響出擊）
   if(S.air&&S.air.bw){const c=afBaseCounts();let t=0,a=0;for(const k in c){t+=c[k];a+=c[k]*afCap(k);}return t>0?a/t:0;}
   const L=airfields();return L.length?L.reduce((a,h)=>a+afCap(h.k),0)/L.length:1;}
@@ -383,13 +398,15 @@ function strikeAirfield(k,wp){ // 火力打擊機場：命中則切斷 1 條跑�
   const PM=pkgMod(pk,h,null),need=S.sead?4:5,ok=hitP(pNeed(need)*PM.m,'strikeAirfield:'+pk.k); // 跑道容易被打出彈坑；防空被壓制時更容易
   fxq({t:'air',at:[h.c,h.r],hit:ok,tsea:false,org:orgPick('pla'),k:pk.k!=='g'?'bm':'cm'});
   if(ok){S.afDmg[k]=afCut(k)+1;let more='';if(afCap(k)<=.5&&S.pools.rocAir>0&&gndMul()>0&&hitP(.5,'strikeAirfield')){more='，地面戰機 −'+airLoseAt(k,4*gndMul(),'ground')+' 架（推估：強化機堡外）';}
+    more+=afHitFac(k,pk.k==='g');
     log('火力打擊機場 '+(h.name||'機場')+'：'+afTxt(k)+more+'（'+(PM.txt?PM.txt+'；':'')+lastTxt()+'）');}
   else log('火力打擊機場 '+(h.name||'機場')+' 未命中（'+(PM.txt?PM.txt+'；':'')+lastTxt()+'）');
   checkInstant();return true;
 }
-function repairAirfields(){ // 守方每個守方階段開始時，每座未被占領的機場搶修好 1 條跑道（★快速跑道搶修：填彈坑、開出最低可用跑道約數小時，取每 12 小時 1 條）
-  if(!S.afDmg)return;
-  for(const k of Object.keys(S.afDmg)){if(S.owner[k]==='atk')continue;S.afDmg[k]--;if(S.afDmg[k]<=0)delete S.afDmg[k];log('守方搶修機場：'+(TER[k].name||'機場')+' 修好 1 條跑道（'+(afCut(k)?'仍有 '+afCut(k)+' 條待修，起降 '+Math.round(afCap(k)*100)+'%':'恢復運作')+'）');}
+function repairAirfields(side){ // 每方在自己的階段開始時，搶修自己控制的機場：跑道修好 1 條（★快速跑道搶修：填彈坑、開出最低可用跑道約數小時，取每階段 1 條）；設施各 −1 階段（塔台 2、航廈 4、油料庫 4、機庫 6，★推估）
+  const mine=k=>side==='atk'?S.owner[k]==='atk':S.owner[k]!=='atk';
+  for(const k of Object.keys(S.afDmg||{})){if(!mine(k))continue;S.afDmg[k]--;if(S.afDmg[k]<=0)delete S.afDmg[k];log((side==='atk'?'攻方':'守方')+'搶修機場：'+(TER[k].name||'機場')+' 修好 1 條跑道（'+(afCut(k)?'仍有 '+afCut(k)+' 條待修':'跑道恢復')+'）');}
+  for(const k of Object.keys(S.afFac||{})){if(!mine(k))continue;const f=S.afFac[k];for(const id of Object.keys(f)){f[id]--;if(f[id]<=0){delete f[id];log((side==='atk'?'攻方':'守方')+'搶修機場：'+(TER[k].name||'機場')+AF_FAC[id].n+' 修復');}}if(!Object.keys(f).length)delete S.afFac[k];}
 }
 function allyAir(){const dh=S.units&&jmsLead(),f35=dh&&(+S.era||2026)>=2027?ptsOf(10*dh.hp/2,1.0,1.32):0; // ★出雲級 F-35B 約 10 架
   return f35+rocAirEff()+S.fx.units.filter(f=>f.kind==='air'&&fxActive(f)).reduce((a,f)=>a+(isCSG(f)?usAirPts(f):f.hp),0);} // 美航艦以艦載機實際架次計；其他盟軍空軍仍為點數

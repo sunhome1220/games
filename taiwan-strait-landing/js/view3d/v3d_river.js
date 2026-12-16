@@ -5,7 +5,7 @@
    湖泊是貼地的平面多邊形加一圈湖岸線。所有河流合成 2 個網格（河岸、河水），一次繪製。
    河名：固定螢幕大小的看板（藍色斜體、白邊，同 2D .rvl），「顯示河名」開著、鏡頭沒拉太遠（同 2D：#map.zlo 時隱藏）才顯示，被山擋住就不畫。 */
 const V3RV={bank:null,water:null,lakes:[],labels:[],sig:''};
-const V3RV_COL={water:0x5b9cc4,bank:0xe9efe0,lake:0xa9cfe6};
+const V3RV_COL={water:0x5b9cc4,bank:0xe9efe0,lake:0xa9cfe6,edge:0x9fd0e8,deep:0x3f82b0}; // 河面：岸邊淺、河心深的漸層
 function v3RVFree(){
   for(const m of [V3RV.bank,V3RV.water,...V3RV.lakes]){if(!m)continue;V3.scene.remove(m);m.geometry.dispose();m.material.dispose();}
   for(const it of V3RV.labels){V3.scene.remove(it.sp);it.sp.material.dispose();}
@@ -24,20 +24,35 @@ function v3RVList(){ // → [{n,pts:[[x,z]...]（世界座標，第 0 點＝河�
   }
   return out;
 }
-function v3RVStrip(rv,extra,pos,idx){ // 一條河的帶狀網格（寬度＋extra），頂點加進 pos／idx
+// 河道線段（供「別蓋在河上」判斷）：[x0,z0,x1,z1,半寬]；依 V3.exag／SC 快取
+const V3RS={sig:'',segs:null};
+function v3RVSegs(){
+  const sig=V3.exag+'|'+SC;if(V3RS.segs&&V3RS.sig===sig)return V3RS.segs;
+  const segs=[];if(typeof RIVERS!=='undefined')for(const rv of v3RVList()){const P=rv.pts;let L=0;for(let i=0;i<P.length-1;i++)L=Math.max(L,Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]));
+    const S=rvSample(P,Math.max(1,Math.min(24,Math.ceil(L/.8)))),N=S.length;
+    for(let i=0;i<N-1;i++)segs.push([S[i][0],S[i][1],S[i+1][0],S[i+1][1],(rv.w1+(rv.w0-rv.w1)*(1-i/(N-1)))/2]);}
+  V3RS.sig=sig;return V3RS.segs=segs;
+}
+function v3OnRiver(x,z,pad){ // 這一點是否在河面（含 pad 的緩衝）上
+  for(const [ax,az,bx,bz,hw] of v3RVSegs()){const r=hw+pad;if(x<Math.min(ax,bx)-r||x>Math.max(ax,bx)+r||z<Math.min(az,bz)-r||z>Math.max(az,bz)+r)continue;
+    const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz,t=L?Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L)):0;if(Math.hypot(x-(ax+dx*t),z-(az+dz*t))<=r)return true;}
+  return false;
+}
+function v3RVStrip(rv,extra,pos,idx,grad){ // 一條河的帶狀網格（寬度＋extra），頂點加進 pos／idx
   const P=rv.pts,n0=P.length;let L=0;for(let i=0;i<n0-1;i++)L=Math.max(L,Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]));
   const S=rvSample(P,Math.max(1,Math.min(24,Math.ceil(L/.8)))),N=S.length;if(N<2)return;
-  const base=pos.length/3;
+  const base=pos.length/(3);
   for(let i=0;i<N;i++){const a=S[Math.max(0,i-1)],b=S[Math.min(N-1,i+1)];let tx=b[0]-a[0],tz=b[1]-a[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
     const w=(rv.w1+(rv.w0-rv.w1)*(1-i/(N-1))+extra)/2,nx=-tz*w,nz=tx*w,[x,z]=S[i];
     const y=Math.max(v3Height(x,z),v3Height(x+nx,z+nz),v3Height(x-nx,z-nz))+.06;
-    pos.push(x+nx,y,z+nz,x-nx,y,z-nz);
-    if(i<N-1){const k=base+i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
+    if(grad){pos.push(x+nx,y,z+nz,x,y+.02,z,x-nx,y,z-nz);if(i<N-1){const k=base+i*3;idx.push(k,k+1,k+3,k+1,k+4,k+3,k+1,k+2,k+4,k+2,k+5,k+4);}} // 三排頂點：左岸、河心、右岸（顏色由岸邊淺到河心深）
+    else{pos.push(x+nx,y,z+nz,x-nx,y,z-nz);if(i<N-1){const k=base+i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}}
 }
-function v3RVMesh(list,extra,col,op,ro){
-  const T=V3.T,pos=[],idx=[];for(const rv of list)v3RVStrip(rv,extra,pos,idx);
+function v3RVMesh(list,extra,col,op,ro,grad){
+  const T=V3.T,pos=[],idx=[];for(const rv of list)v3RVStrip(rv,extra,pos,idx,grad);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);
-  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+  if(grad){const e=new T.Color(V3RV_COL.edge),c=new T.Color(V3RV_COL.deep),cs=[];for(let i=0;i<pos.length/9;i++)cs.push(e.r,e.g,e.b,c.r,c.g,c.b,e.r,e.g,e.b);g.setAttribute('color',new T.Float32BufferAttribute(cs,3));}
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:grad?0xffffff:col,vertexColors:!!grad,transparent:true,opacity:op,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
   m.renderOrder=ro;m.frustumCulled=false;V3.scene.add(m);return m;
 }
 function v3RVLabel(n,x,z){
@@ -54,7 +69,7 @@ function v3RiverSync(){
   const sig=V3.exag+'|'+SC;if(sig===V3RV.sig)return;v3RVFree();V3RV.sig=sig;
   const T=V3.T,list=v3RVList();
   V3RV.bank=v3RVMesh(list,1.8*Math.max(.8,SC)*V3K,V3RV_COL.bank,.55,1);
-  V3RV.water=v3RVMesh(list,0,V3RV_COL.water,.95,2);
+  V3RV.water=v3RVMesh(list,0,V3RV_COL.water,.95,2,true);
   if(typeof OUTER_LAKES!=='undefined')for(const [n,L] of OUTER_LAKES){
     const pp=L.map(([lo,la])=>v3LL(lo,la));if(pp.length<3)continue;
     const cx=pp.reduce((a,q)=>a+q[0],0)/pp.length,cz=pp.reduce((a,q)=>a+q[1],0)/pp.length,y=Math.max(v3Height(cx,cz),...pp.filter((q,i)=>i%4===0).map(q=>v3Height(q[0],q[1])))+.06;

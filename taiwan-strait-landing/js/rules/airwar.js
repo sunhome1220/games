@@ -89,6 +89,15 @@ function pkgMod(pk,h,t){
 m*=MSL.field;txt+='；野外分散部隊（×'+MSL.field+'）';}
   return {m,txt};
 }
+// 南部戰區空軍增援（2026-12-15）：★推估：南部戰區（廣東、海南）離台灣海峽不遠，戰機可在第 2～4 回合分批轉場到福建、浙江一線機場；
+//  合計 150 架（約東部戰區可用數的一半；其餘留給南海方向與預備）。公開資料沒有「投入台海」的確切數字，仍照一般妥善率與品質係數算；
+//  開局架數 PLA0 一併加上，戰損＝PLA0−PLA 才不會把增援算進去。任務關卡（有自己的兵力設定）不增援。
+AIR.SOUTH={2:50,3:50,4:50};
+function airSouth(){
+  const n=AIR.SOUTH[S.turn];if(!n||!S.air||(typeof MISSION!=='undefined'&&MISSION))return;
+  airSync();S.air.PLA+=n;S.air.PLA0+=n;S.air.south=(S.air.south||0)+n;airPts();
+  logOnly('atk','南部戰區空軍增援：戰機 '+n+' 架轉場到東南沿海機場（★推估，累計 '+S.air.south+' 架）');
+}
 function airInit(){
   S.air={TW:AIR.TW[S.era]||AIR.TW['2026'],PLA:AIR.PLA,cvF:AIR.CV.map(c=>c.f),usF:CSGS.map(()=>AIR.US.f)};
   S.air.TW0=S.air.TW;S.air.PLA0=S.air.PLA;afInitBases();airPts();

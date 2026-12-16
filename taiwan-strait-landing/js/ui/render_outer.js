@@ -128,6 +128,25 @@ const FARINFO={
   '拉婁':{w:'us',t:'呂宋北部・拉婁（EDCA 據點）',d:'美軍可輪駐戰機。',r:'距台灣南端約 700 公里。'},
   '卡米洛‧奧西亞斯':{w:'us',t:'呂宋北部・卡米洛‧奧西亞斯海軍基地',d:'美軍可使用的海軍設施。',r:'距台灣南端約 650 公里。'}
 };
+// 其他戰區：位置取各戰區代表基地／司令部的真實經緯度（圖外者沿圖邊顯示方向）；全部只顯示、不進規則（要讓它們增援是另一個決定）
+//  ★公開資料沒有「投入台海方向」的確切數字，所以卡片只寫編制與角色、距離為直線概略值
+const hav=(la1,lo1,la2,lo2)=>{const r=Math.PI/180,a=Math.sin((la2-la1)*r/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2;return 2*6371*Math.asin(Math.sqrt(a));};
+const thKm=(la,lo)=>Math.round(hav(25.04,121.56,la,lo)/50)*50;
+const FAR_THEATERS=[
+  {t:'南部戰區',sub:'廣州・湛江・三亞',lab:'南',lon:110.4,lat:21.2,
+    d:'司令部在廣州；轄南海艦隊（總部湛江，海南三亞有大型海空基地）、南部戰區空軍、陸軍第 74、75 集團軍。山東艦、福建艦的母港在三亞。',
+    r:'距台北約 '+thKm(21.2,110.4)+' 公里；廣東、海南的飛機與艦艇到台灣海峽南部不遠，是最可能支援的戰區。'},
+  {t:'北部戰區',sub:'瀋陽・青島',lab:'北',lon:120.38,lat:36.07,
+    d:'司令部在瀋陽；轄北海艦隊（總部青島，遼寧艦母港）、北部戰區空軍、陸軍第 78、79、80 集團軍。',
+    r:'距台北約 '+thKm(36.07,120.38)+' 公里；主要面向朝鮮半島、日本與黃海。'},
+  {t:'中部戰區',sub:'北京・戰略預備',lab:'中',lon:116.4,lat:39.9,
+    d:'司令部在北京；負責首都防衛，也是戰略機動預備隊。轄陸軍第 81、82、83 集團軍與空軍部隊。',
+    r:'距台北約 '+thKm(39.9,116.4)+' 公里；平時不面向台海，是否調來不確定。'},
+  {t:'西部戰區',sub:'成都・新疆西藏',lab:'西',lon:104.07,lat:30.67,
+    d:'司令部在成都；面向印度、中亞，轄陸軍第 76、77 集團軍與空軍部隊。',
+    r:'距台北約 '+thKm(30.67,104.07)+' 公里；離台海最遠，調來的可能性最低。'}
+];
+for(const th of FAR_THEATERS)FARINFO[th.t]={w:'atk',t:th.t+'（共軍，圖外示意）',d:th.d+'<br><b>目前遊戲沒有算入這個戰區的部隊：</b>空軍以東部戰區 300 架為準（★推估）。現實中其他戰區是否、多少會支援沒有公開數字，南部戰區最可能。',r:th.r+'（棋子畫在圖邊、依真實方向，位置為示意）'};
 const FARWHO={atk:'共軍',us:'美軍',jp:'日本'};
 let FARSEL=null;
 const ORG={okinawa:[[26,-1],[27,-1]],sakishima:[[20,3],[18,5]],sasebo:[[27,-6]],guam:[[26,22]],sea:[[19,9],[18,13]],
@@ -282,13 +301,17 @@ function buildFar(){
   const FK=US/KS; // 外圍艦艇改畫成與兵棋相同的棋子（尺寸與單位一致）
   const FSYM={sub:'<rect class="sym" x="-9" y="-12" width="18" height="10"/><path class="sym" d="M-7 -5q0 -3 4 -3h6q4 0 4 3q0 3 -4 3h-6q-4 0 -4 -3z"/><path class="sym" d="M-1 -8v-2h3v2"/>',
     cv:'<rect class="sym" x="-9" y="-12" width="18" height="10"/><path class="sym" d="M-8 -6.5h16l-1.2 3h-13.6z"/><path class="sym" d="M2 -6.5v-2.6h3v2.6"/>',
+    th:'<rect class="sym" x="-9" y="-12" width="18" height="10"/><path class="sym" d="M-9 -12l18 10M9 -12l-18 10"/>', // 戰區（綜合兵力）：北約步兵符號的叉
     dd:'<rect class="sym" x="-9" y="-12" width="18" height="10"/><path class="sym" d="M-7 -6h14l-2 3h-10z"/><path class="sym" d="M-2 -6v-3h4v3"/>'};
-  const SH=(c,r,who,t,sub,dash)=>{const [x,y]=center(c,r),isSub=/潛艦/.test(t),cvg=/航艦/.test(sub),kind=isSub?'sub':cvg?'cv':'dd',sh=isSub?(who==='jp'?'SS':'SSN'):cvg?(who==='atk'?'CV':'CSG'):'DDG';
+  const SH=(c,r,who,t,sub,dash,lab)=>{const [x,y]=typeof c==='object'?[c.x,c.y]:center(c,r),isSub=/潛艦/.test(t),cvg=/航艦/.test(sub),kind=lab?'th':isSub?'sub':cvg?'cv':'dd',sh=lab||(isSub?(who==='jp'?'SS':'SSN'):cvg?(who==='atk'?'CV':'CSG'):'DDG');
     const cls=who;const ch='<g class="fu fclick'+(dash?' hid':'')+'" data-far="'+t+'"><g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+FK.toFixed(4)+')">'+
       '<ellipse class="ush" cx="0" cy="11" rx="16" ry="5"/><rect class="uside '+cls+'" x="-15" y="-9" width="30" height="22" rx="3"/><rect class="body '+cls+'" x="-15" y="-14" width="30" height="23" rx="3"/><rect class="uhi" x="-13" y="-13" width="26" height="3" rx="1.5"/>'+
           FSYM[kind]+'<text class="tx" x="0" y="6.5">'+sh+'</text></g></g>';
     return ch+'<text class="far-lbl" x="'+x+'" y="'+(y-16*FK-2).toFixed(1)+'">'+t+'</text><text class="far-tag" x="'+x+'" y="'+(y+14*FK+7).toFixed(1)+'" fill="'+col[who]+'">'+sub+'</text>';};
   oS+=SH(23,17,'atk','共軍潛艦','太平洋・隱蔽',true)+'<g id="csgM">'+SH(32,10,'us','第7艦隊','航艦打擊群')+'</g>'+'<g id="jmsdfM">'+SH(26,-4,'jp','海自護衛隊群','佐世保出港')+'</g>'+SH(19,17,'us','美軍潛艦','隱蔽',true)+SH(15,17,'jp','海自潛艦','隱蔽',true);
+  // 其他戰區（2026-12-15）：南部、北部、中部、西部戰區在圖外，沿圖邊依真實方向畫示意棋子（虛線＝只顯示規模、不計入遊戲兵力；點選看說明）
+  for(const th of FAR_THEATERS){const [px,py]=llPx(th.lon,th.lat),ex0=-oMX0+50,ex1=OVBW+oMX1-50,ey0=-oMY0+34,ey1=OVBH+oMY1-34,cx=Math.max(ex0,Math.min(ex1,px/KS)),cy=Math.max(ey0,Math.min(ey1,py/KS));
+    oS+=SH({x:cx,y:cy},0,'atk',th.t,th.sub,true,th.lab);}
   const T=(c,r,t,sz)=>{const [x,y]=center(c,r);return '<text class="big" font-size="'+(sz||12)+'" x="'+x+'" y="'+y+'" text-anchor="middle">'+t+'</text>';};
   o+=T(23,8,'太平洋',13)+T(5,19,'南海',13)+T(15,14,'呂宋海峽',11)+T(14,-3,'東海',13);
   o+='<text class="far-tag" x="'+(VBW-6)+'" y="-6" text-anchor="end" fill="var(--muted)" style="text-anchor:end">▲ 虛線內為遊戲格；外圍僅為背景（可點選查看）</text></g><rect class="playbox" x="0" y="0" width="'+GVBW.toFixed(1)+'" height="'+VBH.toFixed(1)+'" rx="6"/>';

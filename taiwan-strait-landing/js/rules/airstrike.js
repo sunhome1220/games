@@ -91,6 +91,7 @@ function afStrike(k,x,auto){
     txt='空襲 '+hname(h)+' 的 '+tname(t)+(ok?'：命中':'：未命中（'+lastTxt()+'）');
     L=afLose(AFS.pk,S.pools.plaAD>0?AFS.loss:0);
     if(ok)damage(t,1,'守方空襲');
+    if(ok&&h.t==='air'&&h.isl==='TW'&&S.owner[h.k]==='atk'&&hitP(.5,'afColl')){S.afDmg=S.afDmg||{};if(afCut(h.k)<afRwy(h.k))S.afDmg[h.k]=afCut(h.k)+1;const f=afHitFac(h.k,false);txt+='（同時炸到被占領的機場：'+afTxt(h.k)+f+'）';} // 攻守同一套機場規則：守方空襲機場上的單位，也可能打出彈坑或打壞設施
   }else{
     const tg=x.cn?x.cn:{u:x.stg},wp=afCNwpK(k,x.cn||x.stg);if(!wp){if(!auto)toast('萬劍彈與 SLAM-ER 射程不到或已用完',3000);return false;}
     S.pools[AFS[wp].pool]-=AFS.pk;S._afWp={wp,k};useRec(null,0,AFS[wp].n+'（空射）',AFS.pk);
