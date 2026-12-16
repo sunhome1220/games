@@ -14,7 +14,6 @@ let GUAM_LL=null; // 關島示意位置（供海底地形判斷）
 const LM_SEG=[0,1,2,3,4].map(i=>'M-1.2 '+(-2.5-i*1.2)+'L-1.8 '+(-3.7-i*1.2)+'L1.8 '+(-3.7-i*1.2)+'L1.2 '+(-2.5-i*1.2)+'Z').join('');
 const LANDMARKS=[
   ['台北101',121.5645,25.0340,'<path d="M-2.1 0L-1.6 -2.5L1.6 -2.5L2.1 0Z'+LM_SEG+'M-.7 -8.5L-.7 -9.4L.7 -9.4L.7 -8.5Z"/><path class="ln" d="M0 -9.4L0 -11.6"/>'],
-  ['總統府',121.5119,25.0400,'<path d="M-5.2 0L-5.2 -2.4L-4 -2.4L-4 -3.5L-3 -3.5L-3 -2.4L-1 -2.4L-1 -6.4L0 -7.8L1 -6.4L1 -2.4L3 -2.4L3 -3.5L4 -3.5L4 -2.4L5.2 -2.4L5.2 0Z"/>'],
   ['高雄85大樓',120.3000,22.6117,'<path d="M-2.7 0L-2.7 -6.2L-1.1 -6.2L-1.1 -9.6L1.1 -9.6L1.1 -6.2L2.7 -6.2L2.7 0L1.1 0L1.1 -3.8L-1.1 -3.8L-1.1 0Z"/><path class="ln" d="M0 -9.6L0 -11.6"/>'],
   ['彰化大佛',120.5497,24.0780,'<circle cx="0" cy="-6.3" r="1.25"/><circle cx="0" cy="-7.7" r=".55"/>'+
     '<path d="M-1.5 -5.1Q-3.1 -3.6 -3.6 -1.9L-4.8 -1.2L-4.8 0L4.8 0L4.8 -1.2L3.6 -1.9Q3.1 -3.6 1.5 -5.1Z"/><path d="M-5.4 .4L5.4 .4L4.4 1.5L-4.4 1.5Z"/>'],
@@ -32,10 +31,10 @@ function djbSVG(){const g=djbGeo(),f=v=>v.toFixed(2),[tx,ty]=g.T,top=ty-DJB.th;
     '<path class="ln cb" d="'+g.cab.map(p=>'M'+f(tx)+' '+f(top+1)+'L'+f(p[0])+' '+f(p[1])).join('')+'"/>'+
     '<path d="M'+f(tx-1.3)+' '+f(ty)+'L'+f(tx-.25)+' '+f(top)+'L'+f(tx+.25)+' '+f(top)+'L'+f(tx+1.3)+' '+f(ty)+'L'+f(tx+.55)+' '+f(ty)+'L'+f(tx)+' '+f(top+3)+'L'+f(tx-.55)+' '+f(ty)+'Z"/>';}
 function landmarkSVG(){ // 名稱：白底圓角標籤（同基地標籤 .mlp 的樣式，框線用中性色）
-  const s=R*.055;let o='<g class="lmk">';
+  const s=R*.055;let o='<g class="lmk">'; // 台北101 一直顯示（class lm-on）；其他地標放到最大才顯示
   for(const [n,lon,lat,g0,ly] of LANDMARKS){
     const [c,r]=llToRC(lon,lat),h=TER[K(c,r)],p=llPx(lon,lat),x=p[0],y=p[1]-(h?elev(h):0),g=typeof g0==='function'?g0():g0,fs=3.4,w=n.length*fs+2.6,t=ly==null?1.2:ly;
-    o+='<g data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+s.toFixed(3)+')">'+g+
+    o+='<g'+(n==='台北101'?' class="lm-on"':'')+' data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+s.toFixed(3)+')">'+g+
       '<g class="lmp"><rect x="'+(-w/2).toFixed(1)+'" y="'+t+'" width="'+w.toFixed(1)+'" height="'+(fs+2.2).toFixed(1)+'" rx="1.4"/><text y="'+(t+fs*.86+1.1).toFixed(2)+'" text-anchor="middle">'+n+'</text></g></g>';
   }
   return o+'</g>';
