@@ -215,7 +215,8 @@ function intelFx(o){ // fxq 排隊時過濾：o.by＝攻擊者 id
   n.fromPx=[b[0]+(a[0]-b[0])*k,b[1]+(a[1]-b[1])*k];n.air=null; // 從落點往來襲方向退 km 處出現
   return n;
 }
-const fireAlt=(t,hits)=>uname(t)+' 遭不明火力攻擊：'+(hits>0?'命中'+(hits>1?' '+hits+' 枚':''):'未命中');
+const FIRE_KIND={cruise:'來襲飛彈（掠海）',ballistic:'來襲彈道飛彈／火箭彈'}; // ★推估：彈種可知（2-3b）：掠海飛彈進場後雷達追蹤得到彈種；彈道飛彈與火箭彈由預警雷達與衛星在發射時偵測到；來源仍然不明
+const fireAlt=(t,hits,kind)=>uname(t)+' 遭'+(FIRE_KIND[kind]||'不明火力')+'攻擊'+(FIRE_KIND[kind]?'（來源不明）':'')+'：'+(hits>0?'命中'+(hits>1?' '+hits+' 枚':''):'未命中');
 function logFire(msg,by,alt){ // 攻擊者開火的戰報：被打的一方沒辨識出攻擊者時改寫成 alt（遭不明火力攻擊）；接觸只知道位置，不知道兵種，也算看不到
   if(!fogOn()||!by)return log(msg);
   const r=intelOf(intelOpp(by.side),by);
