@@ -910,8 +910,15 @@ add('其他戰區：圖外示意棋子、可點選、只顯示不進規則','med
   const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,seed:5,wait:2000});r.push([await L.startGame(p),'開局']);
   const a=await p.evaluate(()=>{const n=[...document.querySelectorAll('#gE [data-far]')].map(e=>e.getAttribute('data-far')).filter(x=>/戰區/.test(x));FARSEL='北部戰區';S.sel=null;S.hover=null;renderInfoSide();return {n,txt:document.querySelector('#info').innerText};});
   r.push([a.n.length===4,'四個戰區棋子：'+a.n.join('、')]);
-  r.push([/不計入遊戲兵力/.test(a.txt)&&/距台北約 \d+ 公里/.test(a.txt),'點選顯示說明與距離']);
+  r.push([/目前遊戲沒有算入/.test(a.txt)&&/距台北約 \d+ 公里/.test(a.txt),'點選顯示說明與距離']);
   r.push(...noErr(p,'其他戰區'));await p.close();return r;});
+add('南部戰區空軍增援：第 2～4 回合各 50 架、戰損台帳不受影響','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,seed:5,wait:2000});r.push([await L.startGame(p),'開局']);
+  const a=await p.evaluate(()=>{const o={};S.air.PLA=300;S.air.PLA0=300;S.air.south=0;const run=t=>{S.turn=t;airSouth();return [S.air.PLA,S.air.PLA0,S.air.south];};
+    o.t1=run(1);o.t2=run(2);o.t3=run(3);o.t4=run(4);o.t5=run(5);S.air.PLA-=20;o.loss=S.air.PLA0-S.air.PLA;return o;});
+  r.push([a.t1[0]===300&&a.t2[0]===350&&a.t3[0]===400&&a.t4[0]===450&&a.t5[0]===450,'第 1 回合不增援、2～4 各 +50、之後不再增：'+[a.t1[0],a.t2[0],a.t3[0],a.t4[0],a.t5[0]]]);
+  r.push([a.t4[2]===150&&a.loss===20,'累計 150 架；戰損＝PLA0−PLA 仍是 20：'+a.loss]);
+  r.push(...noErr(p,'南部戰區增援'));await p.close();return r;});
 add('關卡完整流程（正常動畫）','full',async c=>[].concat(
   ...await Promise.all([mission(c,'?mission=port&ex=keelung&debug=1',true,{shrink:true},'任務成功','奪港過關（正常動畫）'),mission(c,'?mission=port&ex=keelung&debug=1',false,{shrink:true,hide:true},'任務失敗','奪港失敗（動畫程式照跑、不繪製地圖）')])));
 

@@ -146,7 +146,7 @@ const FAR_THEATERS=[
     d:'司令部在成都；面向印度、中亞，轄陸軍第 76、77 集團軍與空軍部隊。',
     r:'距台北約 '+thKm(30.67,104.07)+' 公里；離台海最遠，調來的可能性最低。'}
 ];
-for(const th of FAR_THEATERS)FARINFO[th.t]={w:'atk',t:th.t+'（共軍，圖外示意）',d:th.d+'<br><b>只顯示規模，不計入遊戲兵力：</b>遊戲只用東部戰區（空軍 300 架等），其他戰區部隊不會參戰、也不會增援。',r:th.r+'（棋子畫在圖邊、依真實方向，位置為示意）'};
+for(const th of FAR_THEATERS)FARINFO[th.t]={w:'atk',t:th.t+'（共軍，圖外示意）',d:th.d+'<br><b>目前遊戲沒有算入這個戰區的部隊：</b>空軍以東部戰區 300 架為準（★推估）。現實中其他戰區是否、多少會支援沒有公開數字，南部戰區最可能。',r:th.r+'（棋子畫在圖邊、依真實方向，位置為示意）'};
 const FARWHO={atk:'共軍',us:'美軍',jp:'日本'};
 let FARSEL=null;
 const ORG={okinawa:[[26,-1],[27,-1]],sakishima:[[20,3],[18,5]],sasebo:[[27,-6]],guam:[[26,22]],sea:[[19,9],[18,13]],
