@@ -1,7 +1,7 @@
 // 各項測試：每項回傳 [[通過與否, 說明], …]。tier：quick 快速、medium 中等、full 完整（高一級包含低一級）。
 const fs=require('fs'),path=require('path'),cp=require('child_process');
 const L=require('./lib.js');
-const CFGS=[{optEra:'2026',optFx:'interest'},{optEra:'2030',optFx:'none'},{optEra:'2028',optFx:'full',optSide:'def'},{optEra:'2032',optFx:'interest',optBuild:'surprise'}];
+const CFGS=[{optEra:'2026',optFx:'interest'},{optEra:'2030',optFx:'none'},{optEra:'2028',optFx:'full',optSide:'def'},{optEra:'2032',optFx:'interest',optBuild:'surprise'},{optEra:'2026',optFx:'interest',optIntel:'fog'}]; // 4＝真實情報模式（電腦雙方只用情報圖，PR 3-1）
 const BASE=path.join(__dirname,'baseline.json');
 const noErr=(p,n)=>[[!p.errs.length&&!p.bad.length,n+'：沒有頁面錯誤／404 '+JSON.stringify(p.errs.concat(p.bad))]];
 const T=[];const add=(name,tier,fn,solo)=>T.push({name,tier,fn,solo}); // solo＝要單獨執行（時間敏感，與其他測試同時跑會互搶 CPU 而誤報）
@@ -670,6 +670,7 @@ const baseCheck=async(c,idx)=>{const base=fs.existsSync(BASE)?JSON.parse(fs.read
   if(c.update){const cur=fs.existsSync(BASE)?JSON.parse(fs.readFileSync(BASE,'utf8')):{};for(const i of idx)cur[i]=base[i];fs.writeFileSync(BASE,JSON.stringify(cur,null,1));} // 寫入前重新讀檔再合併：medium 與 full 的推演同時跑，不然後寫的會蓋掉先寫的
   return r;};
 add('固定種子推演（1 場）','medium',c=>baseCheck(c,[0]));
+add('固定種子推演（真實情報模式 1 場）','medium',c=>baseCheck(c,[4]));
 add('固定種子推演（其餘 3 場）','full',c=>baseCheck(c,[1,2,3]));
 
 const mission=async(c,q,hold,opts,want,name)=>{const p=await L.open(c.b,c.url,q,opts);const t=await L.playMission(p,hold);const r=[[t.includes(want),name+'：結算「'+want+'」'],...noErr(p,name)];await p.close();return r;}; // 一定要關掉頁面：沒關的頁面會繼續在背景跑，拖慢後面的測試
@@ -702,6 +703,29 @@ add('真實情報模式：情報圖更新、同種子結果相同、讀檔後與
   r.push([iA===await ih(p),'同一種子：情報圖完全相同']);await p.close();
   p=await go('full');r.push([await adv(p,4)==='ok','經典模式推到第 4 回合']);
   r.push([await p.evaluate(()=>S.intelMode==='full'&&!Object.keys(S.intel.atk).length&&!Object.keys(S.intel.def).length&&!S.intel.h&&foesSeen('atk').length===S.units.filter(u=>u.side!=='atk'&&u.hp>0).length),'經典模式：情報圖不更新，查詢回傳全部真實敵軍']);
+  r.push(...noErr(p,'經典模式'));await p.close();return r;});
+
+add('真實情報模式：電腦攻方不偷看——移動情報圖上沒有的守軍，電腦的判斷不變；經典模式照舊看真實單位','medium',async c=>{const r=[];
+  const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
+    const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
+  const go=async(mode)=>{const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,hide:true,seed:11});await p.evaluate(m=>{$('#optIntel').value=m;},mode);await L.startGame(p);return p;};
+  const probe=p=>p.evaluate(()=>{ // 電腦攻方的判斷：主登陸區、打擊目標、飛彈威脅、火力準備地段、登陸格評估
+    AIV.o=null;S.prep=null;const pl=S.plan,ln=S.log.length;S.plan=null;const zone=aiPlan().zone;S.plan=pl;S.log.length=ln;
+    const t=pickStrike(),ks=[].concat(ZONES.north,ZONES.central);
+    return JSON.stringify({zone,t:t&&t.id,ssm:ks.map(ssmThreat),prep:prepSector().map(h=>h.k),adj:ks.map(k=>aiEnemyAdj(k,'atk')),opp:ks.map(k=>aiOpp('atk',k,{}))});});
+  const shove=(p,seen)=>p.evaluate(seen=>{ // 把守軍（seen＝只動情報圖上沒有現行紀錄的）全部搬到中部第一個灘頭、戰力改 1
+    const h=TER[ZONES.central[0]],M=S.intel.atk;let n=0;
+    for(const u of S.units){if(u.side!=='def'||u.hp<=0)continue;const o=M[u.id];if(seen&&o&&o.lv!=='stale')continue;u.c=h.c;u.r=h.r;u.hp=1;n++;}
+    return n;},seen);
+  let p=await go('fog');r.push([await adv(p,2)==='ok','真實情報：推到第 2 回合攻方階段']);
+  const v=await p.evaluate(()=>{const l=aiView('atk'),q={};for(const x of l)q[x.intelQ]=(q[x.intelQ]||0)+1;return {q,ob:Object.keys(S.intel.ob.atk).length,fake:l.every(x=>x.side==='def'&&x!==S.units.find(u=>u.id===x.id))};});
+  r.push([v.ob>0&&(v.q.est||0)>0&&v.fake,'電腦攻方眼中的守軍＝情報圖＋編制估計（'+JSON.stringify(v)+'）']);
+  const a=await probe(p),n=await shove(p,true),b=await probe(p);
+  r.push([n>0&&a===b,'移動 '+n+' 個沒看到的守軍後，判斷完全相同'+(a===b?'':'\n    前 '+a+'\n    後 '+b)]);
+  r.push(...noErr(p,'不偷看'));await p.close();
+  p=await go('full');r.push([await adv(p,2)==='ok','經典模式：推到第 2 回合攻方階段']);
+  const a2=await probe(p);await shove(p,false);const b2=await probe(p);
+  r.push([a2!==b2,'經典模式：同樣移動守軍，判斷跟著改變（電腦照舊看真實單位）']);
   r.push(...noErr(p,'經典模式'));await p.close();return r;});
 
 add('真實情報模式：畫面只顯示情報圖（問號標記、過時、資訊卡不洩漏）；經典模式畫面不變','medium',async c=>{const r=[];

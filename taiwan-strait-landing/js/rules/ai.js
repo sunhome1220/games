@@ -16,6 +16,7 @@ async function aiTryAttack(u,thr,focus){
   if(!alive(u)||S.over)return false;
   let ts=targets(u);
   ts=ts.filter(t=>hexOf(t).isl!=='KM'); // 金門、馬祖已無駐軍，雙方都無視
+  if(fogOn())ts=ts.filter(t=>{const r=intelOf(u.side,t);return !!r&&r.lv==='id';}); // 真實情報模式：只攻擊已辨識的敵軍（兵種、戰力已知才估算得了）
   if(!ts.length)return false;
   let best=null,bs=-99,braw=-99;
   const far=ts.filter(t=>isArtShot(u,t));ts=ts.filter(t=>!isArtShot(u,t)); // 相鄰的先考慮突擊；都不划算才砲擊 20 km 內的目標
@@ -57,8 +58,8 @@ function aiPlan(){
   for(const z of ['north','central']){
     let s=0;
     // defenders near the beaches, anti-ship missiles covering the approach, minus the victory objectives within reach
-    for(const d of S.units)if(d.side==='def'&&onTW(d)&&!isMsl(d)&&ZONES[z].some(k=>hd(TER[k],hexOf(d))<=kmH(80)))s+=d.hp*(effDef(d)+terrDef(hexOf(d)));
-    s+=S.units.filter(d=>d.side==='def'&&isMsl(d)&&d.type!=='hmr'&&d.type!=='mlrs'&&ZONES[z].some(k=>hd(TER[k],hexOf(d))<=kmH(160))).reduce((a,d)=>a+d.hp*4,0);
+    for(const d of aiView('atk'))if(d.side==='def'&&onTW(d)&&!isMsl(d)&&ZONES[z].some(k=>hd(TER[k],hexOf(d))<=kmH(80)))s+=d.hp*(aiEffDef(d)+terrDef(hexOf(d)));
+    s+=aiView('atk').filter(d=>d.side==='def'&&isMsl(d)&&d.type!=='hmr'&&d.type!=='mlrs'&&ZONES[z].some(k=>hd(TER[k],hexOf(d))<=kmH(160))).reduce((a,d)=>a+d.hp*4,0);
     s-=OBJ.filter(o=>ZONES[z].some(k=>hd(TER[k],TER[o])<=kmH(120))).length*12;
     s+=HJ(z)*2;
     if(s<bs){bs=s;best=z;}
@@ -67,7 +68,7 @@ function aiPlan(){
   return S.plan;
 }
 function friendAdj(k,side){const h=TER[k];let n=0;for(const x of ring2(h)){const us=unitsAt(x.k).filter(u=>u.side===side&&isLand(x));if(us.length)n+=us.length;else if(x.isl==='TW'&&S.owner[x.k]===side)n+=.3/3;}return n;}
-function ssmThreat(k){const h=TER[k];return S.units.filter(d=>d.side==='def'&&isMsl(d)&&d.type!=='hmr'&&d.type!=='mlrs'&&hd(hexOf(d),h)<=kmH(160)).length;}
+function ssmThreat(k){const h=TER[k];return aiView('atk').filter(d=>d.side==='def'&&isMsl(d)&&d.type!=='hmr'&&d.type!=='mlrs'&&hd(hexOf(d),h)<=kmH(160)).length;}
 async function aiAtk(){
   if(shelterNeeded('atk')&&S.ctrl.atk!=='human'||shelterNeeded('atk')&&S.simAuto){if(!(S.shelterDone&&S.shelterDone.atk===S.turn)){S.shelterDone=S.shelterDone||{};S.shelterDone.atk=S.turn;shelterOrder('atk');}}
   const plan=aiPlan();
@@ -80,7 +81,7 @@ async function aiAtk(){
     for(const id in FAC)if(S.turn<=3)for(let i=0;i<2&&facUp(id)&&S.fire>0&&!S.over;i++){if(strikeFac(id)===false)break;n++;} // 開局打固定雷達站（★每站每回合 2 包，第 1～3 回合）
     { // 澎湖軸線：整波火力先撥一部分打澎湖守軍（★同時進攻 25%、先取澎湖 60%），直到拿下馬公
       let pn=S.plan&&S.plan.penghu&&S.owner[MAGONG]!=='atk'?Math.round(S.fire*(penghuFirst()?.6:.25)):0;
-      while(pn>0&&S.fire>0&&!S.over){const ts=S.units.filter(d=>d.side==='def'&&alive(d)&&strikeable(d)&&hexOf(d).isl==='PH');if(!ts.length)break;const t=pickBest(ts,d=>(d.type==='ssm'?2:0)+(TYPES[d.type].hp-d.hp)+HJ(d.id));if(strike(t)===false)break;n++;pn--;}
+      while(pn>0&&S.fire>0&&!S.over){const ts=aiView('atk').filter(d=>d.side==='def'&&aiCur(d)&&alive(aiRef(d))&&strikeable(aiRef(d))&&hexOf(d).isl==='PH');if(!ts.length)break;const t=pickBest(ts,d=>(d.type==='ssm'?2:0)+aiDmg(d)+HJ(d.id));if(strike(aiRef(t))===false)break;n++;pn--;}
     }
     while(S.fire>0&&!S.over){const t=pickStrike(),af=afN<12?pickAirfield():null;if(af&&(!t||af.sc>(t._sc||0))){if(!strikeAirfield(af.k))break;n++;afN++;continue;}if(!t)break;if(strike(t)===false)break;n++;} // 剩下的火力打不到（例如只剩長程火箭、目標在射程外）就停
     if(n){render();await sleep(Math.min(1500,500+n*90));}
@@ -110,7 +111,7 @@ function prepSector(){
   const pf=penghuFirst(),hold=!pf&&S.units.some(u=>u.side==='atk'&&onTW(u)&&!isShip(u)),zone=pf?'penghu':(S.intent&&(S.intent.axis==='north'||S.intent.axis==='central')?S.intent.axis:aiPlan().zone);
   let hs=[];
   if(!hold||S.turn<=3){
-    const defs=S.units.filter(e=>e.side==='def'&&onTW(e)&&alive(e));
+    const defs=aiView('atk').filter(e=>e.side==='def'&&onTW(e)&&aiAlive(e));
     const cand=zone==='penghu'?Object.values(TER).filter(h=>h.isl==='PH'&&isLand(h)&&h.coastal&&!h.cliff&&h.t!=='mtn'):(ZONES[zone]||[]).map(k=>TER[k]).filter(beachOK);
     let best=null,bs=1e9;for(const h of cand){const v=defs.reduce((a,e)=>a+(hd(hexOf(e),h)<=kmH(20)?e.hp:0),0);if(v<bs){bs=v;best=h;}}
     if(best)hs=[best].concat(nbrs(best.c,best.r).filter(beachOK));
@@ -126,15 +127,17 @@ function pickStrike(){
   const prep=prepSector(),atkLand=S.units.filter(u=>u.side==='atk'&&(onTW(u)||hexOf(u).isl==='PH')),atkSea=S.units.filter(u=>u.side==='atk'&&atSea(u)&&!isShip(u));
   const zoneKs=[].concat(ZONES.north,ZONES.central);
   let best=null,bs=-1;
-  for(const d of S.units){
+  for(const d of aiView('atk')){
     if(d.side!=='def'||!canHitSub(d))continue;const h=hexOf(d);
-    if(isLocG(d)&&gFound(d)<=0)continue; // 地面旅：本階段沒找到任何營
-    if(isLch(d)&&lchFound(d,'bm')<=0)continue; // 發射車：本階段偵察沒找到、或找到的都打過了——看不到的目標排不進打擊清單 // 海上的潛艦打不到；港內補給中的潛艦是固定目標
+    if(!aiCur(d))continue; // 真實情報模式：只打情報圖上現行的目標（過時、編制估計的位置不能打）
+    const u0=aiRef(d);
+    if(isLocG(u0)&&gFound(u0)<=0)continue; // 地面旅：本階段沒找到任何營
+    if(isLch(u0)&&lchFound(u0,'bm')<=0)continue; // 發射車：本階段偵察沒找到、或找到的都打過了——看不到的目標排不進打擊清單 // 海上的潛艦打不到；港內補給中的潛艦是固定目標
     const subBonus=d.type==='hk'?4:0;
     if(h.isl==='KM')continue; // 金馬無駐軍，雙方無視
     let s=HJ(d.id)+subBonus;
     if(d.type==='ssm')s+=9;else if(d.type==='ff')s-=3;else if(d.type==='sam')s+=10; // ★壓制防空：打開空降與後續打擊的缺口
-    if(atkLand.some(a=>hd(hexOf(a),h)<=kmH(40)))s+=7+(TYPES[d.type].hp-d.hp);
+    if(atkLand.some(a=>hd(hexOf(a),h)<=kmH(40)))s+=7+aiDmg(d);
     else if(!isMsl(d)&&atkSea.some(a=>hd(hexOf(a),h)<=kmH(40)))s+=6; // 登陸前火力準備：海上的登陸部隊附近（預定灘頭）的守軍
     if(prep.some(p=>hd(p,h)<=kmH(20)))s+=20; // 集中火力準備：選定的登陸地段
     if(S.plan&&S.plan.penghu&&S.owner[MAGONG]!=='atk'&&h.isl==='PH')s+=penghuFirst()?30:12; // 澎湖軸線：開局就打澎湖守軍（路透社：澎湖會在第一波遭打擊）
@@ -147,13 +150,14 @@ function pickStrike(){
     s-=2*terrCover(h);
     if(s>bs){bs=s;best=d;}
   }
-  if(best)best._sc=bs;
+  if(!best)return null;
+  best=aiRef(best);best._sc=bs;
   return best;
 }
 // 電腦攻方：失去戰力的航艦遠離守方威脅、往大陸撤離
 async function aiAtkCvRetreat(u,C){const {h}=C;
   if(u.type==='cv'&&cvOOA(u)){ // 失去戰鬥能力：遠離守方威脅、往大陸撤離
-    const th=S.units.filter(e=>e.side==='def'&&(e.fl||e.type==='ssm'||e.type==='csg'||isEsc(e))&&alive(e));let best=null,bs=-1e9;
+    const th=aiView('atk').filter(e=>e.side==='def'&&(e.fl||e.type==='ssm'||e.type==='csg'||isEsc(e))&&aiAlive(e));let best=null,bs=-1e9;
     for(const [k,v] of reach(u)){if(v.kind!=='sail')continue;const t=TER[k],sc=(th.length?Math.min(...th.map(e=>hd(t,hexOf(e)))):0)-t.c*.5;if(sc>bs){bs=sc;best=k;}}
     if(best){doMove(u,best,'sail');render();await sleep(240);}return true;
   }
@@ -214,7 +218,7 @@ async function aiAtkAshore(u,C){const {h}=C;
     const goals=AD==='dash'?[TAIPEI]:AD==='port'&&pOpen.length?pOpen:(open.length?open:OBJ);
     let g=goals[0],gd=1e9;for(const k of goals){if(OBJD[k][h.k]<gd){gd=OBJD[k][h.k];g=k;}}
     const rc=reach(u);let best=null,bs=OBJD[g][h.k];
-    for(const [k,v] of rc){if(v.kind!=='move')continue;const ea=enemyAdj(k,'atk'),fa=friendAdj(k,'atk');const s=OBJD[g][k]+ea*.3+(ea>=2&&fa<1?2:0)-Math.min(fa,2)*.2;if(s<bs){bs=s;best=k;}}
+    for(const [k,v] of rc){if(v.kind!=='move')continue;const ea=aiEnemyAdj(k,'atk'),fa=friendAdj(k,'atk');const s=OBJD[g][k]+ea*.3+(ea>=2&&fa<1?2:0)-Math.min(fa,2)*.2;if(s<bs){bs=s;best=k;}}
     if(best){doMove(u,best,'move');render();await sleep(300);}
     await aiTryAttack(u,0);return true;
   }
@@ -232,11 +236,11 @@ async function aiAtkAdvance(u,C){const {h}=C;
   const rc=reach(u);
   let best=null,bs=1e9;
   // 選登陸點：擴大到離目標 10 格內，優先選守軍少的灘頭（2 格內守方兵力越多越差），同一批部隊集中在相鄰灘頭
-  const defs=S.units.filter(e=>e.side==='def'&&onTW(e)&&!isMsl(e)&&alive(e));
+  const defs=aiView('atk').filter(e=>e.side==='def'&&onTW(e)&&!isMsl(e)&&aiAlive(e));
   for(const [k,v] of rc){
     if(v.kind!=='land')continue;if(TER[k].isl!=='TW'&&TER[k].isl!=='PH')continue;const md=minD(k,goals);if(md>kmH(200))continue; // 只登陸台灣本島與澎湖（不會「登陸」回大陸海岸）
     const dS=defs.reduce((a,e)=>a+(hd(hexOf(e),TER[k])<=kmH(40)?e.hp:0),0);
-    const s=md*.5+enemyAdj(k,'atk')*1.5+dS*.25-Math.min(friendAdj(k,'atk'),3)+(v.opp?4:0)+HJ(k)*.3;if(s<bs){bs=s;best=k;} // 強攻有守軍的灘頭：多扣 4（寧可選沒人守的灘頭，沒有才強攻）
+    const s=md*.5+aiEnemyAdj(k,'atk')*1.5+dS*.25-Math.min(friendAdj(k,'atk'),3)+(aiOpp('atk',k,v)?4:0)+HJ(k)*.3;if(s<bs){bs=s;best=k;} // 強攻有守軍的灘頭：多扣 4（寧可選沒人守的灘頭，沒有才強攻）
   }
   if(best){doMove(u,best,'land');render();await sleep(340);return true;}
   if(h.t==='sea'&&await aiTryAttack(u,0))return true;

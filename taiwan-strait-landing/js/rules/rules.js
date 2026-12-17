@@ -208,7 +208,7 @@ function damage(u,n,why){
   if(isLch(u)&&u.veh!=null&&!S._vehHit){u.veh=Math.max(0,Math.round(u.veh-n*ssmVPS(u)));u.fk=(u.fk||[]).slice(0,u.veh);} // 地面戰鬥、先制打擊：每步＝4 輛完全摧毀
   u.hp-=n;if(u.fl&&u.hp>0)fleetLose(u,n);if(u.type==='heli')heliGroundLoss(u,n);if(u.type==='sam')samLoss(u,n);
   shipHitEffects(u,why);
-  if(u.hp<=0){unitDestroyed(u,why);return true;}
+  if(u.hp<=0){intelKill(u,why);unitDestroyed(u,why);return true;}
   return false;
 }
 // 船艦受損的連帶效果：航艦剩 1 步撤離、護航艦防空彈減少、美軍航艦與潛艦同步、手把震動、航艦受創戰報

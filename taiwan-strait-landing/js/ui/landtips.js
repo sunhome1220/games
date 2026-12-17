@@ -24,13 +24,13 @@ function ltag(k,txt,cls){
 function landPlan(u){
   if(!S||!u||!alive(u)||u.side!=='atk'||!(isBde(u)||isAirT(u)))return null;
   const rc=reach(u),sh=u.ship&&shipOf(u),ro=!!sh&&sh.type==='ro';
-  const defs=S.units.filter(e=>e.side==='def'&&onTW(e)&&!isMsl(e)&&alive(e)),goals=PORTS.concat([TAIPEI]).filter(k=>S.owner[k]!=='atk');
+  const defs=aiView('atk').filter(e=>e.side==='def'&&onTW(e)&&!isMsl(e)&&aiAlive(e)),goals=PORTS.concat([TAIPEI]).filter(k=>S.owner[k]!=='atk');
   const lands=[],drops=[];
   for(const [k,v] of rc){
     if(v.kind!=='land'&&v.kind!=='drop')continue;const t=TER[k];if(!t||(t.isl!=='TW'&&t.isl!=='PH'))continue;
     let dS=0;for(const e of defs)if(hd(hexOf(e),t)<=kmH(40))dS+=e.hp;
-    const md=goals.length?minD(k,goals):0,sc=md*.5+dS*.25+(v.kind==='land'?enemyAdj(k,'atk')*1.5-Math.min(friendAdj(k,'atk'),3)+(v.opp?4:0):0);
-    (v.kind==='land'?lands:drops).push({k,t,dS,sc,opp:!!v.opp});
+    const md=goals.length?minD(k,goals):0,sc=md*.5+dS*.25+(v.kind==='land'?aiEnemyAdj(k,'atk')*1.5-Math.min(friendAdj(k,'atk'),3)+(aiOpp('atk',k,v)?4:0):0);
+    (v.kind==='land'?lands:drops).push({k,t,dS,sc,opp:v.kind==='land'&&aiOpp('atk',k,v)}); // 真實情報模式：依攻方情報圖
   }
   lands.sort((a,b)=>a.sc-b.sc);drops.sort((a,b)=>a.sc-b.sc);
   const nameOf=x=>x.opp?'強攻登陸':x.t.t==='port'?(ro||u.type==='arm'?'港口卸載':'港口登陸'):(ro?'浮動碼頭':'搶灘');

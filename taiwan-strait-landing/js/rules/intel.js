@@ -63,8 +63,9 @@ function intelDetect(side,u){ // 回傳 null＝沒偵測到；'contact'／'id'�
     if(u.revealed&&(isLch(u)||isShip(u)))return 'id'; // 開過火或已暴露
     if(isLch(u))return lchFound(u,'bm')>0?'contact':null;
     if(isShip(u)||atSea(u))return hitP(intelKseaP(u),'intel:atk:sea')?'contact':null;
+    if(gContact(u))return 'id'; // 與敵軍接觸：一律看得到並辨識（規格；不必等殺傷鏈定位）
     if(gFound(u)<=0)return null;
-    return gContact(u)||gKnown(u)?'id':'contact'; // 與敵軍接觸、仍在開戰前已知的駐地：直接辨識
+    return gKnown(u)?'id':'contact'; // 仍在開戰前已知的駐地：直接辨識
   }
   const h=hexOf(u);
   if(h.isl==='CN'){ // 大陸：集結區衛星偵察；航艦在港一律看得到
@@ -81,7 +82,10 @@ function intelRec(side,u,lv){
   const m=S.intel[side],o=m[u.id];
   const rec={id:u.id,lv,c:u.c,r:u.r,t:S.turn,pk:intelPK(),type:lv==='id'?u.type:null,dom:intelDom(u),sz:TYPES[u.type].hp,fake:false};
   if(o&&o.fake)rec.fake=true;
-  m[u.id]=rec;return rec;
+  m[u.id]=rec;S.intel.v=(S.intel.v||0)+1;
+  const ob=S.intel.ob&&S.intel.ob[side]&&S.intel.ob[side][u.id];
+  if(ob&&lv==='id'){ob.c=u.c;ob.r=u.r;} // 編制裡的單位：辨識到時更新最後已知位置
+  return rec;
 }
 function intelUpdate(side){
   if(!fogOn())return;
@@ -109,12 +113,71 @@ function intelSaw(u,why){ // 結算時接觸到的敵軍（被打中）：攻擊
   const side=u.side==='atk'?'def':'atk';
   intelRec(side,u,'id');
 }
+function intelKill(u,why){ // damage() 摧毀單位時：攻擊的一方確認戰果（★推估：直接攻擊造成的毀滅一律看得到，補給、包圍、觸雷等損失看不到）
+  if(!fogOn()||!S.intel||!u||(why&&INTEL_BLIND.test(why)))return;
+  const side=u.side==='atk'?'def':'atk',ob=S.intel.ob&&S.intel.ob[side];
+  delete S.intel[side][u.id];
+  if(ob&&ob[u.id])ob[u.id].dead=true;
+  S.intel.v=(S.intel.v||0)+1;
+}
 function intelCount(side){const o={id:0,contact:0,stale:0};for(const r of Object.values(S.intel[side]||{}))o[r.lv]++;return o;}
 function intelPhase(){ // beginPhase 呼叫：雙方各更新一次，並記錄各等級數量
   if(!fogOn())return;
+  intelOB();
   intelUpdate('atk');intelUpdate('def');
   (S.intel.h=S.intel.h||[]).push({t:S.turn,ph:S.phase,atk:intelCount('atk'),def:intelCount('def')});
 }
+/* ---------- 電腦 AI 的敵情（PR 3-1）：電腦只用情報圖＋開戰前已知的編制，不看真實單位 ----------
+   aiView(side)：經典模式＝S.units（呼叫端照舊過濾，結果與改版前相同）；真實情報模式＝side 眼中的敵軍（假棋子）：
+   現行紀錄（已辨識／接觸）、過時紀錄（停在最後看到的位置）、編制裡沒看到也沒確認摧毀的單位（停在最後已知位置，★保守：視為滿編仍在）。
+   假棋子 {id,side,type,hp,c,r,dom,intelQ,ref}：intelQ＝'id'／'contact'／'stale'／'est'；ref＝現行紀錄對應的真實單位（只給打擊、攻擊這類結算用）。
+   假棋子不可交給 strikeable、gFound 等規則函式（會消耗命中累計）。 */
+function intelOB(){ // 開戰前已知的編制：第一次更新時記下雙方存在的單位與駐地（★推估：平時情報掌握各部隊番號與駐地，不掌握戰時位置）
+  if(S.intel.ob)return;
+  const ob={atk:{},def:{}};
+  for(const u of S.units){
+    if(u.hp<=0||intelAboard(u))continue;
+    ob[intelOpp(u.side)][u.id]={type:u.type,c:u.c,r:u.r,dead:false,fl:!!u.fl,cvi:u.cvi==null?null:u.cvi};
+  }
+  S.intel.ob=ob;
+}
+const AIV={o:null,k:'',l:null}; // 快取：同一份情報圖、同一個版本只算一次（不存檔；讀檔換了 S.intel 物件就失效）
+function aiFake(side,o){o.side=intelOpp(side);o.dom=o.dom||intelDom(o);return o;}
+function aiView(side){
+  if(!fogOn()||!S.intel)return S.units;
+  if(!S.intel.ob)intelOB(); // 開局（第一次情報更新前）的攻擊計畫也要用編制
+  const k=side+'|'+S.turn+S.phase+'|'+(S.intel.v||0)+'|'+S.hits.length+'|'+S.units.length; // 損傷、單位增減都重算（已辨識目標的戰力跟著變）
+  if(AIV.o===S.intel&&AIV.k===k)return AIV.l;
+  const m=S.intel[side]||{},ob=(S.intel.ob&&S.intel.ob[side])||{},l=[];
+  const live=new Map();for(const u of S.units)if(u.side!==side&&u.hp>0)live.set(u.id,u);
+  for(const r of Object.values(m)){
+    if(ob[r.id]&&ob[r.id].dead)continue; // 已確認摧毀
+    const cur=r.lv!=='stale',ref=cur?live.get(r.id)||null:null,type=r.type||INTEL_REP[r.dom]||'inf';
+    const hp=r.lv==='id'&&ref?ref.hp:(r.sz||TYPES[type].hp);
+    const o=ob[r.id],kn=r.type&&o&&o.type===r.type?o:null; // 已辨識的編制單位：番號、艦隊、航艦編號已知
+    l.push(aiFake(side,{id:r.id,type,hp,c:r.c,r:r.r,dom:r.dom,intelQ:r.lv,ref,fl:kn?kn.fl:null,cvi:kn?kn.cvi:null,wmag:ref&&r.lv==='id'?ref.wmag:1}));
+  }
+  for(const id of Object.keys(ob)){
+    const o=ob[id];if(o.dead||m[id])continue;
+    l.push(aiFake(side,{id:+id,type:o.type,hp:TYPES[o.type].hp,c:o.c,r:o.r,intelQ:'est',ref:null,fl:o.fl,cvi:o.cvi,wmag:1})); // ★保守：彈藥視為滿載
+  }
+  AIV.o=S.intel;AIV.k=k;AIV.l=l;return l;
+}
+const aiAlive=d=>d.intelQ?true:alive(d); // 假棋子：電腦以為還在
+const aiDmg=d=>d.intelQ&&d.intelQ!=='id'?0:TYPES[d.type].hp-d.hp; // 已知的戰損（沒辨識就不知道）
+const aiEffDef=d=>d.intelQ?TYPES[d.type].def+sideMod(d,'def'):effDef(d); // 假棋子不看疊放、補給等看不到的狀態
+function aiEnemyAdj(k,side){ // 等同 enemyAdj，真實情報模式改數 side 眼中的敵軍
+  if(!fogOn())return enemyAdj(k,side);
+  const h=TER[k],R=ADJ_N();let n=0;
+  for(const e of aiView(side)){if(!canHitSub(e))continue;const d=hd(h,hexOf(e));if(d>=1&&d<=R)n++;}
+  return n;
+}
+function aiOpp(side,k,v){ // 登陸格有沒有守軍（強攻）：真實情報模式只看情報圖
+  if(!fogOn())return !!v.opp;
+  const h=TER[k];return aiView(side).some(e=>e.dom==='land'&&hexOf(e)===h);
+}
+const aiCur=d=>!d.intelQ||(d.ref&&d.intelQ!=='stale'&&alive(d.ref)); // 可以實際打擊的目標：經典＝真實單位；真實情報＝現行紀錄
+const aiRef=d=>d.intelQ?d.ref:d;
 if(INTEL_UI)window.__intel=()=>({mode:S.intelMode,atk:S.intel&&S.intel.atk,def:S.intel&&S.intel.def,n:S.intel?{atk:intelCount('atk'),def:intelCount('def')}:null,h:S.intel&&S.intel.h});
 /* ---------- 畫面（PR 2-1）：玩家只看到自己的情報圖 ----------
    intelSide()＝畫面視角：null＝上帝視角（經典模式、影片、觀戰、電腦對電腦）；'atk'／'def'＝只看該方的情報圖。
