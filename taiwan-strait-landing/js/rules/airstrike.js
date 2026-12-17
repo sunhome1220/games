@@ -55,8 +55,9 @@ const AFCOAST={};const afCoast=k=>{if(AFCOAST[k]==null){if(!CNCOAST)CNCOAST=Obje
 const afRel=k=>Math.min(afRad(k),afCoast(k)/2); // 打大陸時最遠飛到哪裡發射
 const afCNwpK=(k,x)=>{const d=afDist(k,x),r=afRel(k);return d<=AFS.wc.km+r&&(S.pools.rocWC||0)>=AFS.pk?'wc':d<=AFS.slam.km+r&&(S.pools.rocSlam||0)>=AFS.pk?'slam':null;};
 const afReach=(k,x)=>x&&x.c==null||(x&&hexOf(x).isl==='CN')?afRel(k)+AFS.slam.km:atSea(x)?afRad(k)+((afAsm(k)||{}).km||0):afRad(k); // 顯示用的可達距離
-const afShipT=k=>{const A=afAsm(k);if(!A||(S.pools[A.pool]||0)<1)return [];return S.units.filter(e=>e.side==='atk'&&atSea(e)&&isShip(e)&&!isSubT(e)&&e.type!=='fob'&&!e.ship&&afDist(k,e)<=afRad(k)+A.km);};
-const afLandT=k=>S.units.filter(e=>e.side==='atk'&&!atSea(e)&&!e.ship&&(hexOf(e).isl==='TW'||hexOf(e).isl==='PH')&&afDist(k,e)<=afRad(k));
+const afShipT=k=>aiOnly('def',afShipT0(k)),afLandT=k=>aiOnly('def',afLandT0(k)); // 真實情報模式：只列情報圖上現行的目標（PR 3-3，玩家與電腦同一套）
+const afShipT0=k=>{const A=afAsm(k);if(!A||(S.pools[A.pool]||0)<1)return [];return S.units.filter(e=>e.side==='atk'&&atSea(e)&&isShip(e)&&!isSubT(e)&&e.type!=='fob'&&!e.ship&&afDist(k,e)<=afRad(k)+A.km);};
+const afLandT0=k=>S.units.filter(e=>e.side==='atk'&&!atSea(e)&&!e.ship&&(hexOf(e).isl==='TW'||hexOf(e).isl==='PH')&&afDist(k,e)<=afRad(k));
 const afCNT=k=>cnTargets().filter(id=>afCNwpK(k,id));
 const afStgT=k=>stgTargets().filter(u=>afCNwpK(k,u));
 const afCanHit=(k,x)=>!x?false:x.cn?afCNT(k).includes(x.cn):x.stg?!!afCNwpK(k,x.stg):!x.u?false:atSea(x.u)?afShipT(k).includes(x.u):afLandT(k).includes(x.u);

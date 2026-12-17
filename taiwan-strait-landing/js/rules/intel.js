@@ -5,10 +5,9 @@
    type＝已辨識才有（contact 為 null）；dom＝大類 land／sea／air；sz＝大小級別（滿編步數）；fake＝假目標（第 5 階段）。
    經典模式（S.intelMode 不是 'fog'）：查詢函式直接用真實狀態產生 lv:'id' 的紀錄，intelUpdate 不做事。
    之後畫面、電腦 AI、參謀找敵軍時只透過這裡的函式；真實單位物件只在結算時使用。 */
-const INTEL_UI=/[?&]debug=1/.test(location.search); // 開關暫時只在 ?debug=1 顯示（畫面部分 PR 2-1 完成後開放）
+const INTEL_UI=/[?&]debug=1/.test(location.search); // 除錯：window.__intel（開關本身 PR 3-3 起一律顯示）
 const fogOn=()=>S.intelMode==='fog';
 function intelInit(){
-  if(!INTEL_UI)$('#optIntel').value='full'; // 開關隱藏期間一律經典模式（避免沿用除錯時存下的設定）
   S.intelMode=$('#optIntel').value==='fog'?'fog':'full';
   S.intel={atk:{},def:{}};
 }
@@ -183,6 +182,15 @@ const aiRef=d=>d.intelQ?d.ref:d;
 function aiRec(side,t){const m=S.intel&&S.intel[side];return (m&&t&&m[t.id])||null;}
 const aiSees=(side,t)=>{if(!fogOn())return true;const r=aiRec(side,t);return !!r&&r.lv!=='stale';};
 const aiKnows=(side,t)=>{if(!fogOn())return true;const r=aiRec(side,t);return !!r&&r.lv==='id';};
+function intelClick(u){ // 點地圖選到的單位：真實情報模式下，敵軍要在視角方情報圖上有現行紀錄（看不到的、過時標記只看資訊卡，不能選、不能打）
+  const sd=intelSide();if(!u||!sd||u.side===sd)return u;
+  return aiSees(sd,u)?u:null;
+}
+function intelMoved(side,t){ // 打擊時目標已不在情報圖記錄的位置：回傳紀錄的格子（落空），沒移動＝null
+  if(!fogOn())return null;const r=aiRec(side,t);
+  return r&&(r.c!==t.c||r.r!==t.r)?TER[K(r.c,r.r)]||null:null;
+}
+const aiOnly=(side,l)=>fogOn()?l.filter(e=>aiSees(side,e)):l;
 const aiVal=(side,t,f,d)=>aiKnows(side,t)?f(t):d;
 const aiHp=(side,t)=>aiKnows(side,t)?t.hp:TYPES[t.type].hp;
 const aiKt=(side,t)=>aiKnows(side,t)?t.type:null; // 已知兵種（沒辨識＝null）

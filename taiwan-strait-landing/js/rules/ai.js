@@ -296,7 +296,8 @@ const HK_HM=6;
 const hkPref=()=>S.hkWpn||'auto';
 function hkRange(u){const p=hkPref();return Math.max(p!=='hm'&&(u.tp||0)>0?kmH(60):0,p!=='tp'&&(u.hm||0)>0?kmH(120):0);} // 魚雷約 60 km、潛射魚叉約 120 km
 function hkSpent(u){return (u.tp||0)<=0&&(u.hm||0)<=0;}
-function subTargets(u){
+function subTargets(u){const t=subTargets0(u);return fogOn()?t.filter(e=>rd(hexOf(u),hexOf(e))<=kmH(60)||aiSees('def',e)):t;} // ★真實情報模式：魚雷距離內靠自己的聲納，更遠要有情報圖上現行的紀錄
+function subTargets0(u){
   if(u.acted||hkSpent(u)||!atSea(u))return [];
   const rg=hkRange(u);if(!rg)return [];
   return S.units.filter(e=>e.side==='atk'&&atSea(e)&&HK_P[e.type]&&!(e.ship&&shipOf(e))&&rd(hexOf(u),hexOf(e))<=rg); // 船上的旅不單獨列為目標：打運輸船（滾裝船、登陸艦），船沉了旅一併損失

@@ -59,7 +59,7 @@ function autoEvent(ev,i){
 }
 // run one complete simulation with both sides on AI and automatic event decisions; quiet=true skips frame recording
 async function simRun(quiet){
-  newState();readSetup();initSeed();
+  newState();readSetup();intelInit();initSeed(); // 情報模式也照設定（原本漏了：電腦推演、影片、__score 一律是經典模式）
   S.sim=false;S.started=true;S.rec=true;S.video=true;S.ctrl={atk:'ai',def:'ai'};
   REC.frames=[];REC.prev=null;REC.prevN=LOGN;REC.final=null;REC.closed=false;REC.quiet=!!quiet;FXQ.length=0;
   applyEra();applyFxScenario();log(applyMonth().join('；')+'。');applyWhatIf();airInit();mslInit();

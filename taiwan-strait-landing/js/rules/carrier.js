@@ -15,11 +15,12 @@ function cvwCarriers(side){
   if(side==='def')return uscPieces().map(u=>{const f=csgFx(u);if(!f||f.hp<=1)return null;const ui=csgIdx(f.id);return {u,i:-1,ui,w:CVW.US,nm:CVW.US.asmN,sor:sortiesOf(S.air.usF[ui]*f.hp/3,AIR.US.rate)*supMult(u),n:ui?'美第 '+(ui+1)+' 航艦':'美航艦'};}).filter(Boolean);
   return S.units.filter(u=>u.type==='cv'&&u.side==='atk'&&u.cvi!=null&&alive(u)&&u.hp>1).map(u=>({u,i:u.cvi,w:CVW.PLA[u.cvi],nm:CVW.plaN,sor:sortiesOf(S.air.cvF[u.cvi],AIR.CV[u.cvi].rate)*Math.max(0,u.hp)/3,n:AIR.CV[u.cvi].n}));
 }
-const cvwFoes=(side,c)=>S.units.filter(e=>e.side!==side&&atSea(e)&&isShip(e)&&!isSubT(e)&&e.type!=='fob'&&!subHidden(e)&&rd(hexOf(c.u),hexOf(e))<=c.w.r+c.w.asmR);
+const cvwFoes=(side,c)=>aiOnly(side,cvwFoes0(side,c)),cvwLandT=(side,c)=>fogOn()?cvwLandT0(side,c).filter(y=>!y.u||aiSees(side,y.u)):cvwLandT0(side,c); // 真實情報模式：只列情報圖上現行的目標（PR 3-3，玩家與電腦同一套）
+const cvwFoes0=(side,c)=>S.units.filter(e=>e.side!==side&&atSea(e)&&isShip(e)&&!isSubT(e)&&e.type!=='fob'&&!subHidden(e)&&rd(hexOf(c.u),hexOf(e))<=c.w.r+c.w.asmR);
 // 對地目標（作戰半徑內）：
 //  共軍艦載機：守方的陸地單位（部隊、飛彈車）與還沒癱瘓的機場；
 //  美軍艦載機：攻方在陸地上的任何單位（台灣、澎湖、大陸沿岸港內船隻…）與被攻方占領、還能用的港口。
-const cvwLandT=(side,c)=>{
+const cvwLandT0=(side,c)=>{
   const here=hexOf(c.u),R=c.w.r,out=[];
   if(side==='atk'){
     for(const e of S.units)if(e.side==='def'&&!isShip(e)&&!atSea(e)&&!(e.ally)&&rd(here,hexOf(e))<=R)out.push({u:e});
@@ -267,7 +268,8 @@ function fireSalvo(m,t){
   if(steps)damage(t,steps,wp.nm+'齊射');
   checkInstant();return true;
 }
-function escTargets(u){
+function escTargets(u){return aiOnly(u.side,escTargets0(u));} // 真實情報模式：只列情報圖上現行的目標（PR 3-3，玩家與電腦同一套）
+function escTargets0(u){
   if(!isEsc(u)||u.shots<=0||!u.mag||!(u.mag.asm>0||u.mag.mst>0))return [];const R=escRange(u);
   return S.units.filter(e=>e.side!==u.side&&atSea(e)&&isShip(e)&&!isSubT(e)&&!subHidden(e)&&rd(hexOf(u),hexOf(e))<=R);
 }

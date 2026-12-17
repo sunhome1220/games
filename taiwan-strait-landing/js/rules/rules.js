@@ -156,7 +156,8 @@ function reach(u){
   if(isBde(u)&&!u.ship&&isLand(h)&&h.isl==='CN'&&freeShipKind(u,h)===null)for(const [k,v] of [...res])if(v.kind==='sail'||v.kind==='land')res.delete(k); // 沒有可用的運輸船就出不了海
   return res;
 }
-function targets(u){
+function targets(u){const t=targets0(u);return fogOn()?t.filter(e=>aiSees(u.side,e)):t;} // 真實情報模式：只列情報圖上現行的目標（PR 3-3，玩家與電腦同一套）
+function targets0(u){
   if(u.acted)return [];
   if(u.type==='hmr'){ // 海馬士：打陸上目標。火箭（GMLRS）射程約 80 km＝4 格；陸軍戰術飛彈（ATACMS）約 300 km＝14 格；各自有實際庫存（rocGml、rocAtc）
     if(u.shots<=0||ssmReady(u)-(u.lu||0)<=0)return [];const hu=hexOf(u),P=S.pools||{},atc=(P.rocAtc||0)>=1,gml=(P.rocGml||0)>=1;if(!atc&&!gml)return [];

@@ -20,20 +20,26 @@ function missionStart(id){
     tick(){if(!S.started||S.over||MISSION.done)return;const r=D.check();if(r)missionWin(r);},
     onEnd(early,side,label){missionResult(D.lose?D.lose(early,side,label):{t:'任務失敗',d:early||'時間到，未完成任務目標。'});}};
   Object.entries(D.cfg||{}).forEach(([k,v])=>{const e=$('#'+k);if(e)e.value=v;}); // 用關卡指定的設定開局（不改玩家記錄的設定）
+  $('#optIntel').value=misIntelQ(); // 情報模式：網址 intel=fog＝真實情報，否則經典（不沿用主遊戲的設定）
   document.body.classList.add('mission');
   if(/[?&]ff=1/.test(location.search)&&D.skip){MISSION.ffPending=true;missionFFPrep();} // 首頁按了「從○○開始」
-  if(/[?&]go=1/.test(location.search)){try{history.replaceState(null,'',location.pathname+'?mission='+id);}catch(e){}startGame();return;} // 首頁任務詳細頁已看過簡報、按了「開始任務」
+  if(/[?&]go=1/.test(location.search)){try{history.replaceState(null,'',location.pathname+'?mission='+id+(misIntelQ()==='fog'?'&intel=fog':''));}catch(e){}startGame();return;} // 首頁任務詳細頁已看過簡報、按了「開始任務」
   missionBriefing(); // 先看簡報，按「開始任務」才開局（避免簡報背後電腦已經開打）
 }
 function missionBriefing(){
   const D=MISSION.D,box=missionBox('<div class="eyebrow">🎯 任務挑戰</div><h3>'+D.title+'</h3><div class="mbrief">'+D.brief+'</div>'+
     '<div class="mgoal"><b>過關條件</b>：'+D.goal+'</div><div class="mgoal"><b>評星</b>：'+D.stars+'</div>'+
     (D.tips?'<div class="mtips"><b>提示</b><ul>'+D.tips.map(t=>'<li>'+t+'</li>').join('')+'</ul></div>':'')+
-    '<div class="wz-note">'+(D.note||'')+'</div><div class="btns" style="margin-top:12px"><button id="misGo">開始任務</button>'+(D.skip?'<button class="ghost" id="misFF">⏩ '+D.skip.label+'</button>':'')+'</div>'+
+    '<div class="wz-note">'+(D.note||'')+'</div>'+misIntelHTML('misIntel',misIntelQ())+'<div class="btns" style="margin-top:12px"><button id="misGo">開始任務</button>'+(D.skip?'<button class="ghost" id="misFF">⏩ '+D.skip.label+'</button>':'')+'</div>'+
     (D.skip?'<div class="wz-note">⏩ 快轉：前面的回合由電腦代打、不播動畫，到「'+D.skip.desc+'」再交給你；跳過的回合仍算在時限內。</div>':''));
-  $('#misGo').onclick=()=>{$('#modal').hidden=true;startGame();};$('#misGo').focus();
-  const ff=$('#misFF');if(ff)ff.onclick=()=>{$('#modal').hidden=true;MISSION.ffPending=true;missionFFPrep();startGame();};
+  const iv=()=>{const v=misIntelVal('misIntel');$('#optIntel').value=v;try{history.replaceState(null,'',location.pathname+'?mission='+MISSION.id+(v==='fog'?'&intel=fog':''));}catch(e){}};
+  $('#misGo').onclick=()=>{iv();$('#modal').hidden=true;startGame();};$('#misGo').focus();
+  const ff=$('#misFF');if(ff)ff.onclick=()=>{iv();$('#modal').hidden=true;MISSION.ffPending=true;missionFFPrep();startGame();};
 }
+// 關卡的情報模式（PR 3-3）：預設經典；選真實情報時網址帶 intel=fog（再挑戰一次沿用）
+const misIntelQ=()=>/[?&]intel=fog/.test(location.search)?'fog':'full';
+function misIntelHTML(nm,v){return '<div class="mintel"><b>情報模式</b>'+[['full','完全情報（經典）'],['fog','真實情報（戰爭迷霧）']].map(([k,t])=>'<label><input type="radio" name="'+nm+'" value="'+k+'"'+(v===k?' checked':'')+'> '+t+'</label>').join('')+'</div>';}
+const misIntelVal=nm=>{const e=document.querySelector('input[name="'+nm+'"]:checked');return e&&e.value==='fog'?'fog':'full';};
 // 快轉到任務重點（D.skip={label,desc,at(side)}）：前面的回合雙方都由電腦操作、關閉動畫與提示，到節點再把控制交回玩家
 function missionFF(side){
   const M=MISSION,D=M.D;
