@@ -134,17 +134,17 @@ const afAsmUse=(pool,n)=>{const q=afAsmQ();q.u[pool]=(q.u[pool]||0)+Math.max(0,n
 // 電腦自動出擊（電腦守方、電腦代打、或玩家沒用完的份額）：船團 → 島上高價值目標 → 大陸沿岸集結區與基地
 function afAuto(){
   if(S.over||!S.pools)return;const AS=(S.intent||{}).asm,HV=['arm','tank','amph','mar','abn','aas'];
-  const shipV=t=>tgtVal(t)+(AS==='tr'&&(t.type==='ro'||t.type==='lst'||t.type==='cvy')?3:AS==='esc'&&(isEsc(t)||t.type==='dd')?3:0);
+  const kt=t=>aiKt('def',t),shipV=t=>aiVal('def',t,tgtVal,1.5)+(AS==='tr'&&(kt(t)==='ro'||kt(t)==='lst'||kt(t)==='cvy')?3:AS==='esc'&&(kt(t)&&isEsc(t)||kt(t)==='dd')?3:0);
   for(const h of afUsable()){let guard=20;
     while(afBudget(h.k)>0&&guard-->0&&!S.over){
-      let sh=afShipT(h.k).filter(t=>!cvOOA(t)); // 已依機種檢查有沒有反艦飛彈；已失去戰力的航艦不再浪費飛彈
+      let sh=afShipT(h.k).filter(t=>aiSees('def',t)&&!(aiKnows('def',t)&&cvOOA(t))); // 真實情報模式：只打情報圖上現行的目標 // 已依機種檢查有沒有反艦飛彈；已失去戰力的航艦不再浪費飛彈
       const A=afAsm(h.k),room=A?afAsmRoom(A.pool):0;
-      if(A&&sh.length&&(S.pools[A.pool]||0)<poolMax(A.pool)*.5)sh=sh.filter(t=>shipV(t)>=3||isEsc(t)||t.type==='cv'); // 空射庫存過半用掉後，只留給高價值船（運輸船、護航艦、航艦）
+      if(A&&sh.length&&(S.pools[A.pool]||0)<poolMax(A.pool)*.5)sh=sh.filter(t=>shipV(t)>=3||kt(t)&&isEsc(t)||kt(t)==='cv'); // 空射庫存過半用掉後，只留給高價值船（運輸船、護航艦、航艦）
       if(sh.length&&room>=AFS.pk){const t=pickBest(sh,shipV),co=S.units.filter(m=>m.side==='def'&&m.type==='ssm'&&alive(m)&&m.shots>0&&targets(m).includes(t)).map(m=>m.id),b0=S.pools[A.pool]||0;
         if(co.length)coordStrike(h.k,t,1,co); // 射程內的岸置飛彈跟空射同一波到達，一起突破防空
         else afStrike(h.k,{u:t},true);
         afAsmUse(A.pool,b0-(S.pools[A.pool]||0));continue;}
-      const ld=afLandT(h.k).filter(t=>HV.includes(t.type)||t.type==='fob');
+      const ld=afLandT(h.k).filter(t=>aiSees('def',t)&&(HV.includes(kt(t))||kt(t)==='fob'));
       if(ld.length){afStrike(h.k,{u:pickBest(ld,t=>tgtVal(t)*10+t.hp)},true);continue;}
       const st=afStgT(h.k);if(st.length){afStrike(h.k,{stg:pickBest(st,u=>cnValue({u}))},true);continue;}
       const cn=afCNT(h.k);if(cn.length){afStrike(h.k,{cn:pickBest(cn,id=>cnHitP(id).p*cnValue(id))},true);continue;}

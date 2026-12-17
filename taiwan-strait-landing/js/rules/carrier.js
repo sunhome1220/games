@@ -143,14 +143,14 @@ function cvwStrike(side){
     // 對艦（手動已用掉的份額不再出擊）
     let n=cvwBudget(side,c,sp);
     for(let g=0;g<6&&n>0&&!S.over;g++){
-      const fo=cvwFoes(side,c).filter(e=>!cvOOA(e));if(!fo.length)break;const t=pickBest(fo,escVal),cov=adCover(t).length>0,k=cov?n:Math.min(n,Math.max(2,2*t.hp));
+      const fo=cvwFoes(side,c).filter(e=>aiSees(side,e)&&!(aiKnows(side,e)&&cvOOA(e)));if(!fo.length)break;const t=pickBest(fo,e=>aiVal(side,e,escVal,1)),cov=adCover(t).length>0,k=cov?n:Math.min(n,Math.max(2,2*aiHp(side,t)));
       n-=k;c.u.cvwB=n;const R=cvwHit(side,c,t,k);lost+=R.L;out.push(R.txt);
     }
     c.u.cvwB=0;
     // 對地（兩邊：手動已用掉的份額不再出擊）
     {let nl=cvwLandBudget(side,c,sp),tried=0,hl=0;const lines=[];
-      for(let j=0;j<12&&nl>0&&!S.over;j++){const tg=cvwLandT(side,c);if(!tg.length)break;
-        const x=pickBest(tg,y=>cvwLandVal(side,y));nl--;c.u.cvwLB=nl;tried++;const R=cvwLandHit(side,c,x);lost+=R.L;if(R.hit)hl++;if(lines.length<3)lines.push(R.txt);}
+      for(let j=0;j<12&&nl>0&&!S.over;j++){const tg=cvwLandT(side,c).filter(y=>!y.u||aiSees(side,y.u));if(!tg.length)break;
+        const x=pickBest(tg,y=>y.u&&!aiKnows(side,y.u)?15+TYPES[y.u.type].hp:cvwLandVal(side,y));nl--;c.u.cvwLB=nl;tried++;const R=cvwLandHit(side,c,x);lost+=R.L;if(R.hit)hl++;if(lines.length<3)lines.push(R.txt);}
       c.u.cvwLB=0;
       if(tried)out.push('對地空襲 '+tried+' 次，命中 '+hl+' 次（'+lines.join('；')+(tried>3?'…':'')+'）');
     }
@@ -284,8 +284,9 @@ function fireVolley(shooters,t){
 }
 function escAutoFire(side){ // 電腦自動開火：挑射程內最有價值的目標，能打到的護航艦一起齊射，直到沒有可射的艦艇
   for(let guard=0;guard<10&&!S.over;guard++){
-    const ready=S.units.filter(e=>e.side===side&&isEsc(e)&&alive(e)&&escTargets(e).length);if(!ready.length)return;
-    const all=[...new Set(ready.flatMap(escTargets))].filter(e=>!cvOOA(e)),t=pickBest(all,escVal);if(!t)return; // 已失去戰力的航艦不再浪費飛彈
-    const sh=ready.filter(m=>escTargets(m).includes(t));if(!fireVolley(sh,t))return;
+    const et=e=>escTargets(e).filter(t=>aiSees(side,t)); // 真實情報模式：只打情報圖上現行的目標
+    const ready=S.units.filter(e=>e.side===side&&isEsc(e)&&alive(e)&&et(e).length);if(!ready.length)return;
+    const all=[...new Set(ready.flatMap(et))].filter(e=>!(aiKnows(side,e)&&cvOOA(e))),t=pickBest(all,e=>aiVal(side,e,escVal,1));if(!t)return; // 已失去戰力的航艦不再浪費飛彈
+    const sh=ready.filter(m=>et(m).includes(t));if(!fireVolley(sh,t))return;
   }
 }

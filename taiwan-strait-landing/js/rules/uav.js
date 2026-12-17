@@ -31,25 +31,25 @@ function uavFx(type,list){const by=new Map();for(const x of list){const g=by.get
 function uavMarine(parts,soak,ctl){
   const P=S.pools;if(!P||!(P.rocUsv>=1))return;let n=0,hits=0,units=0;const out=[],pend=new Map();
   for(const m of S.units.filter(u=>u.side==='def'&&u.type==='mar'&&alive(u)&&!atSea(u)&&!u.ship)){
-    const mh=hexOf(m),tg=S.units.filter(x=>x.side==='atk'&&alive(x)&&atSea(x)&&!isSubT(x)&&x.type!=='fob'&&!x.ghostFleet&&hd(hexOf(x),mh)<=UAV.R);if(!tg.length)continue;
+    const mh=hexOf(m),tg=S.units.filter(x=>x.side==='atk'&&alive(x)&&atSea(x)&&!isSubT(x)&&x.type!=='fob'&&!x.ghostFleet&&hd(hexOf(x),mh)<=UAV.R&&aiSees('def',x));if(!tg.length)continue;
     const nb=Math.min(Math.floor(P.rocUsv),takeInt(poolMax('rocUsv')*UAV.marQ,'usvMar:'+m.id));if(nb<=0)continue;units++;
-    for(let i=0;i<nb;i++){const t=pickBest(tg.filter(x=>alive(x)&&(pend.get(x)||0)<x.hp),tgtVal);if(!t)break;P.rocUsv-=1;n++;uavSoak(t,UAV_AD.usvCh,0,soak);const ok=hitP(UAV.usvP*ctl,'usvMar');out.push({t,ok});if(ok){hits++;pend.set(t,(pend.get(t)||0)+1);}}}
+    for(let i=0;i<nb;i++){const t=pickBest(tg.filter(x=>alive(x)&&(pend.get(x)||0)<aiHp('def',x)),x=>aiVal('def',x,tgtVal,1.5));if(!t)break;P.rocUsv-=1;n++;uavSoak(t,UAV_AD.usvCh,0,soak);const ok=hitP(UAV.usvP*ctl,'usvMar');out.push({t,ok});if(ok){hits++;pend.set(t,(pend.get(t)||0)+1);}}}
   if(!out.length)return;uavFx('usv',out);out.forEach(x=>{if(x.ok&&alive(x.t))damage(x.t,1,'陸戰旅無人艇');});
   parts.push('陸戰旅（'+units+' 個）放無人艇 '+n*10+' 艘命中 '+hits+' 次');
 }
 function uavStrike(){ // 守方階段：放出無人機蜂群與無人艇
   const P=S.pools;if(!P||S.over)return;const ctl=({atk:.6,mid:1,def:1.15})[S.airCtl||'mid'];
   const parts=[],soak={};
-  if(P.rocUav>=1){const tg=uavTargets(false);if(tg.length){const nb=Math.min(Math.floor(P.rocUav),Math.max(1,Math.round(poolMax('rocUav')*UAV.quota)));let hits=0;
+  if(P.rocUav>=1){const tg=uavTargets(false).filter(x=>aiSees('def',x));if(tg.length){const nb=Math.min(Math.floor(P.rocUav),Math.max(1,Math.round(poolMax('rocUav')*UAV.quota)));let hits=0;
       const surv=Math.max(.35,1-(P.plaAD||0)*.05); // 共軍防空吸收一部分
       const out=[],pend=new Map();
-      for(let i=0;i<nb;i++){const t=pickBest(tg.filter(x=>alive(x)&&(pend.get(x)||0)<x.hp),tgtVal);if(!t)break;P.rocUav-=1;uavSoak(t,UAV_AD.ch,UAV_AD.ad,soak);const ok=hitP(Math.min(.95,UAV.perBatch*surv*ctl),'uav');
+      for(let i=0;i<nb;i++){const t=pickBest(tg.filter(x=>alive(x)&&(pend.get(x)||0)<aiHp('def',x)),x=>aiVal('def',x,tgtVal,1.5));if(!t)break;P.rocUav-=1;uavSoak(t,UAV_AD.ch,UAV_AD.ad,soak);const ok=hitP(Math.min(.95,UAV.perBatch*surv*ctl),'uav');
         out.push({t,ok});if(ok){hits++;pend.set(t,(pend.get(t)||0)+1);}}
       uavFx('swarm',out);out.forEach(x=>{if(x.ok&&alive(x.t))damage(x.t,1,'無人機蜂群');});
       S.stats.uav=(S.stats.uav||0)+nb*1000;parts.push('無人機 '+nb*1000+' 架（'+uavModel(S.era)+'）命中 '+hits+' 次');}}
-  if(P.rocUsv>=1){const tg=uavTargets(true);if(tg.length){const nu=Math.min(Math.floor(P.rocUsv),Math.max(1,Math.round(poolMax('rocUsv')*UAV.quota*3)));let hits=0;
+  if(P.rocUsv>=1){const tg=uavTargets(true).filter(x=>aiSees('def',x));if(tg.length){const nu=Math.min(Math.floor(P.rocUsv),Math.max(1,Math.round(poolMax('rocUsv')*UAV.quota*3)));let hits=0;
       const out=[],pend=new Map();
-      for(let i=0;i<nu;i++){const t=pickBest(tg.filter(x=>alive(x)&&(pend.get(x)||0)<x.hp),tgtVal);if(!t)break;P.rocUsv-=1;uavSoak(t,UAV_AD.usvCh,0,soak);const ok=hitP(UAV.usvP*ctl,'usv');
+      for(let i=0;i<nu;i++){const t=pickBest(tg.filter(x=>alive(x)&&(pend.get(x)||0)<aiHp('def',x)),x=>aiVal('def',x,tgtVal,1.5));if(!t)break;P.rocUsv-=1;uavSoak(t,UAV_AD.usvCh,0,soak);const ok=hitP(UAV.usvP*ctl,'usv');
         out.push({t,ok});if(ok){hits++;pend.set(t,(pend.get(t)||0)+1);}}
       uavFx('usv',out);out.forEach(x=>{if(x.ok&&alive(x.t))damage(x.t,1,'無人艇群');});
       parts.push('自殺無人艇 '+nu*10+' 艘命中 '+hits+' 次');}}

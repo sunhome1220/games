@@ -83,7 +83,8 @@ function heliAuto(side){
   side=side||'def';if(S.over||S.phase!==side)return;const min=S.airCtl===(side==='def'?'atk':'def')?.3:.15;
   for(const b of HELI.b.filter(x=>x.side===side)){let g=20;
     while(heliBudget(b)>0&&g-->0&&!S.over){
-      const ts=heliShipT(b).concat(heliLandT(b)).filter(t=>heliExp(b,t)>=min);if(!ts.length)break;
+      // 真實情報模式：只打情報圖上現行的目標
+      const ts=heliShipT(b).concat(heliLandT(b)).filter(t=>aiSees(side,t)&&heliExp(b,t)>=min);if(!ts.length)break;
       heliStrike(b,pickBest(ts,t=>heliEff(b,t)+heliExp(b,t)*.01),true);}
   }
 }

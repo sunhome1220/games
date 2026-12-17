@@ -728,6 +728,30 @@ add('真實情報模式：電腦攻方不偷看——移動情報圖上沒有的
   r.push([a2!==b2,'經典模式：同樣移動守軍，判斷跟著改變（電腦照舊看真實單位）']);
   r.push(...noErr(p,'經典模式'));await p.close();return r;});
 
+add('真實情報模式：電腦守方與盟軍不偷看——移動情報圖上沒有的攻方單位，守方的判斷不變；經典模式照舊看真實單位','medium',async c=>{const r=[];
+  const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
+    const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
+  const go=async(mode)=>{const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,hide:true,seed:11});await p.evaluate(m=>{$('#optIntel').value=m;},mode);await L.startGame(p);return p;};
+  const probe=p=>p.evaluate(()=>{ // 守方電腦的判斷：判斷登陸方向、飛彈／空軍／無人系統／護航艦的目標清單、地面威脅
+    AIV.o=null;const ids=l=>l.map(x=>x.id).join(','),tw=[].concat(ZONES.north,ZONES.central),sd=t=>aiSees('def',t);
+    const msl=S.units.filter(m=>m.side==='def'&&isMsl(m)).map(m=>ids(targets(m).filter(sd)));
+    const af=afUsable().map(h=>ids(afShipT(h.k).filter(sd))+'|'+ids(afLandT(h.k).filter(sd)));
+    const esc=S.units.filter(e=>e.side==='def'&&isEsc(e)).map(e=>ids(escTargets(e).filter(sd)));
+    return JSON.stringify({zone:tw.map(k=>defPickZone(TER[k])),msl,af,esc,uav:ids(uavTargets(false).filter(sd)),adj:tw.map(k=>aiEnemyAdj(k,'def')),
+      view:aiView('def').filter(e=>e.side==='atk').map(e=>e.id+'@'+e.c+','+e.r).join(';')});});
+  const shove=(p,seen)=>p.evaluate(seen=>{ // 把攻方單位（seen＝只動守方情報圖上沒有現行紀錄的）搬到北部灘頭外的海上、戰力改 1
+    const b=TER[ZONES.north[0]],h=Object.values(TER).filter(x=>x.t==='sea'&&hd(x,b)>=1).sort((x,y)=>hd(x,b)-hd(y,b))[0],M=S.intel.def;let n=0;
+    for(const u of S.units){if(u.side!=='atk'||u.hp<=0||u.ship)continue;const o=M[u.id];if(seen&&o&&o.lv!=='stale')continue;u.c=h.c;u.r=h.r;u.hp=1;n++;}
+    return n;},seen);
+  let p=await go('fog');r.push([await adv(p,2)==='ok','真實情報：推到第 2 回合']);
+  const a=await probe(p),n=await shove(p,true),b=await probe(p);
+  r.push([n>0&&a===b,'移動 '+n+' 個守方沒看到的攻方單位後，守方判斷完全相同'+(a===b?'':'\n    前 '+a.slice(0,400)+'\n    後 '+b.slice(0,400))]);
+  r.push(...noErr(p,'守方不偷看'));await p.close();
+  p=await go('full');r.push([await adv(p,2)==='ok','經典模式：推到第 2 回合']);
+  const a2=await probe(p);await shove(p,true);const b2=await probe(p);
+  r.push([a2!==b2,'經典模式：同樣移動攻方單位，守方判斷跟著改變（照舊看真實單位）']);
+  r.push(...noErr(p,'經典模式'));await p.close();return r;});
+
 add('真實情報模式：畫面只顯示情報圖（問號標記、過時、資訊卡不洩漏）；經典模式畫面不變','medium',async c=>{const r=[];
   const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
     const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};

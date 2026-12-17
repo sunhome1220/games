@@ -346,8 +346,9 @@ function subDetect(){ // 攻方階段開始：附近的護航艦各有機會發�
 async function subTurn(u){ // 電腦操作海鯤：依指揮官意圖選目標類型，保持魚叉射程接近、攻擊；武器用盡就回港補彈
   if(!alive(u)||u.acted)return;
   const mis=u.mis?u.mis:(S.intent||{}).sub,types=mis&&HK_MISSION[mis]?HK_MISSION[mis]:null; // 自主模式：這艘潛艦自己的任務（subauto.js）優先
-  const pool=S.units.filter(e=>e.side==='atk'&&atSea(e)&&HK_P[e.type]&&!(e.ship&&shipOf(e))&&(!types||types.includes(e.type)));
-  const best=()=>{const ts=subTargets(u).filter(e=>!types||types.includes(e.type));ts.sort((a,b)=>HK_V[b.type]*hkP(b,u)-HK_V[a.type]*hkP(a,u));return ts[0];};
+  const pool=aiView('def').filter(e=>e.side==='atk'&&e.intelQ!=='est'&&atSea(e)&&(e.intelQ&&e.intelQ!=='id'||HK_P[e.type]&&!(e.ship&&shipOf(e))&&(!types||types.includes(e.type)))); // 真實情報模式：往情報圖上的船團巡航（沒辨識的接觸也去看）
+  // ★魚雷距離內靠自己的聲納；更遠的魚叉要有情報圖上現行的紀錄
+  const best=()=>{const ts=subTargets(u).filter(e=>(rd(hexOf(u),hexOf(e))<=kmH(60)||aiSees('def',e))&&(!types||types.includes(e.type)));ts.sort((a,b)=>HK_V[b.type]*hkP(b,u)-HK_V[a.type]*hkP(a,u));return ts[0];};
   if(hkSpent(u)){ // 彈藥用盡：自動回母港補彈
     const st=hkHomeStep(u,u.hp<TYPES.hk.hp);if(st&&st.k){doMove(u,st.k,'sail');if(!subHidden(u))log(subNm(u)+'彈藥用盡，返回母港補彈');render();await sleep(240);}return;}
   let t=best();
@@ -381,9 +382,9 @@ function hkCycleWpn(){const o=['auto','tp','hm'];S.hkWpn=o[(o.indexOf(hkPref())+
 async function ffSortie(m){ // 艦艇出港，保持在飛彈射程（約 6 格）外圍，避開護航艦
   if(!alive(m)||m.moved)return;
   if(fcWave(hexOf(m))>=2.2||wxWave(hexOf(m))>=2.2)return; // 所在海域浪高大或預報會變大（颱風預測路徑）時不出港
-  const en=S.units.filter(e=>e.side==='atk'&&atSea(e)&&!isShip(e)||e.type==='cv'&&e.side==='atk');
+  const en=aiView('def').filter(e=>e.intelQ!=='est'&&(e.side==='atk'&&atSea(e)&&!isShip(e)||e.type==='cv'&&e.side==='atk'));
   if(!en.length)return;
-  const rc=reach(m);let best=null;const here=Math.min(...en.map(e=>hd(hexOf(m),hexOf(e)))),dd=k=>Math.min(99,...S.units.filter(e=>e.side==='atk'&&e.type==='dd').map(e=>hd(TER[k],hexOf(e))));
+  const rc=reach(m);let best=null;const here=Math.min(...en.map(e=>hd(hexOf(m),hexOf(e)))),dd=k=>Math.min(99,...aiView('def').filter(e=>e.side==='atk'&&e.type==='dd').map(e=>hd(TER[k],hexOf(e))));
   let bs=Math.abs(here-6)+(dd(K(m.c,m.r))<=3?2:0);
   for(const [k,v] of rc){if(v.kind!=='sail')continue;const dm=Math.min(...en.map(e=>hd(TER[k],hexOf(e)))),sc=Math.abs(dm-kmH(120))+(dd(k)<=kmH(60)?2:0)+HJ(k)*.4+(m.type==='hk'&&hd(hexOf(m),TER[k])>SPD.subQuiet?1.5:0);if(sc<bs-.3){bs=sc;best=k;}}
   if(best){doMove(m,best,'sail');render();await sleep(260);}
@@ -399,29 +400,29 @@ async function aiDef(){
     if(S.over)return;if(!alive(m))continue;
     if((MS==='save'||MS==='scoot')&&m.shots>1)m.shots=1;
     if(m.type==='ff')await ffSortie(m);
-    if(enemyAdj(K(m.c,m.r),'def')&&m.type!=='ff'){
+    if(aiEnemyAdj(K(m.c,m.r),'def')&&m.type!=='ff'){
       const rc=reach(m);let best=null,bs=-1;
-      for(const [k,v] of rc){if(v.kind!=='move')continue;const s=-enemyAdj(k,'def')*3+Math.min.apply(null,S.units.filter(e=>e.side==='atk').map(e=>hd(TER[k],hexOf(e))).concat([kmH(360)]));if(s>bs){bs=s;best=k;}}
+      for(const [k,v] of rc){if(v.kind!=='move')continue;const s=-aiEnemyAdj(k,'def')*3+Math.min.apply(null,aiView('def').filter(e=>e.side==='atk').map(e=>hd(TER[k],hexOf(e))).concat([kmH(360)]));if(s>bs){bs=s;best=k;}}
       if(best){doMove(m,best,'move');}
     }
     while(alive(m)&&m.shots>0&&!S.over){
-      const IT2=S.intent||{},HM=IT2.hmr,AS=IT2.asm,cargo=t=>{const b=t.boundTo&&S.units.find(x=>x.id===t.boundTo);return b?b.type:null;},hvT=t=>HV.includes(t.type)||HV.includes(cargo(t)); // 載著裝甲、兩棲、陸戰旅的運輸船也算高價值
-      let ts=targets(m);if(MS==='save')ts=ts.filter(hvT);
+      const IT2=S.intent||{},HM=IT2.hmr,AS=IT2.asm,cargo=t=>{const b=aiKnows('def',t)&&t.boundTo&&S.units.find(x=>x.id===t.boundTo);return b?b.type:null;},kt=t=>aiKt('def',t),hvT=t=>HV.includes(kt(t))||HV.includes(cargo(t)); // 載著裝甲、兩棲、陸戰旅的運輸船也算高價值
+      let ts=targets(m).filter(t=>aiSees('def',t));if(MS==='save')ts=ts.filter(hvT); // 真實情報模式：只打情報圖上現行的目標（雷達接觸也可以打）
       if(m.type==='hmr'){const near=t=>rd(hexOf(m),hexOf(t))<=kmH(80)&&(S.pools.rocGml||0)>=1;ts=HM==='cn'?ts.filter(near):HM==='beach'||HM==='log'?ts:ts.filter(t=>hvT(t)||near(t));}
       if(!ts.length)break; // 電腦把陸軍戰術飛彈留給高價值目標（裝甲、兩棲、陸戰、空降旅），其他目標只在火箭彈射程內才打
       if(m.type==='hmr'||m.type==='mlrs'){const w={arm:4,tank:4,amph:4,mar:4,abn:3,inf:2,res:2};const far=x=>m.type==='hmr'&&rd(hexOf(m),hexOf(x))>kmH(80)?1:0;
-        if(m.type==='hmr'){const noG=((S.pools||{}).rocGml||0)<1;for(let i=ts.length-1;i>=0;i--){const x=ts[i];if((far(x)||noG)&&FOOT.includes(x.type))ts.splice(i,1);}if(!ts.length)break;} // 陸軍戰術飛彈打分散步兵效果差，不浪費
-        const lg=x=>m.type==='hmr'&&HM==='log'?(x.type==='fob'?2:PORTS.includes(K(x.c,x.r))?1:0):0,bc=x=>m.type==='hmr'&&HM==='beach'&&hexOf(x).coastal&&['arm','tank','amph','mar','abn','aas'].includes(x.type)?1:0;
-        ts.sort((a,b)=>lg(b)-lg(a)||bc(b)-bc(a)||(w[b.type]||1)-(w[a.type]||1)||far(a)-far(b)||a.hp-b.hp);} // 同樣價值時先打近的（用火箭彈，省下陸軍戰術飛彈）
-      else{const pr=t=>AS==='tr'?((t.type==='ro'||t.type==='lst'||t.type==='cvy')?2+(cargo(t)?1:0):0):AS==='esc'?((isEsc(t)||t.type==='dd')?2:0):0;{const k=ts.filter(t=>!cvOOA(t));if(k.length)ts=k;else break;}ts.sort((a,b)=>pr(b)-pr(a)||tgtVal(b)-tgtVal(a)||a.hp-b.hp);} // 指揮官意圖：反艦打擊優先
+        if(m.type==='hmr'){const noG=((S.pools||{}).rocGml||0)<1;for(let i=ts.length-1;i>=0;i--){const x=ts[i];if((far(x)||noG)&&FOOT.includes(kt(x)))ts.splice(i,1);}if(!ts.length)break;} // 陸軍戰術飛彈打分散步兵效果差，不浪費
+        const lg=x=>m.type==='hmr'&&HM==='log'?(kt(x)==='fob'?2:PORTS.includes(K(x.c,x.r))?1:0):0,bc=x=>m.type==='hmr'&&HM==='beach'&&hexOf(x).coastal&&['arm','tank','amph','mar','abn','aas'].includes(kt(x))?1:0;
+        ts.sort((a,b)=>lg(b)-lg(a)||bc(b)-bc(a)||(w[kt(b)]||1)-(w[kt(a)]||1)||far(a)-far(b)||aiHp('def',a)-aiHp('def',b));} // 同樣價值時先打近的（用火箭彈，省下陸軍戰術飛彈）
+      else{const pr=t=>{const y=kt(t);return AS==='tr'?((y==='ro'||y==='lst'||y==='cvy')?2+(cargo(t)?1:0):0):AS==='esc'?((y&&isEsc(t)||y==='dd')?2:0):0;},tv=t=>aiVal('def',t,tgtVal,1.5);{const k=ts.filter(t=>!(aiKnows('def',t)&&cvOOA(t)));if(k.length)ts=k;else break;}ts.sort((a,b)=>pr(b)-pr(a)||tv(b)-tv(a)||aiHp('def',a)-aiHp('def',b));} // 指揮官意圖：反艦打擊優先
       if(MS==='salvo'){if(!(salvoT&&alive(salvoT)&&ts.includes(salvoT)))salvoT=ts[0];else ts=[salvoT];}
       fireMissile(m,ts[0]);vol++;
       if(MS==='scoot'&&alive(m))m.revealed=!!(m.mT&&S.turn<m.mT);
     }
     if((m.type==='ssm'||m.type==='hmr'||m.type==='mlrs')&&alive(m)&&!m.moved&&!S.over&&MS!=='salvo'){ // 打了就跑：轉移到山區或離敵較遠的陣地，重新隱蔽
-      const rc=reach(m),foes=S.units.filter(e=>e.side==='atk'&&!isShip(e));let best=null,bs=-1e9;
+      const rc=reach(m),foes=aiView('def').filter(e=>e.side==='atk'&&!isShip(e));let best=null,bs=-1e9;
       for(const [k,v] of rc){if(v.kind!=='move')continue;const h2=TER[k];
-        const sc=Math.min(kmH(600),...foes.map(e=>hd(h2,hexOf(e))))+(h2.t==='mtn'?4:0)-enemyAdj(k,'def')*5+HJ(k)*2;if(sc>bs){bs=sc;best=k;}}
+        const sc=Math.min(kmH(600),...foes.map(e=>hd(h2,hexOf(e))))+(h2.t==='mtn'?4:0)-aiEnemyAdj(k,'def')*5+HJ(k)*2;if(sc>bs){bs=sc;best=k;}}
       if(best)scoot.push([m,best]); // 等齊射畫完再轉移，特效才不會從空掉的陣地發出
     }
   }
@@ -438,7 +439,7 @@ function defZoneDist(z){
 }
 function defPickZone(h){
   const zs=['north','central'];
-  const sh=S.units.filter(e=>e.side==='atk'&&atSea(e)&&e.type!=='cvy'&&e.type!=='fob'),w={north:0,central:0};
+  const sh=aiView('def').filter(e=>e.side==='atk'&&e.intelQ!=='est'&&atSea(e)&&e.type!=='cvy'&&e.type!=='fob'),w={north:0,central:0}; // 真實情報模式：看到的船團（現行與過時紀錄），不用編制估計
   for(const z of zs){const hz=ZONES[z].map(k=>TER[k]);for(const e of sh){const d=Math.min.apply(null,hz.map(t=>hd(hexOf(e),t)));w[z]+=1/(1+d);}}
   let want=zs;
   if(sh.length>=3){const a=w.north,b=w.central;if(a>b*1.6)want=['north'];else if(b>a*1.6)want=['central'];}
@@ -456,8 +457,8 @@ async function aiDefOrders(u,C){const {hold,lost,line,thr,fk,h,rc}=C;
     if(b0>kmH(40)){for(const [k,v] of rc){if(v.kind!=='move')continue;const sc=od[k]===undefined?1e9:od[k];if(sc<b0){b0=sc;pk=k;}}
       if(pk){doMove(u,pk,'move');render();await sleep(280);await aiTryAttack(u,thr,fk);}return true;}
   }
-  if(line==='mobile'&&u.type==='tank'&&!S.units.some(e=>e.side==='atk'&&onTW(e)))return true; // 指揮官令：機動預備——敵人上岸前裝甲旅原地隱蔽待命
-  if(line==='depth'&&!lost.length&&!u.garrison&&!S.units.some(e=>e.side==='atk'&&onTW(e))){ // 指揮官令：縱深防禦——敵人上岸前不進海岸格，移到附近的城市或山地
+  if(line==='mobile'&&u.type==='tank'&&!aiView('def').some(e=>e.side==='atk'&&onTW(e)))return true; // 指揮官令：機動預備——敵人上岸前裝甲旅原地隱蔽待命
+  if(line==='depth'&&!lost.length&&!u.garrison&&!aiView('def').some(e=>e.side==='atk'&&onTW(e))){ // 指揮官令：縱深防禦——敵人上岸前不進海岸格，移到附近的城市或山地
     if(!h.coastal&&(h.t==='city'||h.t==='mtn'))return true;let pk=null,b0=h.coastal?-1:0;
     for(const [k,v] of rc){if(v.kind!=='move')continue;const t=TER[k];if(t.coastal||t.isl!=='TW')continue;const sc=1+terrCover(t);if(sc>b0){b0=sc;pk=k;}}
     if(pk){doMove(u,pk,'move');render();await sleep(280);}return true;}
@@ -482,7 +483,7 @@ async function aiDefRetake(u,C){const {hold,lost,line,thr,fk,h,rc}=C;
 }
 // 電腦守方：朝上岸的敵軍或接近中的船團移動並攻擊
 async function aiDefPosition(u,C){const {hold,lost,line,thr,fk,h,rc}=C;
-  const foes=S.units.filter(e=>e.side==='atk'&&onTW(e));
+  const foes=aiView('def').filter(e=>e.side==='atk'&&onTW(e));
   let best=null;
   if(foes.length){
     const fd=landDist(foes.map(e=>K(e.c,e.r)));
@@ -491,9 +492,9 @@ async function aiDefPosition(u,C){const {hold,lost,line,thr,fk,h,rc}=C;
     for(const [k,v] of rc){if(v.kind!=='move')continue;const s=(fd[k]===undefined?1e9:fd[k])+(OBJ.includes(k)?-.5:0);if(s<bs){bs=s;best=k;}}
   } else if(u.type!=='tank'&&!lost.length){ // 敵人還沒上岸：步兵與後備旅依海上船團的位置向可能的登陸區預先調動（受移動力限制，要幾回合才到位）
     const z=defPickZone(h);if(z){const od=defZoneDist(z);let b0=od[h.k]===undefined?1e9:od[h.k];
-      if(b0>kmH(60)){for(const [k,v] of rc){if(v.kind!=='move')continue;const sc=(od[k]===undefined?1e9:od[k])+enemyAdj(k,'def')*3;if(sc<b0){b0=sc;best=k;}}}if(best)S.stats.redep=(S.stats.redep||0)+1;}
+      if(b0>kmH(60)){for(const [k,v] of rc){if(v.kind!=='move')continue;const sc=(od[k]===undefined?1e9:od[k])+aiEnemyAdj(k,'def')*3;if(sc<b0){b0=sc;best=k;}}}if(best)S.stats.redep=(S.stats.redep||0)+1;}
   } else if(u.type==='tank'){
-    const fleet=S.units.filter(e=>e.side==='atk'&&atSea(e));if(!fleet.length)return true;
+    const fleet=aiView('def').filter(e=>e.side==='atk'&&e.intelQ!=='est'&&atSea(e));if(!fleet.length)return true;
     let tgt=null,ts=1e9;
     for(const c of Object.values(TER)){if(c.isl!=='TW'||!c.coastal||c.cliff)continue;const s=fleet.reduce((a,e)=>a+hd(c,hexOf(e)),0);if(s<ts){ts=s;tgt=c;}}
     if(!tgt||hd(h,tgt)<=kmH(80))return true;
@@ -509,7 +510,7 @@ async function aiDefUnit(u){
   const lost=OBJ.filter(k=>S.owner[k]==='atk');let thr=u.type==='tank'?0:1;
   const line=(S.intent||{}).line;
   if(hold==='preserve')thr=3;
-  if(line==='mobile'&&u.type==='tank'&&S.units.some(e=>e.side==='atk'&&onTW(e)))thr=0; // 機動預備：敵人上岸後裝甲旅集中反擊
+  if(line==='mobile'&&u.type==='tank'&&aiView('def').some(e=>e.side==='atk'&&onTW(e)))thr=0; // 機動預備：敵人上岸後裝甲旅集中反擊
   const post=S.mods.defPost&&S.mods.defPost[S.turn];if(post==='counter')thr=Math.min(thr,0);else if(post==='hold')thr=3; // 持久戰策略：反攻或固守
   const fk=hold==='capital'?lost.concat([TAIPEI]):hold==='ports'?lost.concat(PORTS):lost;
   if(await aiTryAttack(u,thr,fk))return;

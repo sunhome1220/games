@@ -22,7 +22,7 @@ function jmsSync(){
 }
 async function jmsMove(){
   const u=jmsLead();if(!u||u.moved)return;u.prev=[u.c,u.r];
-  const [hc,hr]=llToRC(JMS_HOME[0],JMS_HOME[1]),home=TER[K(hc,hr)]||hexOf(u),foe=S.units.filter(e=>e.side==='atk'&&atSea(e)&&isEsc(e)&&e.mag&&e.mag.asm>0);
+  const [hc,hr]=llToRC(JMS_HOME[0],JMS_HOME[1]),home=TER[K(hc,hr)]||hexOf(u),foe=aiView('def').filter(e=>e.side==='atk'&&atSea(e)&&isEsc(e)&&aiArmed(e));
   const sc=k=>{const h=TER[k];return foe.reduce((a,e)=>a+Math.max(0,SHIPW[e.type].asmR+kmH(40)-hd(h,hexOf(e))),0)*3+Math.max(0,hd(h,home)-kmH(60))*.15;}; // 與美航艦相同：先待在共軍艦射飛彈射程外，沒有威脅時才往先島群島靠攏掩護
   let best=null,bs=sc(K(u.c,u.r))-.3;for(const [k,v] of reach(u)){if(v.kind!=='sail')continue;const t=sc(k);if(t<bs){bs=t;best=k;}}
   if(best){doMove(u,best,'sail');render();await sleep(200);}
@@ -65,16 +65,16 @@ function pieceSalvo(m,t,n,wn,key){
   if(steps)damage(t,steps,TYPES[m.type].n+wn);checkInstant();return true;
 }
 function shipFoes(u,R){return S.units.filter(e=>e.side==='atk'&&atSea(e)&&isShip(e)&&!isSubT(e)&&e.type!=='fob'&&rd(hexOf(u),hexOf(e))<=R);}
-function nmeFire(t0){const m=nmePiece();if(!m||m.acted||m.mag.asm<=0)return;const ts=shipFoes(m,NME.R);if(!ts.length)return;m.acted=true;pieceSalvo(m,t0&&ts.includes(t0)?t0:pickBest(ts,escVal),Math.min(m.mag.asm,2*m.hp),'海軍打擊飛彈（NMESIS）','nme');}
-function mdtFire(t0){const m=mdtPiece();if(!m||m.acted||m.mag.asm<=0)return;const ts=shipFoes(m,MDT.R);if(!ts.length)return;m.acted=true;pieceSalvo(m,t0&&ts.includes(t0)?t0:pickBest(ts,escVal),Math.min(m.mag.asm,m.hp),'標準六型飛彈','mdt');}
+function nmeFire(t0){const m=nmePiece();if(!m||m.acted||m.mag.asm<=0)return;const ts=shipFoes(m,NME.R).filter(e=>aiSees('def',e));if(!ts.length)return;m.acted=true;pieceSalvo(m,t0&&ts.includes(t0)?t0:pickBest(ts,e=>aiVal('def',e,escVal,1)),Math.min(m.mag.asm,2*m.hp),'海軍打擊飛彈（NMESIS）','nme');}
+function mdtFire(t0){const m=mdtPiece();if(!m||m.acted||m.mag.asm<=0)return;const ts=shipFoes(m,MDT.R).filter(e=>aiSees('def',e));if(!ts.length)return;m.acted=true;pieceSalvo(m,t0&&ts.includes(t0)?t0:pickBest(ts,e=>aiVal('def',e,escVal,1)),Math.min(m.mag.asm,m.hp),'標準六型飛彈','mdt');}
 // 美軍攻擊潛艦：射程內有艦艇就開火（60 km 內優先魚雷；120 km 內魚叉）。2026-12-11 修正：射程原本寫成裸格數 6（地圖改成每格 10 km 後只剩 60 km，魚叉打不到 60～120 km 的目標）
 // opt＝{w:'tp'|'hm', n}：玩家指定武器與枚數（魚雷每 2 枚一組、每組一次命中機會；一次接戰最多 4 枚＝4 具魚雷管★）；電腦不指定：魚雷 2 枚或魚叉 1 枚
 const SSN_R={tp:kmH(60),hm:kmH(120)},SSN_TUBES=4;
 const ssnTargets=(u,w)=>u.acted?[]:shipFoes(u,w?SSN_R[w]:SSN_R.hm).filter(e=>!w||(w==='tp'?u.tp>0:u.hm>0));
 function ssnDetP(u,w){const dd=S.units.filter(e=>e.side==='atk'&&(e.type==='dd'||isEsc(e))&&alive(e)&&rd(hexOf(u),hexOf(e))<=kmH(80)).length;return Math.min(.65,(.1+.12*dd)*hkE()[1]*(w==='hm'?.5:1));}
 function ssnFire(u,tgt,opt){
-  if(u.acted)return false;const ts=shipFoes(u,SSN_R.hm);if(!ts.length)return false;
-  const t=tgt&&ts.includes(tgt)?tgt:pickBest(ts,escVal),d=rd(hexOf(u),hexOf(t));
+  if(u.acted)return false;const ts=shipFoes(u,SSN_R.hm).filter(e=>rd(hexOf(u),hexOf(e))<=SSN_R.tp||aiSees('def',e));if(!ts.length)return false; // ★魚雷距離內靠自己的聲納；更遠要有情報圖上現行的紀錄
+  const t=tgt&&ts.includes(tgt)?tgt:pickBest(ts,e=>rd(hexOf(u),hexOf(e))<=SSN_R.tp?escVal(e):aiVal('def',e,escVal,1)),d=rd(hexOf(u),hexOf(t));
   let w=opt&&opt.w?opt.w:(u.tp>0&&d<=SSN_R.tp)?'tp':(u.hm>0?'hm':null);if(!w||d>SSN_R[w]||(w==='tp'?u.tp<=0:u.hm<=0))return false;
   const n=w==='tp'?Math.max(2,Math.min(u.tp,SSN_TUBES,opt&&opt.n||2)):Math.max(1,Math.min(u.hm,SSN_TUBES,opt&&opt.n||1));
   if(w==='tp')u.tp=Math.max(0,u.tp-n);else u.hm-=n;u.acted=true;
@@ -92,7 +92,7 @@ function ssnFire(u,tgt,opt){
 async function ssnMove(u){
   if(!alive(u))return;const car=u.grp?S.units.find(x=>x.id===u.grp&&alive(x)):null;
   const [pc,pr]=llToRC(SSN_PATROL[0],SSN_PATROL[1]),home=car?hexOf(car):(TER[K(pc,pr)]||hexOf(u));
-  const thr=S.units.filter(e=>e.side==='atk'&&isEsc(e)&&e.mag&&e.mag.asm>0);
+  const thr=aiView('def').filter(e=>e.side==='atk'&&isEsc(e)&&aiArmed(e));
   const sc=k=>{const h=TER[k];return Math.abs(hd(h,home)-(car?kmH(40):0))*1.0+thr.reduce((a,e)=>a+Math.max(0,kmH(60)-hd(h,hexOf(e))),0)*2;}; // 跟著航艦（或在巡邏點）、避開護航艦的反潛範圍
   let best=null,bs=sc(K(u.c,u.r))-.3;for(const [k,v] of reach(u)){if(v.kind!=='sail')continue;const t=sc(k);if(t<bs){bs=t;best=k;}}
   if(best){doMove(u,best,'sail');}
@@ -206,7 +206,7 @@ async function uscTurn(){
 }
 async function uscMove(u){
   if(u.moved)return;u.prev=[u.c,u.r];
-  if(cvOOA(u)){const foe=S.units.filter(e=>e.side==='atk'&&atSea(e)&&isShip(e));
+  if(cvOOA(u)){const foe=aiView('def').filter(e=>e.side==='atk'&&atSea(e)&&isShip(e));
     let best=null,bs=-1e9;
     for(const [k,v] of reach(u)){if(v.kind!=='sail')continue;
     const h=TER[k],sc=(foe.length?Math.min(...foe.map(e=>hd(h,hexOf(e)))):0)+h.c*.5;
@@ -218,9 +218,9 @@ async function uscMove(u){
     }return;
     } // 失去戰鬥能力：往東撤離
   const rc=reach(u),tw=Object.values(TER).filter(h=>h.isl==='TW'&&h.coastal);
-  const foe=S.units.filter(e=>e.side==='atk'&&atSea(e));
+  const foe=aiView('def').filter(e=>e.side==='atk'&&atSea(e)); // 真實情報模式：情報圖＋編制估計
   // 有共軍水面艦隊時：待在對方艦射反艦飛彈射程（＋2 格）外，但在自己艦載機的打擊距離內；沒有時：維持在台灣東岸外約 6 格
-  const thr=foe.filter(e=>isEsc(e)&&e.mag&&e.mag.asm>0),reachR=CVW.US.r+CVW.US.asmR-2;
+  const thr=foe.filter(e=>isEsc(e)&&aiArmed(e)),reachR=CVW.US.r+CVW.US.asmR-2;
   const sc=k=>{const h=TER[k],ag=cvAggr(u,h);
     if(thr.length){const dn=Math.min(...foe.filter(e=>isShip(e)).map(e=>hd(h,hexOf(e))));return thr.reduce((a,e)=>a+Math.max(0,SHIPW[e.type].asmR+kmH(40)-hd(h,hexOf(e))),0)*3+Math.max(0,dn-reachR)+Math.min(...tw.map(t=>hd(h,t)))*.02+ag;}
     const d=Math.min(...tw.map(t=>hd(h,t)));return Math.abs(d-kmH(120))+foe.reduce((a,e)=>a+Math.max(0,kmH(80)-hd(h,hexOf(e))),0)*.8+ag;};
