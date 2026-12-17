@@ -83,7 +83,7 @@ const cvReachOf=u=>u.type==='csg'?CVW.US.r+((u.wmag||0)>0?CVW.US.asmR:0):(u.cvi!
 // 航艦位置評分（越小越好）：想進入自己的打擊距離；受創（≤1 步）時離開對方打擊距離；友軍艦隊保持 5～10 格內互相掩護
 function cvAggr(u,h){
   let sc=0;const own=cvReachOf(u),me=u.side;
-  for(const f of S.units.filter(e=>e.side!==me&&(e.type==='cv'||e.type==='csg')&&alive(e))){
+  for(const f of aiView(me).filter(e=>e.side!==me&&(e.type==='cv'||e.type==='csg')&&aiAlive(e))){ // 真實情報模式：只看情報圖與編制
     const d=rd(h,hexOf(f)),er=cvReachOf(f);
     sc+=Math.max(0,d-own)*.4;                       // 迎擊：靠近到自己打得到
     if(u.hp<=1)sc+=Math.max(0,er+2-d)*3;            // 剩 1 步：撤出對方的打擊距離

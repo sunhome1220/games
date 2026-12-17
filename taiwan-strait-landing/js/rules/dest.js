@@ -17,7 +17,7 @@ function destStep(u){ // → 'land'|'arrive'|'moved'|'wait'|'stuck'|'hit'|null
   if(r&&r.kind==='land'){u.dest=null;S.sel=u;return 'land';}
   if(r&&r.kind==='sail'){doMove(u,T.k,'sail');u.dest=null;u.dhp=destHp(u);return 'arrive';}
   let best=null,bd=hd(hexOf(u),T),bs=-1;
-  for(const [k,v] of rc){if(v.kind!=='sail')continue;const q=hd(TER[k],T),s=-enemyAdj(k,'atk');if(q<bd||(q===bd&&best&&s>bs)){bd=q;best=k;bs=s;}}
+  for(const [k,v] of rc){if(v.kind!=='sail')continue;const q=hd(TER[k],T),s=-aiEnemyAdj(k,'atk');if(q<bd||(q===bd&&best&&s>bs)){bd=q;best=k;bs=s;}}
   if(!best){if(u.ship||rc.size>0){u.dest=null;return 'stuck';}return 'wait';} // 沒船可裝、還在大陸沿岸：留著目的地，等有船再走
   doMove(u,best,'sail');u.dhp=destHp(u);return 'moved';
 }
