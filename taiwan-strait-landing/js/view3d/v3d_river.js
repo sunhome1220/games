@@ -11,9 +11,19 @@ function v3RVFree(){
   for(const it of V3RV.labels){V3.scene.remove(it.sp);it.sp.material.dispose();}
   V3RV.bank=V3RV.water=null;V3RV.lakes=[];V3RV.labels=[];V3RV.sig='';
 }
+// 河口延伸到海裡（2026-12-16）：資料的第 0 點停在海岸線以內，帶狀河面會在陸地上「切斷」；順著出海方向補幾個點，直到進入海面，
+//  之後由 v3RVStrip 在海面那段把河面漸漸變透明、河口稍微展寬（喇叭形），像河水流進海裡。v3RVMouth.k＝補了幾個點（河名標籤位置要跟著往後移）。
+function v3RVMouth(pts,w0){
+  v3RVMouth.k=0;if(pts.length<2)return pts;
+  const [x0,z0]=pts[0],[x1,z1]=pts[1];let dx=x0-x1,dz=z0-z1;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
+  const step=Math.max(.5,w0*.7),ext=[];let x=x0,z=z0,sea=0;
+  for(let i=0;i<24&&sea<3;i++){x+=dx*step;z+=dz*step;ext.push([x,z]);if(v3Height(x,z)<=.02)sea++;}
+  if(sea<1)return pts; // 一直走不到海（內陸河）：不延伸
+  v3RVMouth.k=ext.length;return ext.reverse().concat(pts);
+}
 function v3RVList(){ // → [{n,pts:[[x,z]...]（世界座標，第 0 點＝河口／匯流點）,w0,w1,lb（標籤位置的點序號，null＝不標）}]
   const W=([lo,la])=>v3LL(lo,la),out=[],trunk={},sc=Math.max(.8,SC)*V3K;
-  for(const [n,P] of RIVERS){const pts=P.map(W);trunk[n]=pts;out.push({n,pts,w0:2.8*sc,w1:.7*sc,lb:Math.min(pts.length-1,2)});}
+  for(const [n,P] of RIVERS){const pts=P.map(W);trunk[n]=pts;out.push({n,pts:v3RVMouth(pts,2.8*sc),w0:2.8*sc,w1:.7*sc,lb:Math.min(pts.length-1,2)+(v3RVMouth.k||0),mouth:true});}
   for(const [p,n,P] of TRIBS){const pts=P.map(W);if(trunk[p])joinTrunk(pts,[trunk[p]],R*6*V3K);out.push({n,pts,w0:1.5*sc,w1:.5*sc,lb:Math.min(pts.length-1,2)});}
   if(typeof OUTER_RIVERS!=='undefined'){
     const land=([lo,la])=>{const [c,r]=llToRC(lo,la);return cellLand(c,r);},ORV=[];
@@ -38,21 +48,27 @@ function v3OnRiver(x,z,pad){ // 這一點是否在河面（含 pad 的緩衝）�
     const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz,t=L?Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L)):0;if(Math.hypot(x-(ax+dx*t),z-(az+dz*t))<=r)return true;}
   return false;
 }
-function v3RVStrip(rv,extra,pos,idx,grad){ // 一條河的帶狀網格（寬度＋extra），頂點加進 pos／idx
+function v3RVStrip(rv,extra,pos,idx,grad,alp){ // 一條河的帶狀網格（寬度＋extra），頂點加進 pos／idx；alp＝每個頂點的透明度（海面那段漸隱）
   const P=rv.pts,n0=P.length;let L=0;for(let i=0;i<n0-1;i++)L=Math.max(L,Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]));
   const S=rvSample(P,Math.max(1,Math.min(24,Math.ceil(L/.8)))),N=S.length;if(N<2)return;
   const base=pos.length/(3);
+  let sh=0;if(rv.mouth){while(sh<N-1&&v3Height(S[sh][0],S[sh][1])<=.02)sh++;} // sh＝第一個在陸地上的取樣點（海岸線）；之前的都在海面上
   for(let i=0;i<N;i++){const a=S[Math.max(0,i-1)],b=S[Math.min(N-1,i+1)];let tx=b[0]-a[0],tz=b[1]-a[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
-    const w=(rv.w1+(rv.w0-rv.w1)*(1-i/(N-1))+extra)/2,nx=-tz*w,nz=tx*w,[x,z]=S[i];
+    const fl=rv.mouth&&sh>0?1+.9*Math.max(0,1-i/(sh+5)):1, // 河口喇叭形：海岸線外與內側一小段稍微變寬
+      w=(rv.w1+(rv.w0-rv.w1)*(1-i/(N-1))+extra)/2*fl,nx=-tz*w,nz=tx*w,[x,z]=S[i];
+    const al=rv.mouth&&sh>0&&i<sh?Math.max(0,i/sh)**1.3:1; // 海面那段由岸邊往外漸漸透明（最外端 0）
     const y=Math.max(v3Height(x,z),v3Height(x+nx,z+nz),v3Height(x-nx,z-nz))+.06;
-    if(grad){pos.push(x+nx,y,z+nz,x,y+.02,z,x-nx,y,z-nz);if(i<N-1){const k=base+i*3;idx.push(k,k+1,k+3,k+1,k+4,k+3,k+1,k+2,k+4,k+2,k+5,k+4);}} // 三排頂點：左岸、河心、右岸（顏色由岸邊淺到河心深）
-    else{pos.push(x+nx,y,z+nz,x-nx,y,z-nz);if(i<N-1){const k=base+i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}}
+    if(grad){pos.push(x+nx,y,z+nz,x,y+.02,z,x-nx,y,z-nz);alp.push(al,al,al);if(i<N-1){const k=base+i*3;idx.push(k,k+1,k+3,k+1,k+4,k+3,k+1,k+2,k+4,k+2,k+5,k+4);}} // 三排頂點：左岸、河心、右岸（顏色由岸邊淺到河心深）
+    else{pos.push(x+nx,y,z+nz,x-nx,y,z-nz);alp.push(al,al);if(i<N-1){const k=base+i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}}
 }
 function v3RVMesh(list,extra,col,op,ro,grad){
-  const T=V3.T,pos=[],idx=[];for(const rv of list)v3RVStrip(rv,extra,pos,idx,grad);
+  const T=V3.T,pos=[],idx=[],alp=[];for(const rv of list)v3RVStrip(rv,extra,pos,idx,grad,alp);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);
-  if(grad){const e=new T.Color(V3RV_COL.edge),c=new T.Color(V3RV_COL.deep),cs=[];for(let i=0;i<pos.length/9;i++)cs.push(e.r,e.g,e.b,c.r,c.g,c.b,e.r,e.g,e.b);g.setAttribute('color',new T.Float32BufferAttribute(cs,3));}
-  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:grad?0xffffff:col,vertexColors:!!grad,transparent:true,opacity:op,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+  const e=new T.Color(V3RV_COL.edge),c=new T.Color(V3RV_COL.deep),cs=[];
+  if(grad){for(let i=0;i<pos.length/9;i++){const a=alp[i*3];cs.push(e.r,e.g,e.b,a,c.r,c.g,c.b,a,e.r,e.g,e.b,a);}}
+  else for(let i=0;i<alp.length;i++)cs.push(1,1,1,alp[i]);
+  g.setAttribute('color',new T.Float32BufferAttribute(cs,4)); // RGBA：A＝海面河口漸隱
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:grad?0xffffff:col,vertexColors:true,transparent:true,opacity:op,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
   m.renderOrder=ro;m.frustumCulled=false;V3.scene.add(m);return m;
 }
 function v3RVLabel(n,x,z){
