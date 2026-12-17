@@ -780,6 +780,29 @@ add('真實情報模式：玩家只能打情報圖上的目標（看不到的、
   r.push([await mis('?mission=port&ex=keelung&go=1&intel=fog')==='fog'&&await mis('?mission=port&ex=keelung&go=1')==='full','關卡：網址 intel=fog 開真實情報，沒帶＝經典']);
   return r;});
 
+add('參謀團：情報參謀只用己方情報圖（移動看不到的敵軍，判斷不變）；經典模式跟著真實變；設定可關','medium',async c=>{const r=[];
+  const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
+    const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
+  const go=async(mode,staff)=>{const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,hide:true,seed:11});await p.evaluate(a=>{$('#optIntel').value=a[0];$('#optStaff').value=a[1];},[mode,staff]);await L.startGame(p);return p;};
+  const probe=p=>p.evaluate(()=>{STAFF_C.k='';return staffHTML('atk')+'#'+JSON.stringify(staffReport('def'));});
+  const shove=p=>p.evaluate(()=>{let n=0; /* 雙方都把對方情報圖上沒有紀錄的單位搬到南部、戰力改 1 */
+    const h=TER[SPOT.kaohsiung];
+    for(const u of S.units){if(u.hp<=0||u.ship)continue;const M=S.intel[u.side==='atk'?'def':'atk'];if(M[u.id])continue;u.c=h.c;u.r=h.r;u.hp=1;n++;}
+    return n;});
+  let p=await go('fog','1');r.push([await adv(p,2)==='ok','真實情報：推到第 2 回合攻方階段']);
+  const v=await p.evaluate(()=>{staffRender();const el=$('#staff');return {vis:!el.hidden,txt:el.textContent,n:staffReport('atk').notes.length};});
+  r.push([v.vis&&/情報參謀/.test(v.txt)&&v.n>=1&&/信心/.test(v.txt)&&/依據/.test(v.txt)&&/風險/.test(v.txt),'人類攻方階段顯示參謀卡（判斷 '+v.n+' 則，含依據、信心、風險）']);
+  const a=await probe(p),n=await shove(p),b=await probe(p);
+  r.push([n>0&&a===b,'移動 '+n+' 個對方看不到的單位後，參謀判斷完全相同'+(a===b?'':'\n    前 '+a.slice(0,300)+'\n    後 '+b.slice(0,300))]);
+  r.push(...noErr(p,'參謀不偷看'));await p.close();
+  p=await go('full','1');r.push([await adv(p,2)==='ok','經典模式：推到第 2 回合']);
+  const a2=await probe(p);await p.evaluate(()=>{const h=TER[SPOT.kaohsiung];for(const u of S.units)if(u.side==='def'&&u.hp>0&&isLocG(u)){u.c=h.c;u.r=h.r;}});const b2=await probe(p);
+  r.push([a2!==b2&&/完全情報/.test(a2),'經典模式：參謀照真實單位判斷（標「完全情報」），搬動守軍後判斷改變']);
+  r.push(...noErr(p,'經典參謀'));await p.close();
+  p=await go('fog','0');r.push([await adv(p,2)==='ok','參謀關：推到第 2 回合']);
+  r.push([await p.evaluate(()=>{staffRender();return $('#staff').hidden;}),'設定「參謀團 關」時不顯示']);
+  await p.close();return r;});
+
 add('真實情報模式：畫面只顯示情報圖（問號標記、過時、資訊卡不洩漏）；經典模式畫面不變','medium',async c=>{const r=[];
   const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
     const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
