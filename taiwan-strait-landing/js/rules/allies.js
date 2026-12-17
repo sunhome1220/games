@@ -70,7 +70,7 @@ function mdtFire(t0){const m=mdtPiece();if(!m||m.acted||m.mag.asm<=0)return;cons
 // 美軍攻擊潛艦：射程內有艦艇就開火（60 km 內優先魚雷；120 km 內魚叉）。2026-12-11 修正：射程原本寫成裸格數 6（地圖改成每格 10 km 後只剩 60 km，魚叉打不到 60～120 km 的目標）
 // opt＝{w:'tp'|'hm', n}：玩家指定武器與枚數（魚雷每 2 枚一組、每組一次命中機會；一次接戰最多 4 枚＝4 具魚雷管★）；電腦不指定：魚雷 2 枚或魚叉 1 枚
 const SSN_R={tp:kmH(60),hm:kmH(120)},SSN_TUBES=4;
-const ssnTargets=(u,w)=>u.acted?[]:shipFoes(u,w?SSN_R[w]:SSN_R.hm).filter(e=>!w||(w==='tp'?u.tp>0:u.hm>0));
+const ssnTargets=(u,w)=>u.acted?[]:shipFoes(u,w?SSN_R[w]:SSN_R.hm).filter(e=>(!w||(w==='tp'?u.tp>0:u.hm>0))&&(rd(hexOf(u),hexOf(e))<=SSN_R.tp||aiSees('def',e))); // ★真實情報模式：魚雷距離內靠自己的聲納
 function ssnDetP(u,w){const dd=S.units.filter(e=>e.side==='atk'&&(e.type==='dd'||isEsc(e))&&alive(e)&&rd(hexOf(u),hexOf(e))<=kmH(80)).length;return Math.min(.65,(.1+.12*dd)*hkE()[1]*(w==='hm'?.5:1));}
 function ssnFire(u,tgt,opt){
   if(u.acted)return false;const ts=shipFoes(u,SSN_R.hm).filter(e=>rd(hexOf(u),hexOf(e))<=SSN_R.tp||aiSees('def',e));if(!ts.length)return false; // ★魚雷距離內靠自己的聲納；更遠要有情報圖上現行的紀錄

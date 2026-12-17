@@ -42,12 +42,14 @@ function heliNearCoast(t){
   const h=hexOf(t);return HELI_COAST.some(x=>hd(x,h)<=kmH(HELI.coast));
 }
 const heliDist=(b,t)=>Math.round(kmLL(rcToLL(TER[heliBaseK(b)].c,TER[heliBaseK(b)].r),rcToLL(t.c,t.r)));
-function heliShipT(b){
+function heliShipT(b){return aiOnly(b.side,heliShipT0(b));} // 真實情報模式：只列情報圖上現行的目標（PR 3-3，玩家與電腦同一套）
+function heliLandT(b){return aiOnly(b.side,heliLandT0(b));}
+function heliShipT0(b){
   if(!heliUp(b))return [];
   if(b.hf&&(heliSt().hf||0)<1)return [];
   return S.units.filter(e=>e.side===heliFoe(b)&&alive(e)&&atSea(e)&&HELI_SHIP[b.side].includes(e.type)&&heliNearCoast(e)&&heliDist(b,e)<=b.R);
 }
-function heliLandT(b){
+function heliLandT0(b){
   if(!heliUp(b))return [];
   if(b.hf&&(heliSt().hf||0)<1)return [];
   const atk=b.side==='atk'; // 共軍：只做近接支援，打離岸 30 km 內、已與共軍地面部隊接戰的守方地面旅

@@ -26,8 +26,8 @@ async function mapClickAt(pick){
   if(pick.far!=null){FARSEL=pick.far;S.sel=null;S.hover=null;renderInfo();return;}
   const k=pick.k;if(!k)return;FARSEL=null;S.baseSel=null;
   S.hover=k;const hitU=pick.id!=null?S.units.find(x=>x.id===pick.id):null;S.hoverId=hitU?hitU.id:null;
-  if(!humanTurn()){S.sel=hitU||unitAtVis(k)||null;render();return;}
-  let u=hitU||unitAtVis(k);
+  if(!humanTurn()){S.sel=intelClick(hitU||unitAtVis(k))||null;render();return;}
+  let u=intelClick(hitU||unitAtVis(k)); // 真實情報模式：看不到的敵軍、過時標記選不到
   if(u&&u.boundTo&&u.side===S.phase&&!(S.sel&&S.sel.side!==u.side)){const b=S.units.find(y=>y.id===u.boundTo);if(b&&alive(b))u=b;} // 點自己的運輸船＝選取船上的旅（旅不畫在海上）
   if(S.mode==='tom')S.mode=null;
   if((S.mode==='afS'||S.mode==='afL'||S.mode==='afC')&&afClick(u))return;

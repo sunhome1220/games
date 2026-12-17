@@ -47,12 +47,13 @@ function homeMission(id){
     misLvl(D)+'<h1>'+D.title+'</h1><div class="hm-brief">'+D.brief+'</div>'+
     '<section><h2>過關條件</h2><div>'+(D.goal||'').split('<br>')[0]+'</div></section><section><h2>評星</h2><ul class="hm-stars">'+st+'</ul></section>'+
     (D.tips?'<details class="hm-tips"><summary>提示（'+D.tips.length+'）</summary><ul>'+D.tips.map(t=>'<li>'+t+'</li>').join('')+'</ul></details>':'')+
-    (D.note?'<p class="hm-note">'+D.note+'</p>':'')+
+    (D.note?'<p class="hm-note">'+D.note+'</p>':'')+'<section><h2>情報模式</h2>'+misIntelHTML('hmIntel',localStorage.getItem('tsl-misIntel')==='fog'?'fog':'full')+'</section>'+
     '<div class="hm-go"><button type="button" class="ghost" id="hmCancel">返回</button>'+(D.skip?'<button type="button" class="ghost" id="hmFF" title="前面的回合由電腦代打、不播動畫，到「'+D.skip.desc+'」再交給你（跳過的回合仍算在時限內）">⏩ '+D.skip.label+'</button>':'')+'<button type="button" id="hmStart">開始任務</button></div></div>';
   homeFabSync();$('#home').scrollTop=0;
   $('#hmBack').onclick=homeMissions;$('#hmCancel').onclick=homeMissions;
-  $('#hmStart').onclick=()=>{homeSess('tsl-home','1');location.href=location.pathname+'?mission='+id+'&go=1';};
-  {const f=$('#hmFF');if(f)f.onclick=()=>{homeSess('tsl-home','1');location.href=location.pathname+'?mission='+id+'&go=1&ff=1';};}
+  const iq=()=>{const v=misIntelVal('hmIntel');try{localStorage.setItem('tsl-misIntel',v);}catch(e){}return v==='fog'?'&intel=fog':'';}; // 記住上次選的情報模式
+  $('#hmStart').onclick=()=>{homeSess('tsl-home','1');location.href=location.pathname+'?mission='+id+'&go=1'+iq();};
+  {const f=$('#hmFF');if(f)f.onclick=()=>{homeSess('tsl-home','1');location.href=location.pathname+'?mission='+id+'&go=1&ff=1'+iq();};}
   $('#hmStart').focus();
 }
 function homeOpen(){document.body.classList.add('onhome');$('#home').hidden=false;homeMain();$('#modal').hidden=true;}

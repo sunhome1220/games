@@ -52,7 +52,7 @@ function statsHTML(rows){
       '</td><td>'+x.n+' 局</td><td>攻方勝率 '+pct(x.w,x.n)+'%'+(x.n<8?'<span class="dd">（樣本少）</span>':'')+'</td></tr>').join('')+'<tr><td colspan="3"><b>結束時的立場</b></td></tr>'+
       up.sort((a,b)=>b.n-a.n).map(x=>'<tr><td>'+x.k+'</td><td>'+x.n+' 局</td><td>攻方勝率 '+pct(x.w,x.n)+'%'+(x.n<8?'<span class="dd">（樣本少）</span>':'')+'</td></tr>').join('')+'</tbody></table>';
   return '<div class="finw"><div class="fin-head"><div class="eyebrow">統計結果 · '+N+' 局</div>'+outs+
-    '<div class="dd">95% 信賴區間約 '+Math.round(lo*100)+'%～'+Math.round(hi*100)+'%。設定：第 '+$('#optT').value+' 回合判定、'+ERA[$('#optEra').value].n+'、'+optLabel('optBuild',$('#optBuild').value)+'、'+optLabel('optFx',$('#optFx').value)+(INTEL_UI?'、'+optLabel('optIntel',$('#optIntel').value):'')+'。雙方由電腦操作，事件決策與擲骰隨機。</div>'+
+    '<div class="dd">95% 信賴區間約 '+Math.round(lo*100)+'%～'+Math.round(hi*100)+'%。設定：第 '+$('#optT').value+' 回合判定、'+ERA[$('#optEra').value].n+'、'+optLabel('optBuild',$('#optBuild').value)+'、'+optLabel('optFx',$('#optFx').value)+'、'+optLabel('optIntel',$('#optIntel').value)+'。雙方由電腦操作，事件決策與擲骰隨機。</div>'+
     '<ul class="stk">'+takeaways.map(t=>'<li>'+t+'</li>').join('')+'</ul></div>'+
     '<div class="fin-body"><div class="fin-tools"><button class="lnk" id="accAll">全部展開</button><button class="lnk" id="accNone">全部收合</button></div>'+
     acc('攻方達成幾項條件','獲勝 '+pct(W,N)+'%・首都 '+pct(rows.filter(r=>r.tp).length,N)+'%・港口 '+pct(rows.filter(r=>r.pt).length,N)+'%・戰力 '+pct(rows.filter(r=>r.fo).length,N)+'%',

@@ -752,6 +752,34 @@ add('真實情報模式：電腦守方與盟軍不偷看——移動情報圖上
   r.push([a2!==b2,'經典模式：同樣移動攻方單位，守方判斷跟著改變（照舊看真實單位）']);
   r.push(...noErr(p,'經典模式'));await p.close();return r;});
 
+add('真實情報模式：玩家只能打情報圖上的目標（看不到的、過時標記點不到）、目標已轉移就落空；開關一律顯示、關卡可選','medium',async c=>{const r=[];
+  const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
+    const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
+  let p=await L.open(c.b,c.url,'?nohome=1',{fast:true,hide:true,seed:11});
+  r.push([await p.evaluate(()=>{const f=SETUP_PAGES.flatMap(x=>x.fields).find(x=>x.sel==='optIntel');return !!f&&!f.when;}),'設定頁的情報模式不用 ?debug=1 也顯示']);
+  await p.evaluate(()=>{$('#optIntel').value='fog';});await L.startGame(p);
+  r.push([await p.evaluate(()=>S.intelMode==='fog'),'沒有 ?debug=1 也能開真實情報模式']);
+  r.push([await adv(p,2)==='ok','推到第 2 回合攻方階段']);
+  const v=await p.evaluate(async()=>{const M=S.intel.atk,o={};
+    const hid=S.units.find(u=>u.side==='def'&&u.hp>0&&!M[u.id]&&canHitSub(u)&&!(u.ship&&atSea(u))); // 攻方完全看不到的守軍
+    if(hid){S.mode='strike';S.atkPend=null;S.sel=null;await mapClickAt({k:K(hid.c,hid.r),id:hid.id});o.hid={pend:!!S.atkPend,sel:S.sel===hid,strk:strikeable(hid)};S.mode=null;S.atkPend=null;S.sel=null;}
+    const st=Object.values(M).find(x=>x.lv==='stale'&&S.units.some(u=>u.id===x.id)); // 過時標記：點了選不到真實單位
+    if(st){const u=S.units.find(x=>x.id===st.id);S.mode='strike';await mapClickAt({k:K(st.c,st.r),id:st.id});o.st={pend:!!S.atkPend,sel:S.sel===u};S.mode=null;S.atkPend=null;S.sel=null;}
+    const ms=S.units.filter(m=>m.side==='def'&&isMsl(m)).some(m=>targets(m).some(t=>{const x=S.intel.def[t.id];return !x||x.lv==='stale';}));
+    o.lists=!ms&&!S.units.some(u=>u.side==='def'&&!M[u.id]&&strikeable(u)); // 目標清單只有現行紀錄
+    const cur=S.units.find(u=>u.side==='def'&&u.hp>0&&M[u.id]&&M[u.id].lv==='id'&&isLocG(u)&&!isLch(u)&&strikeable(u)); // 已辨識的地面旅：真實位置移走後打擊
+    if(cur){const n0=LOGN,hp=cur.hp,h=Object.values(TER).find(x=>x.isl==='TW'&&isLand(x)&&hd(x,hexOf(cur))===3);cur.c=h.c;cur.r=h.r;
+      S.fire=Math.max(S.fire,1);const f1=S.fire;strike(cur);o.mv={miss:S.log.filter(l=>l.n>n0).some(l=>/目標已轉移/.test(l.msg)),hp:cur.hp===hp,used:S.fire<f1};}
+    return o;});
+  r.push([!!v.hid&&!v.hid.pend&&!v.hid.sel&&!v.hid.strk,'點看不到的守軍所在的格子：選不到、打不到（'+JSON.stringify(v.hid)+'）']);
+  r.push([!v.st||(!v.st.pend&&!v.st.sel),'點過時標記：選不到真實單位（'+JSON.stringify(v.st||'本局沒有過時紀錄')+'）']);
+  r.push([v.lists,'守方飛彈與攻方火力打擊的目標清單只有情報圖上現行的紀錄']);
+  r.push([!!v.mv&&v.mv.miss&&v.mv.hp&&v.mv.used,'目標已轉移：打到空的陣地、目標沒受損、火力照樣消耗（'+JSON.stringify(v.mv)+'）']);
+  r.push(...noErr(p,'玩家目標'));await p.close();
+  const mis=async q=>{const p=await L.open(c.b,c.url,q,{fast:true,hide:true});await p.waitForFunction(()=>S&&S.started,null,{timeout:30000}).catch(()=>{});const m=await p.evaluate(()=>S.intelMode);await p.close();return m;};
+  r.push([await mis('?mission=port&ex=keelung&go=1&intel=fog')==='fog'&&await mis('?mission=port&ex=keelung&go=1')==='full','關卡：網址 intel=fog 開真實情報，沒帶＝經典']);
+  return r;});
+
 add('真實情報模式：畫面只顯示情報圖（問號標記、過時、資訊卡不洩漏）；經典模式畫面不變','medium',async c=>{const r=[];
   const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
     const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};

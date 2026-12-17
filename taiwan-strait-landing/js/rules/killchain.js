@@ -58,7 +58,7 @@ const isrF=()=>.8+.2*cnShare('isr');
 const hidOK=u=>!!u&&u.side==='def'&&!!u.hid&&alive(u)&&(isLch(u)||u.type==='sam');
 const hidCanToggle=u=>!!u&&u.side==='def'&&alive(u)&&(isLch(u)||u.type==='sam')&&S.started&&!S.over&&!S.sim&&!S.busy&&S.phase==='def'&&S.ctrl.def==='human';
 function setHide(u,on){if(!hidCanToggle(u))return false;u.hid=!!on;if(on)u.revealed=false;log((on?'隱蔽':'展開')+'：'+uname(u));return true;}
-const strikeable=u=>!hidOK(u)&&canHitSub(u)&&(!isLch(u)||lchFound(u,'bm')>0)&&(!isLocG(u)||gFound(u)>0); // 攻擊直升機開戰前已疏散，比照隱蔽中的地面部隊定位
+const strikeable=u=>!hidOK(u)&&canHitSub(u)&&(!isLch(u)||lchFound(u,'bm')>0)&&(!isLocG(u)||gFound(u)>0)&&aiSees('atk',u); // 攻擊直升機開戰前已疏散，比照隱蔽中的地面部隊定位；真實情報模式另要攻方情報圖上有現行的紀錄（放最後：不改變殺傷鏈判定的順序）
 function ssmHit(t,why){ // 一次精準命中：回傳戰報文字
   const k=takeInt(SSM.K,'ssmG:K')>=1?'K':takeInt(SSM.F/(1-SSM.K),'ssmG:F')>=1?'F':'M';
   if(k==='K'){
@@ -106,7 +106,8 @@ function fireMissile(m,t){
 }
 function strike(t,wp){ // wp：玩家在確認面板指定的火力（電腦與其他呼叫端不傳＝自動）
   if(window.__st)window.__st.push(t.type);
-  const h=hexOf(t),soft=!covered(h)&&!(t.type==='ssm'||t.type==='hmr'||t.type==='mlrs')||atSea(t),pk=fireTake(h,soft,false,wp);if(!pk)return false;S.stats.fire++;civHit('TW',h,'strike');
+  const mv=intelMoved('atk',t),h=mv||hexOf(t),soft=!covered(h)&&!(t.type==='ssm'||t.type==='hmr'||t.type==='mlrs')||atSea(t),pk=fireTake(h,soft,false,wp);if(!pk)return false;S.stats.fire++;civHit('TW',h,'strike');
+  if(mv){fxq({t:'air',at:[h.c,h.r],hit:false,tsea:h.t==='sea',org:orgPick('pla'),k:pk.hs?'hs':pk.k==='g'?'cm':'bm'});log('火力打擊 '+hname(h)+'：目標已轉移，打到空的陣地（情報圖上的位置已過時）');checkInstant();return;} // 真實情報模式：紀錄的位置已不是目標所在（PR 3-3）
   const mob=isLch(t); // 機動發射車：先過殺傷鏈（定位與時效）
   const need=Math.min(6,Math.max(2,5+terrCover(h)-((S.mods.strikeEase&&S.mods.strikeEase[S.turn])||0)));
   if(mob&&lchFound(t,pk.k==='g'?'cm':'bm')<=0){
