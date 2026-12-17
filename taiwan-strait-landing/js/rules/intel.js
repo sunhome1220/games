@@ -178,6 +178,15 @@ function aiOpp(side,k,v){ // 登陸格有沒有守軍（強攻）：真實情報
 }
 const aiCur=d=>!d.intelQ||(d.ref&&d.intelQ!=='stale'&&alive(d.ref)); // 可以實際打擊的目標：經典＝真實單位；真實情報＝現行紀錄
 const aiRef=d=>d.intelQ?d.ref:d;
+/* 電腦從規則函式拿到的真實目標清單（targets、escTargets、afShipT…）：真實情報模式只留 side 情報圖上現行的紀錄（PR 3-2）。
+   評分只用已辨識的兵種與戰力：沒辨識的目標用公式本身的「一般目標」值（aiVal 的 d），戰力用大小級別（紀錄的 sz＝滿編步數）。 */
+function aiRec(side,t){const m=S.intel&&S.intel[side];return (m&&t&&m[t.id])||null;}
+const aiSees=(side,t)=>{if(!fogOn())return true;const r=aiRec(side,t);return !!r&&r.lv!=='stale';};
+const aiKnows=(side,t)=>{if(!fogOn())return true;const r=aiRec(side,t);return !!r&&r.lv==='id';};
+const aiVal=(side,t,f,d)=>aiKnows(side,t)?f(t):d;
+const aiHp=(side,t)=>aiKnows(side,t)?t.hp:TYPES[t.type].hp;
+const aiKt=(side,t)=>aiKnows(side,t)?t.type:null; // 已知兵種（沒辨識＝null）
+const aiArmed=e=>e.intelQ?true:!!(e.mag&&e.mag.asm>0); // ★保守：看不到彈藥存量的敵艦視為還有反艦飛彈
 if(INTEL_UI)window.__intel=()=>({mode:S.intelMode,atk:S.intel&&S.intel.atk,def:S.intel&&S.intel.def,n:S.intel?{atk:intelCount('atk'),def:intelCount('def')}:null,h:S.intel&&S.intel.h});
 /* ---------- 畫面（PR 2-1）：玩家只看到自己的情報圖 ----------
    intelSide()＝畫面視角：null＝上帝視角（經典模式、影片、觀戰、電腦對電腦）；'atk'／'def'＝只看該方的情報圖。
