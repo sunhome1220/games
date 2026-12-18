@@ -154,7 +154,7 @@ let CARDHTML=null;
 document.addEventListener('click',e=>{
   if(e.target.closest('#btnHide')){if(S.sel)setHide(S.sel,!S.sel.hid);render();return;}
 });
-$('#info').addEventListener('click',e=>{
+document.addEventListener('click',e=>{ // 文件層委派：手機上資訊卡搬到 #ucBody，綁在 #info 收不到點擊（「詳細資料」鈕才會沒反應）
   const b=e.target.closest('#btnDetail');if(!b||!CARDHTML)return;
   const t=document.createElement('div');if(b.dataset.id)t.setAttribute('data-id',b.dataset.id);else t.setAttribute('data-far',b.dataset.far);
   const h=CARDHTML(t);if(!h)return;
