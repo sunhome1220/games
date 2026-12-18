@@ -34,8 +34,8 @@ function landmarkSVG(){ // 名稱：白底圓角標籤（同基地標籤 .mlp �
   const s=R*.055;let o='<g class="lmk">'; // 台北101 一直顯示（class lm-on）；其他地標放到最大才顯示
   for(const [n,lon,lat,g0,ly] of LANDMARKS){
     const [c,r]=llToRC(lon,lat),h=TER[K(c,r)],p=llPx(lon,lat),x=p[0],y=p[1]-(h?elev(h):0),g=typeof g0==='function'?g0():g0,fs=3.4,w=n.length*fs+2.6,t=ly==null?1.2:ly;
-    o+='<g'+(n==='台北101'?' class="lm-on"':'')+' data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+s.toFixed(3)+')">'+g+
-      '<g class="lmp"><rect x="'+(-w/2).toFixed(1)+'" y="'+t+'" width="'+w.toFixed(1)+'" height="'+(fs+2.2).toFixed(1)+'" rx="1.4"/><text y="'+(t+fs*.86+1.1).toFixed(2)+'" text-anchor="middle">'+n+'</text></g></g>';
+    o+='<g'+(n==='台北101'?' class="lm-on"':'')+' data-x="'+x.toFixed(1)+'" data-y="'+y.toFixed(1)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+s.toFixed(3)+')">'+g+(n==='台北101'?'':
+      '<g class="lmp"><rect x="'+(-w/2).toFixed(1)+'" y="'+t+'" width="'+w.toFixed(1)+'" height="'+(fs+2.2).toFixed(1)+'" rx="1.4"/><text y="'+(t+fs*.86+1.1).toFixed(2)+'" text-anchor="middle">'+n+'</text></g>')+'</g>';
   }
   return o+'</g>';
 }

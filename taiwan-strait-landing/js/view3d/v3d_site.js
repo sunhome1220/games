@@ -134,6 +134,7 @@ function v3LMBuild(){
     const c=v3LL(lon,lat),g=new T.Group();g.position.set(c[0],v3Height(c[0],c[1]),c[1]);
     const ys=V3LM_YS[n]||1,sc=V3LM_S[n]||1,top=f(g,k,{c})*ys*sc;if(ys!==1||sc!==1)g.scale.set(sc,sc*ys,sc);g.visible=false;V3.scene.add(g);
     const it={n,g,sp:null,e:null};V3LM.items.push(it);
+    if(n==='台北101')continue; // 101 不需要名稱標籤
     const e=v3LMLabel(n);if(e.dead)continue;
     const sp=new T.Sprite(new T.SpriteMaterial({transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false,opacity:0}));sp.renderOrder=3;sp.visible=false;
     sp.position.set(g.position.x,g.position.y+top,g.position.z);V3.scene.add(sp);it.sp=sp;it.e=e;
