@@ -56,6 +56,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 #unitp p{margin:6px 0 0;font-size:12px;color:#d8d2c4}
 #hud.m1 .lbl:not(.far):not(.main){display:none!important}
 #hud.m2{display:none}
+#hud:not(.dh) .lbl.room{display:none!important}
+#hud.dh .lbl:not(.room){display:none!important}
+.lbl.room{background:rgba(184,149,90,.95);color:#1a1408;font-size:12px;font-weight:700}.lbl.room::after{border-color:rgba(184,149,90,.95)}
 #tog{position:absolute;right:12px;top:76px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #tog button{min-height:40px;padding:0 14px;font-size:14px}
 #compass{position:absolute;right:14px;top:14px;width:52px;height:52px;border-radius:50%;background:rgba(20,24,30,.6);display:grid;place-items:center}
@@ -90,7 +93,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
   </div>
   <div id="bar">
     <div id="tabs" role="tablist">
-      <button data-tab="ext" class="on">外觀</button><button data-tab="nbh">周邊</button><button data-tab="fac">公設</button><button data-tab="vw">景觀</button>
+      <button data-tab="ext" class="on">外觀</button><button data-tab="nbh">周邊</button><button data-tab="fac">公設</button><button data-tab="vw">景觀</button><button data-tab="a7">A7 室內</button>
     </div>
     <div id="views">
       <button id="v-hero" data-g="ext" class="on">完工外觀</button>
@@ -104,6 +107,12 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
       <button id="v-garden" data-g="fac">中庭花園</button>
       <button id="v-drive" data-g="fac">車道出入口</button>
       <button id="v-rooftop" data-g="fac">頂樓配置</button>
+      <button id="v-a7plan" data-g="a7">格局俯視</button>
+      <button id="v-a7liv" data-g="a7">客廳</button>
+      <button id="v-a7kit" data-g="a7">餐廚</button>
+      <button id="v-a7mbr" data-g="a7">主臥</button>
+      <button id="v-a7br3" data-g="a7">第三房</button>
+      <button id="v-a7ent" data-g="a7">玄關</button>
       <button id="v-unit" data-g="vw">住戶視野</button>
       <button id="v-roof" data-g="vw">頂樓看 101</button>
       <button id="v-fwv" data-g="vw">望大稻埕</button>
@@ -148,6 +157,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
         <li>新店溪、環河快速道路<span>東側約 550 公尺</span></li>
         <li>台64 快速道路<span>北側，跨大漢溪</span></li>
         <li>周邊山景（實際地形）<span>北側大屯山 1092 m、七星山 1120 m、面天山 977 m（約 17 公里），西北觀音山 616 m，西側林口台地，南側新店、土城丘陵</span></li>
+        <li>24F A7 室內格局<span>依官方「A2 相似 A3．A7．A8 傢俱配置參考圖」建模（A7 為 A2 旋轉 180°）：3 房（主臥、次臥、第三房）、1 衛浴、開放式客餐廚、工作陽台與臥室陽台；尺寸依圖面比例換算，傢俱為示意。可在「A7 室內」切換格局俯視與各房間視角</span></li>
         <li>周邊地標建築<span>板橋：百揚大樓 220.6 m、新巨蛋 189 m、板信雙子星 183 m、馥華艾美 172 m、新北市政府 140.5 m、板橋車站；新莊：遠雄九五 184 m、宏匯 i-Tower 180.6 m；三重：群光電子總部 181.6 m、捷運三重站聯開 145 m、麗寶之星；台北：新光摩天大樓、南山廣場、國泰置地、總統府、中正紀念堂、圓山大飯店、大巨蛋、美麗華摩天輪（高度依維基百科高樓列表，位置與外型為概略）</span></li>
         <li>新北大橋<span>北側約 1.6 公里，環河快速道路跨二重疏洪道；倒 Y 型單塔（136 m）對稱斜張橋，52 束鋼纜，夜間七彩光雕</span></li>
         <li>煙火觀賞（示意）<span>台北 101 跨年、大稻埕夏季煙火從頂樓都看得到；淡江大橋跨年煙火大多被觀音山擋住，只有高空的煙火露出山稜</span></li>
@@ -466,25 +476,7 @@ LM.floor.map.needsUpdate=true;LM.floor.map.repeat.set(3,2.5);LM.marble.map.repea
   const railG=new T.MeshStandardMaterial({color:0xb8955a,metalness:.8,roughness:.35});
   for(const[w,x,z,ry]of[[22.5,0,12.3,0],[22.5,0,-12.3,0],[24.5,11.3,0,Math.PI/2],[24.5,-11.3,0,Math.PI/2]]){const g=new T.Mesh(new T.PlaneGeometry(w,1.2),glassW);g.position.set(x,RY+.6,z);g.rotation.y=ry;tower.add(g);const r=tAdd(new T.BoxGeometry(w,.08,.1),railG,x,RY+1.22,z);r.rotation.y=ry}
  }
- // 24F A7 室內（背面、面東南）
- {const fy=PH+19*FH,wood=new T.MeshStandardMaterial({color:0xb08a62,roughness:.6}),wallM=new T.MeshStandardMaterial({color:0xf1ece2,roughness:.9,side:T.DoubleSide}),
-   cur=new T.MeshStandardMaterial({color:0xe6dccb,roughness:1,side:T.DoubleSide}),fr=new T.MeshStandardMaterial({color:0x2b2b2d,metalness:.5,roughness:.4}),
-   gl=new T.MeshStandardMaterial({color:0xbfd8e6,transparent:true,opacity:.12,roughness:.02,metalness:.3,depthWrite:false,side:T.DoubleSide});
-  const x0=-8.6,x1=-1.4,cx=(x0+x1)/2,W=x1-x0,z0=-11.9,z1=-3;
-  const pl=(w,h,mat,x,y,z,rx,ry)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);tower.add(m);return m};
-  pl(W,z1-z0,wood,cx,fy+.05,(z0+z1)/2,-Math.PI/2);pl(W,z1-z0,wallM,cx,fy+3,(z0+z1)/2,Math.PI/2);
-  pl(z1-z0,3,wallM,x0,fy+1.5,(z0+z1)/2,0,Math.PI/2);pl(z1-z0,3,wallM,x1,fy+1.5,(z0+z1)/2,0,-Math.PI/2);pl(W,3,wallM,cx,fy+1.5,z1,0,0);
-  pl(W,2.6,gl,cx,fy+1.4,z0-.02);
-  for(const x of[x0+.1,cx-1.2,cx+1.2,x1-.1])tAdd(new T.BoxGeometry(.1,2.7,.12),fr,x,fy+1.4,z0);
-  tAdd(new T.BoxGeometry(W,.12,.15),fr,cx,fy+2.72,z0);tAdd(new T.BoxGeometry(W,.12,.15),fr,cx,fy+.08,z0);
-  for(const s of[-1,1])pl(.9,2.8,cur,cx+s*(W/2-.55),fy+1.45,z0+.25);
-  // 陽台與玻璃欄杆
-  tAdd(new T.BoxGeometry(W,.2,1.6),M.stone,cx,fy,z0-.85);pl(W,1.1,gl,cx,fy+.65,z0-1.62);tAdd(new T.BoxGeometry(W,.06,.08),fr,cx,fy+1.2,z0-1.62);
-  // 沙發與茶几
-  tAdd(new T.BoxGeometry(2.6,.45,.9),new T.MeshStandardMaterial({color:0x3b4a5c,roughness:.9}),cx,fy+.3,z0+3.4);tAdd(new T.BoxGeometry(2.6,.5,.2),new T.MeshStandardMaterial({color:0x3b4a5c,roughness:.9}),cx,fy+.7,z0+3.8);
-  tAdd(new T.CylinderGeometry(.45,.45,.4,20),wood,cx,fy+.25,z0+2.2);
-  window.A7={x:cx,y:fy+1.5,z:z0+2.9};
- }
+ // （24F A7 室內改由下方 A7G 依官方家配圖建立）
  // 腰帶
  for(const y of[PH+10*FH,PH+22*FH])tAdd(new T.BoxGeometry(44.6,.5,25.4),M.stone,0,y,0);
 }
@@ -495,6 +487,90 @@ const NR=[-RD[1],RD[0]];const SITE={x:TW[0]+NR[0]*37,z:TW[1]+NR[1]*37};
 tower.position.set(SITE.x,0,SITE.z);
 tower.rotation.y=Math.atan2(-NR[0],-NR[1]);
 tower.updateMatrixWorld(true);const LW=(x,y,z)=>{const v=tower.localToWorld(new T.Vector3(x,y,z));return [v.x,v.y,v.z]};           // 正面朝文化路（西北）
+/* ---------- 24F A7 室內格局（依官方「A2 相似 A3．A7．A8 傢俱配置參考圖」，A7 為 A2 旋轉 180°；1 px ≈ 0.98 cm） ---------- */
+const A7G=new T.Group();A7G.position.copy(tower.position);A7G.rotation.y=tower.rotation.y;S.add(A7G);
+const A7R=[];   // 房間標籤
+{const s=.0098,FY=PH+19*FH,WH=2.8,X=u=>-8.3+(u-262)*s,Zc=v=>-12.4+(v-128)*s,PT=(u,v)=>[X(u),Zc(v)];
+ const M7=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.75,metalness:0},o));
+ const mWall=M7(0xf3efe7,{side:T.DoubleSide}),mWood=M7(0xc49a6c,{roughness:.6}),mWoodD=M7(0x8a6646),mMarble=M7(0xeae5dc,{roughness:.25}),mTileG=M7(0xb9bcbd),mTileB=M7(0xd9d4cc),
+   mWhite=M7(0xfafafa,{roughness:.4}),mFab=M7(0xdcd3c3,{roughness:1}),mFabG=M7(0x8c9a8a,{roughness:1}),mDark=M7(0x2e2f33,{roughness:.4,metalness:.3}),mRug=M7(0xb9c99a,{roughness:1}),
+   mGlass=new T.MeshStandardMaterial({color:0xcfe3ee,transparent:true,opacity:.18,roughness:.05,metalness:.2,depthWrite:false,side:T.DoubleSide}),mFrame=M7(0x3a3a3c,{metalness:.5,roughness:.4}),
+   mPlant=M7(0x4f8a3c),mPink=M7(0xc98f8a),mDoor=M7(0xa98761);
+ const box=(w,h,d,m,x,y,z,ry)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,FY+y,z);if(ry)o.rotation.y=ry;A7G.add(o);return o};
+ const R=(u0,v0,u1,v1,h,m,y=0)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1);return box(Math.abs(x1-x0),h,Math.abs(z1-z0),m,(x0+x1)/2,y+h/2,(z0+z1)/2)};  // 依平面圖矩形擺放
+ const floor=(u0,v0,u1,v1,m)=>R(u0,v0,u1,v1,.04,m,.02);
+ // 牆：沿 u 或 v 方向，openings=[[a,b,底,頂]]（門窗洞口，單位 px 與 m）
+ const wall=(u0,v0,u1,v1,t,ops=[])=>{const hor=v0===v1,a0=hor?u0:v0,a1=hor?u1:v1;let segs=[[a0,a1,0,WH]];
+   for(const[o0,o1,b,tp]of ops){const n=[];for(const g of segs){if(o1<=g[0]||o0>=g[1]){n.push(g);continue}if(o0>g[0])n.push([g[0],o0,0,WH]);if(o1<g[1])n.push([o1,g[1],0,WH])}segs=n;
+     if(b>0)segs.push([o0,o1,0,b,'sill']);if(tp<WH)segs.push([o0,o1,tp,WH,'head'])}
+   for(const[p,q,y0,y1]of segs){if(q-p<1)continue;if(hor)R(p,v0-t/2,q,v0+t/2,y1-y0,mWall,y0);else R(u0-t/2,p,u0+t/2,q,y1-y0,mWall,y0)}};
+ const glass=(u0,v0,u1,v1,y0,y1)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),hor=v0===v1,L=hor?Math.abs(x1-x0):Math.abs(z1-z0);
+   const g=new T.Mesh(new T.PlaneGeometry(L,y1-y0),mGlass);g.position.set((x0+x1)/2,FY+(y0+y1)/2,(z0+z1)/2);if(!hor)g.rotation.y=Math.PI/2;A7G.add(g);
+   const f=(w,h,d,x,y,z)=>box(w,h,d,mFrame,x,y,z);if(hor){f(L,.05,.06,(x0+x1)/2,y0,z0);f(L,.05,.06,(x0+x1)/2,y1,z0);f(.05,y1-y0,.06,x0,(y0+y1)/2,z0);f(.05,y1-y0,.06,x1,(y0+y1)/2,z0)}
+   else{f(.06,.05,L,x0,y0,(z0+z1)/2);f(.06,.05,L,x0,y1,(z0+z1)/2);f(.06,y1-y0,.05,x0,(y0+y1)/2,z0);f(.06,y1-y0,.05,x0,(y0+y1)/2,z1)}};
+ const door=(u0,v0,u1,v1)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),hor=v0===v1;box(hor?Math.abs(x1-x0)-.06:.04,2.1,hor?.04:Math.abs(z1-z0)-.06,mDoor,(x0+x1)/2+(hor?0:.35),1.05,(z0+z1)/2+(hor?.35:0),hor?0:0)};
+ // 地坪
+ floor(530,128,812,955,mMarble);floor(275,345,520,720,mWood);floor(275,725,520,950,mWood);floor(812,405,1008,710,mWood);floor(812,710,1008,910,mTileB);floor(812,150,1008,400,mTileG);floor(262,222,405,345,mTileG);
+ // 外牆與分間牆
+ const T1=14,T2=10;
+ wall(530,128,812,128,T1,[[545,800,1.0,2.4]]);glass(545,128,800,128,1.0,2.4);                     // 廚房窗（外牆）
+ R(405,128,530,345,WH,mWall);                                                                        // 結構柱
+ wall(262,222,262,955,T1,[[440,650,.9,2.4],[760,905,.9,2.4]]);glass(262,440,262,650,.9,2.4);glass(262,760,262,905,.9,2.4);  // 臥室窗
+ wall(262,955,1020,955,T1,[[705,805,0,2.1]]);                                                       // 大門
+ wall(1015,400,1015,955,T1);
+ wall(275,345,520,345,T2,[[285,400,0,2.2]]);glass(285,345,400,345,0,2.2);                           // 主臥→陽台落地門
+ wall(520,345,520,720,T2,[[410,495,0,2.1]]);wall(275,720,520,720,T2);
+ wall(520,725,520,950,T2,[[860,945,0,2.1]]);
+ wall(812,150,812,400,T2,[[205,285,0,2.1]]);glass(812,205,812,285,0,2.1);                           // 廚房→工作陽台
+ wall(812,400,1015,400,T2,[[830,900,1.0,2.1]]);glass(830,400,900,400,1.0,2.1);
+ wall(812,400,812,710,T2,[[415,495,0,2.1]]);wall(812,710,1015,710,T2);
+ wall(812,710,812,910,T2,[[820,900,0,2.1]]);wall(812,910,1015,910,T2,[[830,1000,1.2,2.2]]);
+ // 陽台與工作陽台欄杆
+ R(262,222,405,226,1.1,mGlass);R(262,222,266,345,1.1,mGlass);R(820,148,1008,152,1.1,mGlass);
+ // 天花板（俯視格局時隱藏）
+ const ceil=R(262,128,1020,955,.05,mWhite,WH);ceil.material=M7(0xffffff,{side:T.DoubleSide});A7G.userData.ceil=ceil;
+ // 廚房：L 型流理台、水槽、爐台、冰箱、餐桌
+ R(535,135,805,195,.9,mWhite);R(535,135,805,195,.04,mMarble,.9);R(670,145,735,185,.02,mDark,.94);
+ R(535,195,595,300,.9,mWhite);R(535,195,595,300,.04,mMarble,.9);R(540,220,590,290,.02,mDark,.94);
+ R(533,315,600,382,1.85,M7(0xd8dadc,{metalness:.4,roughness:.3}));R(535,135,805,165,.7,mWhite,1.65);
+ R(685,322,805,385,.04,mWoodD,.74);for(const[u,v]of[[690,325],[795,325],[690,380],[795,380]])R(u-4,v-4,u+4,v+4,.74,mDark);
+ for(const[u,v]of[[700,290],[770,290],[700,400],[770,400]]){R(u-20,v-15,u+20,v+15,.45,mFab);R(u-20,v+(v<350?-18:12),u+20,v+(v<350?-12:18),.85,mFab)}
+ R(735,330,745,340,.1,mPlant,.8);
+ // 客廳：沙發、茶几、單椅、電視、地毯、植栽
+ R(555,540,795,800,.015,mRug,.04);
+ R(538,565,605,772,.42,mFabG);R(538,565,558,772,.85,mFabG);for(const v of[575,765])R(538,v-10,605,v+10,.6,mFabG);
+ R(560,585,580,605,.12,mPink,.45);
+ R(645,620,710,700,.4,mWoodD);R(655,690,700,700,.02,mPlant,.4);
+ R(612,500,682,562,.45,mFab);R(612,500,682,515,.8,mFab);
+ R(785,600,800,750,.9,mWoodD,.0);R(796,610,804,740,.6,mDark,.95);
+ R(540,505,575,545,.9,mPlant);R(545,780,605,815,.45,mWoodD);
+ // 主臥：雙人床、床頭櫃、書桌、衣櫃
+ R(278,485,462,636,.5,mWhite);R(278,485,300,636,1.05,mWoodD);R(300,490,345,630,.12,mFab,.5);R(340,520,370,560,.1,mPink,.55);
+ for(const v of[468,652])R(280,v-14,312,v+14,.5,mWoodD);
+ R(280,350,520,402,.75,mWood);R(345,405,380,440,.85,mFab);R(410,352,520,400,.5,mWood,.75);
+ R(280,670,518,718,2.3,mWood);
+ // 次臥：單人床、書桌、衣櫃
+ R(278,735,378,915,.48,mWhite);R(278,735,378,752,.95,mWoodD);R(300,760,350,790,.12,mFab,.48);
+ R(380,740,462,790,.75,mWood);R(400,795,430,825,.85,mFab);R(465,735,518,815,2.1,mWood);
+ // 小孩房（第三房）：雙人床、衣櫃
+ R(818,562,1002,706,.5,mWhite);R(985,562,1002,706,1.0,mWoodD);R(940,580,985,690,.12,mFab,.5);R(940,615,965,645,.1,mPink,.55);
+ R(945,410,1000,520,2.1,mWood);
+ // 浴室：馬桶、淋浴、洗手台
+ R(835,760,875,830,.42,mWhite);R(838,745,872,765,.75,mWhite);
+ R(940,830,1005,900,.85,mWhite);R(950,840,995,890,.02,mTileG,.86);R(1000,830,1005,900,.8,M7(0xe6eef2,{metalness:.6,roughness:.1}),1.0);
+ R(880,720,1005,800,.02,mTileG,.02);R(880,718,1005,722,2.0,mGlass);
+ // 工作陽台：冷氣主機、洗衣機、熱水器
+ R(912,168,1000,200,.6,mWhite);R(938,212,1000,275,.85,mWhite);{const[x,z]=PT(970,325);box(.45,.7,.45,mWhite,x,1.5,z)}
+ // 陽台植栽、主臥陽台
+ {const[x,z]=PT(300,260);box(.5,.6,.5,mPlant,x,.3,z)}
+ A7G.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
+ const lab=(t,u,v)=>{const[x,z]=PT(u,v);A7R.push([t,x,z])};
+ lab('客廳',670,660);lab('餐廳',745,355);lab('廚房',660,230);lab('主臥',390,560);lab('次臥',330,850);lab('第三房',900,620);lab('浴室',910,800);lab('工作陽台',910,260);lab('陽台',330,285);lab('玄關',755,900);
+ window.A7I={PT,FY,X,Zc};
+ // 室內燈光
+ {const l=new T.PointLight(0xfff0dd,.9,14,2);const[x,z]=PT(670,600);l.position.set(x,FY+2.5,z);A7G.add(l);const l2=new T.PointLight(0xfff0dd,.6,10,2);const[x2,z2]=PT(400,560);l2.position.set(x2,FY+2.5,z2);A7G.add(l2);const l3=new T.PointLight(0xfff0dd,.5,9,2);const[x3,z3]=PT(910,600);l3.position.set(x3,FY+2.5,z3);A7G.add(l3)}
+}
+
 // 站點座標：du 沿文化路（往東北為正）、v 距文化路中心線（往基地為正）
 const SW=(du,v)=>[SITE.x+du*RD[0]+(v-37)*NR[0],SITE.z+du*RD[1]+(v-37)*NR[1]];
 /* ---- 4 米退縮人行步道＋既有人行道 ---- */
@@ -847,6 +923,7 @@ const L=[
  ['雙十路','road',[P(470,890)[0],2,P(470,890)[1]]],
  ['台64 快速道路','road',[P(300,385)[0],22,P(300,385)[1]]],
  ['台64 大漢溪橋','road',[P(700,120)[0],28,P(700,120)[1]]],
+ ...A7R.map(([t,x,z])=>[t,'room',LW(x,PH+19*FH+.4,z),80]),
  ...LMK.map(l=>[l.name,'far',[l.x,l.top+4,l.z],22000]),
  ['七星山（1120 m）','far',TER.peak(25.1697,121.5546),40000],
  ['大屯山（1092 m）','far',TER.peak(25.1766,121.5222),40000],
@@ -868,9 +945,9 @@ const L=[
 ].map(([t,c,p,mx])=>{const d=document.createElement('div');d.className='lbl '+c;d.textContent=t;{const g=c==='far'?28:14,dx=c==='far'?22:12;d.style.setProperty('--L',Math.hypot(g,dx)+'px');d.style.setProperty('--a',(Math.atan2(dx,g)*180/Math.PI)+'deg')}hud.appendChild(d);return {d,p:new T.Vector3(...p),mx:mx||3200,gap:c==='road'?0:c==='far'?28:14,dx:c==='road'?0:c==='far'?22:12}});
 const v3=new T.Vector3();
 let lf=0;const occRay=new T.Raycaster();
-function occl(){for(const l of L){const d=cam.position.distanceTo(l.p);occRay.set(cam.position,l.p.clone().sub(cam.position).normalize());occRay.far=d-3;l.occ=occRay.intersectObject(tower,true).some(h=>!h.object.material.transparent&&h.object.material.side!==T.DoubleSide)}}
+function occl(){for(const l of L){if(!tower.visible){l.occ=false;continue}const d=cam.position.distanceTo(l.p);occRay.set(cam.position,l.p.clone().sub(cam.position).normalize());occRay.far=d-3;l.occ=occRay.intersectObject(tower,true).some(h=>!h.object.material.transparent&&h.object.material.side!==T.DoubleSide)}}
 function labels(){if(++lf%15===1)occl();
-  const w=view.clientWidth,h=view.clientHeight;const inside=Math.hypot(cam.position.x-SITE.x,cam.position.z-SITE.z)<22&&cam.position.y<12;hud.style.display=inside?'none':'';if(inside)return;
+  const w=view.clientWidth,h=view.clientHeight;const A7C=window.__A7C||(window.__A7C=new T.Vector3(...LW(window.A7I.X(641),window.A7I.FY+1.5,window.A7I.Zc(540))));const inside=(Math.hypot(cam.position.x-SITE.x,cam.position.z-SITE.z)<22&&cam.position.y<12)||(tower.visible&&cam.position.distanceTo(A7C)<6.5);hud.style.display=inside?'none':'';if(inside)return;
   const cand=[];
   for(const l of L){v3.copy(l.p).project(cam);
     const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&cam.position.distanceTo(l.p)<l.mx&&!l.occ;
@@ -893,7 +970,8 @@ const sx=SITE.x,sz=SITE.z,st=P(420,640);
 
 const FP=(p,t)=>{const P0=new T.Vector3(...p),d=new T.Vector3(...t).sub(P0).normalize().multiplyScalar(.3);return{p,t:[P0.x+d.x,P0.y+d.y,P0.z+d.z]}};
 const RE=(tx,ty,tz,zoom)=>{const l=tower.worldToLocal(new T.Vector3(tx,0,tz));const a=Math.atan2(l.x,l.z),r=Math.min(10.6/Math.abs(Math.sin(a)||1e-6),11.6/Math.abs(Math.cos(a)||1e-6))-3.2;return Object.assign(FP(LW(Math.sin(a)*r,CORE_TOP+3.1,Math.cos(a)*r),[tx,ty,tz]),{zoom:zoom||1})};
-const V={bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.3)})(),tp:(()=>{const[x,z]=GEO(25.045,121.52);return RE(x,90,z,1.5)})(),xz:(()=>{const[x,z]=GEO(25.061,121.452);return RE(x,110,z,1.3)})(),mtn:(()=>{const q=TER.peak(25.1766,121.5222);return RE(q[0],500,q[2],1.4)})(),fwv:(()=>{const[dx,dz]=GEO(25.0594,121.5067);return RE(dx,190,dz,1.6)})(),tk:RE(TK.c.x,230,TK.c.z,2.4),rooftop:{p:LW(-14,CORE_TOP+30,-30),t:LW(0,CORE_TOP,0)},drive:{p:[...((p)=>[p[0],9,p[1]])(__GLOCAL(-9,-46))],t:[...((p)=>[p[0],1,p[1]])(__GLOCAL(-13,-15))]},
+const A7V=(u,v,lu,lv,h=1.55)=>{const I=window.A7I;return FP(LW(I.X(u),I.FY+h,I.Zc(v)),LW(I.X(lu),I.FY+1.1,I.Zc(lv)))};
+const V={a7plan:(()=>{const I=window.A7I;return{p:LW(I.X(641)+2,I.FY+15,I.Zc(560)+8),t:LW(I.X(641),I.FY,I.Zc(560))}})(),a7liv:A7V(770,900,600,180),a7kit:A7V(760,470,560,180),a7mbr:A7V(490,700,280,480),a7br3:A7V(840,440,1000,690),a7ent:A7V(755,930,680,560),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.3)})(),tp:(()=>{const[x,z]=GEO(25.045,121.52);return RE(x,90,z,1.5)})(),xz:(()=>{const[x,z]=GEO(25.061,121.452);return RE(x,110,z,1.3)})(),mtn:(()=>{const q=TER.peak(25.1766,121.5222);return RE(q[0],500,q[2],1.4)})(),fwv:(()=>{const[dx,dz]=GEO(25.0594,121.5067);return RE(dx,190,dz,1.6)})(),tk:RE(TK.c.x,230,TK.c.z,2.4),rooftop:{p:LW(-14,CORE_TOP+30,-30),t:LW(0,CORE_TOP,0)},drive:{p:[...((p)=>[p[0],9,p[1]])(__GLOCAL(-9,-46))],t:[...((p)=>[p[0],1,p[1]])(__GLOCAL(-13,-15))]},
  roof:(()=>{const l=tower.worldToLocal(new T.Vector3(T101[0],0,T101[1]));const a=Math.atan2(l.x,l.z),r=Math.min(10.6/Math.abs(Math.sin(a)||1e-6),11.6/Math.abs(Math.cos(a)||1e-6))-3.2;return Object.assign(FP(LW(Math.sin(a)*r,CORE_TOP+3.1,Math.cos(a)*r),[T101[0],150,T101[1]]),{zoom:2.2})})(),
  unit:null,
  hero:{p:[...((p)=>[p[0],2.5,p[1]])(SW(-30,-58))],t:[sx,72,sz]},
@@ -907,7 +985,7 @@ const V={bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.3)})(),tp:((
 };
 let anim=null;
 function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1:new T.Vector3(...v.p),t1:new T.Vector3(...v.t)};
-  document.querySelectorAll('#views button:not(#v-door)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));document.getElementById('unitp').hidden=k!=='unit';if(k==='unit')document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`}
+  document.querySelectorAll('#views button:not(#v-door)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));document.getElementById('unitp').hidden=k!=='unit';{const dh=k==='a7plan';tower.visible=!dh;A7G.userData.ceil.visible=!dh;hud.classList.toggle('dh',dh)}if(k==='unit')document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`}
 const UNITS={A1:[15.2,1,.45,'3房 36.43坪，正面＋側面，朝西北看文化路、新莊方向'],A2:[5.3,1,0,'小3房 27.14坪，正面朝西北，看文化路與資訊公園'],A3:[-4.6,1,0,'小3房 27.14坪，正面朝西北，看文化路'],A5:[-15.2,1,-.45,'4房 46.58坪，正面＋側面，朝西北與東北（華江橋、大漢溪）'],
  A9:[15.2,-1,.45,'4房 46.65坪，背面＋側面，朝東南與西南'],A8:[5,-1,0,'小3房 27.14坪，背面朝東南，看台北市'],A7:[-4.6,-1,0,'小3房 27.14坪，背面朝東南，看台北市、101 方向'],A6:[-15.2,-1,-.45,'3房 40.61坪，背面＋側面，朝東南與東北（新店溪、台北）']};
 let UF=24,UU='A7';
