@@ -10,7 +10,7 @@ const ucNarrow=()=>matchMedia('(max-width:960px)').matches;
 const UC_LAND='(max-width:960px) and (orientation:landscape) and (max-height:540px)';
 const ucLand=()=>matchMedia(UC_LAND).matches;
 function ucDockSync(){
-  const cd=$('#ucard'),pinned=!!(S&&(S.sel||S.baseSel||FARSEL)),on=!!(cd&&!cd.hidden&&ucLand()&&pinned) /* 只是游標／手把游標掃過的資訊卡不併入側欄：併入會讓地圖變窄、游標下的東西跟著變，卡片就一直開關閃爍 */,was=document.body.classList.contains('ucdock');
+  const cd=$('#ucard'),on=!!(cd&&!cd.hidden&&ucLand()),was=document.body.classList.contains('ucdock');
   document.body.classList.toggle('ucdock',on);
   if(on&&!was&&S.sel&&!S.sel.ghost)requestAnimationFrame(()=>ucSelVis());
 }
@@ -30,6 +30,7 @@ function syncUCard(){
   const key=(FARSEL&&!S.sel?'far:'+FARSEL:S.sel?'u'+S.sel.id:S.hoverId?'u'+S.hoverId:S.hover?(S.baseSel===S.hover?'b':'h')+S.hover:'')+'|'+S.turn;
   if(key!==UC.key){UC.key=key;UC.closedKey=null;}
   const chip=$('#ucChip');
+  if(!has&&ucLand()&&document.body.classList.contains('gp')&&!cd.hidden&&UC.closedKey!==key)return; // 手把游標掃到沒有資訊的地方：卡片留著（收起會讓地圖變寬、游標下的目標跟著變，卡片就一直開關閃爍）；按 ✕ 才關
   if(!has||UC.closedKey===key){cd.hidden=true;chip.hidden=true;ucDockSync();return;}
   if(fresh){$('#ucBody').innerHTML=el.innerHTML;el.innerHTML='';}
   const h2=$('#ucBody').querySelector('h2'),ey=$('#ucBody').querySelector('.eyebrow');chip.textContent='▢ '+((h2||ey||{}).textContent||'資訊');
