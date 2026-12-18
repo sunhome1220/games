@@ -1045,5 +1045,25 @@ requestAnimationFrame(loop);
 setTimeout(()=>go('hero'),700);
 }
 </script>
+<button id="newver" hidden style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;background:#b8955a;color:#fff;border:0;border-radius:20px;padding:8px 18px;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer">🔔 有新版本，點此重新整理</button>
+<script>
+// 版本更新提示：定期抓 version.js 比對，有新版就顯示按鈕（sync.sh 產生）
+(() => {
+  const VERSION = '2026-12-19.0608', btn = document.getElementById('newver');
+  btn.onclick = () => location.replace(location.pathname + '?v=' + Date.now());
+  async function check() {
+    try {
+      const t = await (await fetch('version.js?check=' + Date.now(), { cache: 'no-store' })).text();
+      const v = (t.match(/const VERSION = '([^']+)'/) || [])[1];
+      btn.hidden = !v || v === VERSION;
+    } catch (_) {}
+  }
+  if (location.protocol.startsWith('http')) {
+    check(); setInterval(check, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    addEventListener('pageshow', check);
+  }
+})();
+</script>
 </body>
 </html>
