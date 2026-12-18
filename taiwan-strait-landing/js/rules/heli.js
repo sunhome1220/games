@@ -92,13 +92,17 @@ function heliAuto(side){
 }
 const HELI_MODE_N={hlS:'攻擊近岸船團',hlL:'攻擊上岸部隊'};
 const heliModeN=(b,m)=>b&&b.side==='atk'?(m==='hlS'?'攻擊近岸艦艇':'支援灘頭（打接戰中的守軍）'):HELI_MODE_N[m];
+// 一次出擊的批數（玩家可選；預設 1 批，不超過本階段剩餘批數）
+const heliWaves=b=>Math.max(1,Math.min(heliBudget(b),S.hlN||1));
 function heliPanelHTML(b){
   const st=heliSt(),n=heliBudget(b),up=heliUp(b);
   let o='<div class="hint"><b>'+b.n+'（'+b.ac+'）</b>：現有約 '+st[b.id].n+' 架'+(up?'；本階段可出擊 '+n+' 批（每批 4 架）':'；已無法出擊')+
     '；'+(b.hf?'AGM-114L 地獄火 '+Math.round(st.hf)+' 枚（2008 年軍售 1,000 枚）':b.wp+'庫存未公開，不設上限')+'。作戰半徑約 '+b.R+' km，'+(b.side==='def'?'只打離岸 '+HELI.coast+' km 內的船團與上岸部隊':'只打離岸 '+HELI.coast+' km 內的台灣艦隊，以及灘頭一帶已與共軍接戰的守方地面旅')+'；飛彈射程約 8～10 km，要飛到目標附近，會被防空與戰機擊落（推估）。沒用完的批數在階段結束時由電腦自動出擊。</div>';
   if(humanTurn()&&S.phase===b.side&&S.ctrl[b.side]==='human'&&n>0){const nS=heliShipT(b).length,nL=heliLandT(b).length;
+    const nw=heliWaves(b);
+    o+='<div class="cpb cpx"><button class="ghost" id="btnHlDn"'+(nw<=1?' disabled':'')+'>− 批</button><span class="cpn">每次出擊 '+nw+' 批（'+nw*HELI.pk+' 架）</span><button class="ghost" id="btnHlUp"'+(nw>=n?' disabled':'')+'>＋ 批</button></div>';
     o+='<div class="cvord"><button class="ghost" id="btnHlS"'+(nS?'':' disabled')+'>'+heliModeN(b,'hlS')+'<small class="pn">（'+(nS?'可打 '+nS+' 個':'範圍內沒有目標')+'）</small></button><button class="ghost" id="btnHlL"'+(nL?'':' disabled')+'>'+heliModeN(b,'hlL')+'<small class="pn">（'+(nL?'可打 '+nL+' 個':'範圍內沒有目標')+'）</small></button></div>';
-    setTimeout(()=>{[['btnHlS','hlS'],['btnHlL','hlL']].forEach(([id,m])=>{const e=document.getElementById(id);if(!e)return;const on=S.mode===m&&S.hlB===b.id;e.classList.toggle('on',on);
+    setTimeout(()=>{[['btnHlDn',-1],['btnHlUp',1]].forEach(([id,d])=>{const e=document.getElementById(id);if(e)e.onclick=()=>{S.hlN=Math.max(1,Math.min(n,heliWaves(b)+d));render();};});[['btnHlS','hlS'],['btnHlL','hlL']].forEach(([id,m])=>{const e=document.getElementById(id);if(!e)return;const on=S.mode===m&&S.hlB===b.id;e.classList.toggle('on',on);
       e.onclick=()=>{S.hlB=b.id;S.sel=null;S.mode=on?null:m;if(!on&&typeof UC!=='undefined')UC.closedKey=UC.key;render();};});},0);}
   return o;
 }
@@ -106,7 +110,7 @@ const heliRings=()=>{const b=heliB(S.hlB);if(!b)return [];return S.mode==='hlS'?
 function heliClick(u){
   const b=heliB(S.hlB);if(!b||!(S.mode==='hlS'||S.mode==='hlL'))return false;
   const R=heliRings();if(u&&!R.includes(u)){const alt=R.find(x=>x.c===u.c&&x.r===u.r);if(alt)u=alt;}
-  if(u&&R.includes(u)){heliStrike(b,u,false);if(heliBudget(b)<=0||!heliRings().length)S.mode=null;}
+  if(u&&R.includes(u)){for(let i=heliWaves(b);i>0&&heliBudget(b)>0&&alive(u)&&!S.over;i--)heliStrike(b,u,false);if(heliBudget(b)<=0||!heliRings().length)S.mode=null;}
   else if(u&&u.side===heliFoe(b))toast('這個目標不在攻擊直升機的範圍內（按下方「取消出擊」可離開）',3000);
   else{S.mode=null;return false;}
   render();return true;
