@@ -10,7 +10,7 @@ const ucNarrow=()=>matchMedia('(max-width:960px)').matches;
 const UC_LAND='(max-width:960px) and (orientation:landscape) and (max-height:540px)';
 const ucLand=()=>matchMedia(UC_LAND).matches;
 function ucDockSync(){
-  const cd=$('#ucard'),on=!!(cd&&!cd.hidden&&ucLand()),was=document.body.classList.contains('ucdock');
+  const cd=$('#ucard'),pinned=!!(S&&(S.sel||S.baseSel||FARSEL)),on=!!(cd&&!cd.hidden&&ucLand()&&pinned) /* 只是游標／手把游標掃過的資訊卡不併入側欄：併入會讓地圖變窄、游標下的東西跟著變，卡片就一直開關閃爍 */,was=document.body.classList.contains('ucdock');
   document.body.classList.toggle('ucdock',on);
   if(on&&!was&&S.sel&&!S.sel.ghost)requestAnimationFrame(()=>ucSelVis());
 }
