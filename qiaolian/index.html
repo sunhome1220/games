@@ -1152,6 +1152,11 @@ const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sof
   {const[a0,b0]=PT(P.bb[0],P.bb[1]),[a1,b1]=PT(P.bb[2],P.bb[3]),ox0=Math.min(a0,a1)-.35,ox1=Math.max(a0,a1)+.35,oz0=Math.min(b0,b1)-.35,oz1=Math.max(b0,b1)+.35;
    const mine=(x,z)=>x>ox0&&x<ox1&&z>oz0&&z<oz1,slab=M.mPanel;
    for(const[w,d,x,z]of[[22,24,0,0],[11,21,16.5,-.5],[11,21,-16.5,-.5]]){box(w,.1,d,slab,x,-.06,z);const c=box(w,.12,d,M.mCeil,x,WH+.09,z);IG.remove(c);CG.add(c)}
+   // 別戶：關燈、拉上窗簾、蓋上天花（俯視時只看得到自己這戶是打開的，其他戶是一塊塊封閉的量體）
+   {const mR=mm('mRoofO',0xd9d5ce,{roughness:.9,emissive:0x3a3834}),G=.5,lob=(x,z)=>Math.abs(Math.abs(x)-9.45)<1.25&&Math.abs(Math.abs(z)-5.45)<1.25,hall=(x,z)=>Math.abs(x)<12.5&&Math.abs(z)<4.32;
+    for(const[w,d,x0,z0]of[[22,24,0,0],[11,21,16.5,-.5],[11,21,-16.5,-.5]])for(let z=z0-d/2+G/2;z<z0+d/2;z+=G){let st=null;
+     for(let x=x0-w/2+G/2;x<=x0+w/2+G/2;x+=G){const ok=x<x0+w/2&&!mine(x,z)&&!hall(x,z)&&!lob(x,z);
+      if(ok&&st===null)st=x;if(!ok&&st!==null){box(x-st,.14,G+.005,mR,(st+x)/2-G/2,WH+.1,z);st=null}}}}
    const ring=[[-22,-11],[-11,-11],[-11,-12],[11,-12],[11,-11],[22,-11],[22,10],[11,10],[11,12],[-11,12],[-11,10],[-22,10],[-22,-11]];
    const seg=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/.5));for(let i=0;i<n;i++){const t=(i+.5)/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;if(mine(x,z))continue;
      const hor=Math.abs(z1-z0)<1e-6;box(hor?L/n+.01:.15,WH,hor?.15:L/n+.01,M.mWall,x,WH/2,z)}};
@@ -1938,7 +1943,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0642', NOTE = "室內更擬真：材質反射、家具接地陰影；新增「高畫質」渲染（柔和陰影＋抗鋸齒）", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0650', NOTE = "格局俯視時別戶封頂（關燈拉窗簾），只露出自己這戶", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
