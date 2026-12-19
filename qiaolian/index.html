@@ -549,6 +549,31 @@ const RBG=new Map();const rgeo=(w,h,d,r)=>{const q=v=>Math.round(v*100)/100;w=Ma
  const key=w+'|'+h+'|'+d+'|'+q(r);let g=RBG.get(key);if(!g){g=r>.005?new T.RoundedBoxGeometry(w,h,d,2,r):new T.BoxGeometry(w,h,d);g.userData.keep=1;RBG.set(key,g)}return g};
 const DLG=new T.CylinderGeometry(.045,.045,.02,12);DLG.userData.keep=1;
 const ILT=[0,1,2].map(i=>{const l=new T.PointLight(0xfff8f0,[.8,.6,.55][i],16,2);IG.add(l);return l});
+// 電視螢幕保護程式：幾幅程式繪製的風景，慢慢推移（Ken Burns）並交叉淡入
+const SCR=(()=>{const W=512,H=288,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+ const mk=f=>{const c=document.createElement('canvas');c.width=1024;c.height=576;f(c.getContext('2d'),1024,576);return c};
+ const sky=(x,h,stops)=>{const gr=x.createLinearGradient(0,0,0,h);stops.forEach(([o,c])=>gr.addColorStop(o,c));x.fillStyle=gr;x.fillRect(0,0,1024,h)};
+ const ridge=(x,y0,amp,col,seed,w=1024,h=576)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,h);for(let i=0;i<=w;i+=8){const t=i/w*6.28;x.lineTo(i,y0-amp*(.55*Math.sin(t*1.3+seed)+.3*Math.sin(t*3.1+seed*2)+.15*Math.sin(t*7.7+seed*3)))}x.lineTo(w,h);x.fill()};
+ const S=[
+  mk((x,w,h)=>{sky(x,h,[[0,'#2d4f8e'],[.55,'#f2a65a'],[.72,'#ffd9a0']]);x.fillStyle='#fff3c4';x.beginPath();x.arc(640,330,38,0,7);x.fill();   // 玉山日出雲海
+   ridge(x,300,90,'#3b3f63',1);ridge(x,350,60,'#2b2d4a',4);x.fillStyle='rgba(255,240,230,.85)';for(let i=0;i<26;i++){x.beginPath();x.ellipse(i*44,410+Math.sin(i)*14,70,26,0,0,7);x.fill()}x.fillStyle='#fdf2ea';x.fillRect(0,420,w,h)}),
+  mk((x,w,h)=>{sky(x,h*.6,[[0,'#0e2b5c'],[.6,'#ff7e5f'],[1,'#ffc371']]);x.fillStyle='#ffe29a';x.beginPath();x.arc(512,330,46,0,7);x.fill();   // 海邊夕陽
+   const gr=x.createLinearGradient(0,345,0,h);gr.addColorStop(0,'#ff9a6b');gr.addColorStop(1,'#13315c');x.fillStyle=gr;x.fillRect(0,345,w,h);
+   x.fillStyle='rgba(255,226,154,.6)';for(let i=0;i<18;i++)x.fillRect(512-60+Math.random()*120-i*2,360+i*11,40+i*4,3);ridge(x,350,26,'#1d1b2e',2,300)}),
+  mk((x,w,h)=>{sky(x,h,[[0,'#020818'],[.7,'#0b2a3a'],[1,'#0e3b3c']]);x.fillStyle='#fff';for(let i=0;i<220;i++)x.fillRect(Math.random()*w,Math.random()*360,1.5,1.5);   // 極光
+   for(let k=0;k<3;k++){const gr=x.createLinearGradient(0,80,0,330);gr.addColorStop(0,'rgba(80,255,170,0)');gr.addColorStop(.6,`rgba(${60+k*40},255,${160-k*20},.35)`);gr.addColorStop(1,'rgba(80,255,170,0)');x.fillStyle=gr;
+    x.beginPath();x.moveTo(0,300);for(let i=0;i<=w;i+=16)x.lineTo(i,140+k*30+50*Math.sin(i/140+k));for(let i=w;i>=0;i-=16)x.lineTo(i,330+30*Math.sin(i/170+k));x.fill()}
+   ridge(x,430,50,'#06121a',3);x.fillStyle='#0a2230';x.fillRect(0,470,w,h)}),
+  mk((x,w,h)=>{sky(x,h,[[0,'#7ec8f0'],[.6,'#d9f0ff']]);ridge(x,250,110,'#8fa9c9',5);ridge(x,330,70,'#5f8a6a',1.5);ridge(x,400,40,'#3f7a3c',3.3);   // 湖光山色
+   const gr=x.createLinearGradient(0,420,0,h);gr.addColorStop(0,'#5fa3c9');gr.addColorStop(1,'#2e6b8f');x.fillStyle=gr;x.fillRect(0,420,w,h);
+   x.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<40;i++)x.fillRect(Math.random()*w,430+Math.random()*140,30+Math.random()*60,2)})];
+ const tex=new T.CanvasTexture(cv);tex.encoding=T.sRGBEncoding;const mat=new T.MeshBasicMaterial({map:tex});mat.__lin=1;
+ let last=0;const D=9000,F=1500;
+ const view=(img,t,a)=>{const z=1.12+.1*t,sw=1024/z,sh=576/z,ox=(1024-sw)*(t),oy=(576-sh)*.5;g.globalAlpha=a;g.drawImage(img,ox,oy,sw,sh,0,0,W,H)};
+ function tick(now){if(now-last<80)return;last=now;const i=Math.floor(now/D)%S.length,t=(now%D)/D;g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);
+  view(S[i],t,1);if(now%D>D-F){view(S[(i+1)%S.length],0,(now%D-(D-F))/F)}g.globalAlpha=1;
+  g.strokeStyle='#0a0a0a';g.lineWidth=10;g.strokeRect(0,0,W,H);tex.needsUpdate=true}
+ tick(0);return{mat,tick}})();
 const IN={R:[],V:[]};
 // 各戶型平面圖：s＝每 px 公尺數；views＝[名稱,眼睛u,v,看向u,v]；win＝住戶視野站點；c＝格局中心
 const PLANS={
@@ -793,8 +818,8 @@ function buildInterior(F,U){
      else{const u=sd<0?u0-.28*k:u1+.28*k,ub=sd<0?u-w/2:u+w/2-bt;RR(u-w/2,m-w/2,u+w/2,m+w/2,.1,M.mLinen,.38,.04);RR(ub,m-w/2,ub+bt,m+w/2,.46,M.mLinen,.5,.03);R(u-.02*k,m-.02*k,u+.02*k,m+.02*k,.38,M.mGold)}}}
    pend((u0+u1)/2,(v0+v1)/2,L*s>1.1)};
  const tv=(u0,v0,u1,v1,side='l')=>{const vert=(v1-v0)>(u1-u0),c=vert?(v0+v1)/2:(u0+u1)/2,h=.65*k,d=.04*k,P2=.45*k,L2=(vert?v1-v0:u1-u0)/2+.4*k;RR(u0,v0,u1,v1,.32,M.mWal,.14,.02);
-   if(vert){const w=side==='l'?u0:u1-d,wp=side==='l'?u0-.06*k:u1+.02*k;R(w,c-h,w+d,c+h,.72,M.mDark,.95);R(wp,c-L2,wp+.04*k,c+L2,2.4,M.mPanel);for(const e of[-1,1])R(wp+(side==='l'?.03*k:-.01*k),c+e*L2-.015*k,wp+(side==='l'?.05*k:.01*k),c+e*L2+.015*k,2.4,M.mGold)}
-   else{const w=side==='t'?v0:v1-d,wp=side==='t'?v0-.06*k:v1+.02*k;R(c-h,w,c+h,w+d,.72,M.mDark,.95);R(c-L2,wp,c+L2,wp+.04*k,2.4,M.mPanel)}};
+   if(vert){const w=side==='l'?u0:u1-d,wp=side==='l'?u0-.06*k:u1+.02*k;R(w,c-h,w+d,c+h,.72,SCR.mat,.95);R(wp,c-L2,wp+.04*k,c+L2,2.4,M.mPanel);for(const e of[-1,1])R(wp+(side==='l'?.03*k:-.01*k),c+e*L2-.015*k,wp+(side==='l'?.05*k:.01*k),c+e*L2+.015*k,2.4,M.mGold)}
+   else{const w=side==='t'?v0:v1-d,wp=side==='t'?v0-.06*k:v1+.02*k;R(c-h,w,c+h,w+d,.72,SCR.mat,.95);R(c-L2,wp,c+L2,wp+.04*k,2.4,M.mPanel)}};
  const toilet=(u,v)=>{R(u-.19*k,v-.28*k,u+.19*k,v+.28*k,.42,M.mWhite)};
  const tub=(u0,v0,u1,v1)=>{R(u0,v0,u1,v1,.55,M.mWhite);R(u0+.08*k,v0+.08*k,u1-.08*k,v1-.08*k,.02,M.mWater,.55)};
  const counter=(u0,v0,u1,v1)=>{R(u0,v0,u1,v1,.1,M.mDark,0);R(u0,v0,u1,v1,.78,M.mWhite,.1);R(u0,v0,u1,v1,.04,M.mQuartz,.88)};
@@ -1370,7 +1395,7 @@ function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(anim){const t=Math.min(1,(now-anim.t0)/(reduce?1:(anim.dur||1800))),e=ease(t);cam.position.lerpVectors(anim.p0,anim.p1,e);ctl.target.lerpVectors(anim.t0v,anim.t1,e);if(t>=1)anim=null}
   for(const c of cars){c.s+=c.dir*c.v*dt;const q=at(c.pth,c.s,c.off);c.m.position.set(q.x,q.y+(q.up?1.3:.06),q.z);c.m.rotation.y=q.ry+(c.dir<0?Math.PI:0)}
-  FW.tick(dt);if(night){const h=(now/6000)%1;NB.cab.material.color.setHSL(h,.9,.6);NB.pyM.emissive.setHSL((h+.5)%1,.8,.5)}
+  FW.tick(dt);if(IG.visible)SCR.tick(now);if(night){const h=(now/6000)%1;NB.cab.material.color.setHSL(h,.9,.6);NB.pyM.emissive.setHSL((h+.5)%1,.8,.5)}
   doorA+=((doorOpen?1.35:0)-doorA)*Math.min(1,dt*3);DOORS.forEach(d=>d.piv.rotation.y=-d.s*doorA);
   {const fp=cam.position.distanceTo(ctl.target)<4;ctl.rotateSpeed=fp?-.28/cam.zoom:1;ctl.minDistance=fp?.05:1.5;ctl.enableZoom=!fp;ctl.enablePan=!fp;FPM.on=fp}
   ctl.update();if(cam.position.y<1.5)cam.position.y=1.5;{const d=cam.position.distanceTo(ctl.target);S.fog.near=Math.max(d*.8+500,cam.position.y*40);S.fog.far=S.fog.near+3000+cam.position.y*150}R.render(S,cam);labels();compass();requestAnimationFrame(loop)}
@@ -1386,7 +1411,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1330', NOTE = "A2/A3/A7/A8 廚房：拿掉擋住窗戶的吊櫃，窗下改水槽，爐台與抽油煙機移到側邊", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1437', NOTE = "客廳電視會播風景螢幕保護程式（日出雲海、海邊夕陽、極光、湖光山色輪播）", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
