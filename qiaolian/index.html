@@ -833,6 +833,19 @@ function buildInterior(F,U){
    for(const[dx,dy,dz,r]of[[0,.95,0,.26],[.12,.75,.06,.2],[-.1,.72,-.08,.19],[.02,1.2,-.03,.17]]){const f=new T.Mesh(new T.SphereGeometry(r,14,10),M.mPlant);f.position.set(x+dx,FY+dy,z+dz);IG.add(f)}cyl(.012,.012,.5,M.mWal,x,.55,z)};
  const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sofa,ward,desk,table,tv,ctab,pend,cyl,toilet,tub,counter,fridge,washer,rug,plant,col,T1:Math.round(.2*k),T2:Math.round(.12*k)};
  P.build(H);
+ // 公共梯廳（從大門往外看到的地方）：大理石地坪、天花、香檳飾板牆、電梯門與樓層標示，兩端封牆
+ {const hz=4.25,x0=-12.5,x1=12.5,hw=x1-x0;box(hw,.06,2*hz,M.mMarble,0,.03,0);
+  {const c=box(hw,.05,2*hz,M.mCeil,0,WH+.03,0);IG.remove(c);CG.add(c)}
+  for(let x=-10;x<=10;x+=2.5){const l=box(.5,.02,.5,M.mLed||M.mShade,x,WH-.01,0);IG.remove(l);CG.add(l)}
+  for(const x of[x0,x1])box(.12,WH,2*hz,M.mWall,x,WH/2,0);
+  // 邊間（A1、A5、A6、A9）大門外的小梯廳：接到中央走廊
+  for(const sx of[1,-1])for(const sz of[1,-1]){const cx=sx*9.45,cz=sz*5.45;box(2.4,.06,2.4,M.mMarble,cx,.03,cz);{const c=box(2.4,.05,2.4,M.mCeil,cx,WH+.03,cz);IG.remove(c);CG.add(c)}
+   box(2.4,WH,.12,M.mWall,cx,WH/2,sz*6.65);box(.12,WH,2.4,M.mWall,sx*8.3,WH/2,cz)}
+  // 中央核心：電梯 4 部＋樓梯間
+  box(13,WH,4.4,M.mWal,0,WH/2,0);
+  for(const sz of[1,-1])for(const x of[-4.6,-1.5,1.5,4.6]){box(1.2,2.2,.05,M.mGold,x,1.1,sz*2.23);box(.02,2.2,.06,M.mDark,x,1.1,sz*2.24);box(1.5,.1,.06,M.mGold,x,2.35,sz*2.24)}
+  for(const sz of[1,-1]){box(13.1,.08,.06,M.mGold,0,WH-.25,sz*2.23);box(.5,.5,.04,M.mDark,-6.2,1.35,sz*2.24)}   // 天花收邊、按鈕面板
+  for(const sz of[1,-1])for(const x of[-9.5,9.5]){box(.6,.9,.6,M.mCeram||M.mWhite,x,.45,sz*(hz-.5))}}   // 端景盆台
  const[b0,b1,b2,b3]=P.bb;{const c=R(b0,b1,b2,b3,.05,M.mCeil,WH);IG.remove(c);CG.add(c)}IN.ceil=CG;
  IG.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;[].concat(o.material).forEach(m=>{if(m.__lin)return;m.__lin=1;if(m.color)m.color.convertSRGBToLinear();if(m.emissive)m.emissive.convertSRGBToLinear()})}});
  P.lt.forEach(([u,v],i)=>{const[x,z]=PT(u,v);ILT[i].position.set(x,FY+2.5,z)});
@@ -1414,7 +1427,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1440', NOTE = "沙發改成有兩側扶手，靠背只在扶手之間，上緣不再過長", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1449', NOTE = "室內大門外補上公共梯廳（大理石地坪、胡桃木電梯廳牆、金色電梯門），往外看不再看到地面", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
