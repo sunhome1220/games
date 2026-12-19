@@ -862,10 +862,14 @@ function buildInterior(F,U){
    for(let i=0;i<n;i++){const p=A+(B-A)*i/n+.01*k,q=A+(B-A)*(i+1)/n-.01*k,r=S(.2,.98);if(lr)RR(r[0],p,r[2],q,.13,M.mVel,.33,.06);else RR(p,r[1],q,r[3],.13,M.mVel,.33,.06);
      const h=.2*k,mm=(p+q)/2,rr=S(.24,.4);if(lr)RR(rr[0],mm-h,rr[2],mm+h,.36,i%2?M.mPink:M.mLinen,.45,.08);else RR(mm-h,rr[1],mm+h,rr[3],.36,i%2?M.mPink:M.mLinen,.45,.08)}};
  const chair=(u0,v0,u1,v1,bk)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),x=(x0+x1)/2,z=(z0+z1)/2,[bx,bz]=PT(...(bk==='t'?[(u0+u1)/2,v0]:bk==='b'?[(u0+u1)/2,v1]:bk==='l'?[u0,(v0+v1)/2]:[u1,(v0+v1)/2]));
-   const a=Math.atan2(bx-x,bz-z),R0=.34;cyl(.3,.3,.14,M.mLeath,x,.36,z).geometry=new T.CylinderGeometry(.31,.29,.14,28);
-   const sh=new T.Mesh(new T.CylinderGeometry(R0,R0,.5,28,1,true,a-Math.PI*.6,Math.PI*1.2),M.mLeath2);sh.position.set(x,FY+.65,z);IG.add(sh);
-   const tp=new T.Mesh(new T.TorusGeometry(R0,.03,8,28,Math.PI*1.2),M.mLeath);tp.rotation.set(Math.PI/2,0,-(a-Math.PI*.6)+Math.PI/2);tp.position.set(x,FY+.9,z);IG.add(tp);
-   cyl(.03,.05,.3,M.mGold,x,.15,z);cyl(.2,.22,.02,M.mGold,x,.01,z)};
+   // 單椅：皮革扶手單椅（座墊、傾斜靠背與靠墊、兩側扶手、金屬細腳），背面朝 bk 那側
+   const a=Math.atan2(bx-x,bz-z),g=new T.Group();g.position.set(x,FY,z);g.rotation.y=a;IG.add(g);
+   const pc=(w,h,d,m,px,py,pz,r=.03,rx=0)=>{const o=new T.Mesh(rgeo(w,h,d,r),m);o.position.set(px,py,pz);o.rotation.x=rx;g.add(o);return o};
+   pc(.7,.12,.68,M.mLeath2,0,.33,0,.03);pc(.56,.1,.54,M.mLeath,0,.44,-.04,.045);
+   pc(.68,.5,.09,M.mLeath2,0,.66,.3,.035,.16);pc(.52,.36,.08,M.mLeath,0,.66,.22,.04,.16);
+   for(const sx of[-1,1])pc(.08,.24,.66,M.mLeath2,sx*.31,.5,.01,.035);
+   pc(.3,.24,.08,M.mThrow||M.mLeath,.08,.6,.14,.035,.3);
+   for(const sx of[-1,1])for(const sz of[-1,1]){const l=new T.Mesh(new T.CylinderGeometry(.018,.011,.28,10),M.mGold);l.position.set(sx*.29,.13,sz*.27);l.rotation.set(-sz*.12,0,sx*.12);g.add(l)}};
  const lamp=(u,v,tu,tv)=>{const[x,z]=PT(u,v),[a,b]=PT(tu,tv);cyl(.17,.19,.06,M.mMarbleW,x,.03,z);
    const tx=x+(a-x)*.8,tz=z+(b-z)*.8,cv=new T.QuadraticBezierCurve3(new T.Vector3(x,FY+.06,z),new T.Vector3(x,FY+2.35,z),new T.Vector3(tx,FY+1.85,tz));
    const tb=new T.Mesh(new T.TubeGeometry(cv,24,.014,6,false),M.mGold);IG.add(tb);const sh=new T.Mesh(new T.SphereGeometry(.19,20,10,0,Math.PI*2,0,Math.PI/2),M.mShade);sh.position.set(tx,FY+1.72,tz);IG.add(sh)};
@@ -1701,7 +1705,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1934', NOTE = "廚衛細節：IH爐、倒T抽油煙機、烤箱、洗碗機、冰箱高櫃；修洗手台閃爍；A2型浴室旁管道間", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.2051', NOTE = "客廳單椅改成皮革扶手單椅（座墊、靠背、扶手、細腳）", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
