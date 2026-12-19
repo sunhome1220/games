@@ -134,6 +134,8 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
       <button id="v-i5" data-g="a7"></button>
       <button id="v-i6" data-g="a7"></button>
       <button id="v-i7" data-g="a7"></button>
+      <button id="v-i8" data-g="a7"></button>
+      <button id="v-i9" data-g="a7"></button>
       <button id="v-unit" data-g="vw">住戶視野</button>
       <button id="v-roof" data-g="vw">頂樓看 101</button>
       <button id="v-fwv" data-g="vw">望大稻埕</button>
@@ -634,7 +636,7 @@ const IN={R:[],V:[]};
 // 各戶型平面圖：s＝每 px 公尺數；views＝[名稱,眼睛u,v,看向u,v]；win＝住戶視野站點；c＝格局中心
 const PLANS={
  A2:{s:.0098,bb:[262,128,1020,955],c:[641,560],win:[700,240],rad:6.5,lt:[[670,600],[400,560],[910,600]],
-  views:[['客廳',770,900,600,180],['餐廚',760,470,560,180],['主臥',490,700,280,480],['次臥',480,760,300,900],['第三房',840,440,1000,690],['工作陽台',880,395,930,120],['玄關',755,930,680,560]],
+  views:[['客廳',770,900,600,180],['餐廚',760,470,560,180],['主臥',490,700,280,480],['次臥',480,760,300,900],['第三房',840,440,1000,690],['工作陽台',880,395,930,120],['廚房',760,400,560,200],['浴室',828,880,1000,770],['玄關',755,930,680,560]],
   build(H){const{R,floor,wall,glass,box,PT,M7,lab,WH,bed,sofa,ward,desk,table,tv,counter,rug}=H;const{mWall,mWood,mWoodD,mMarble,mTileG,mTileB,mWhite,mFab,mFabG,mDark,mRug,mGlass,mPlant,mPink}=H.M;
  // 地坪
  floor(530,128,812,955,mMarble);floor(275,345,520,720,mWood);floor(275,725,520,950,mWood);floor(812,405,1008,710,mWood);floor(812,710,1008,910,mTileB);floor(812,150,1008,400,mTileG);floor(262,222,405,345,mTileG);
@@ -657,8 +659,8 @@ const PLANS={
  // 天花板（俯視格局時隱藏）
  // 廚房：L 型白色烤漆廚具＋深色石英檯面、電器櫃、餐桌與金色吊燈
  // 窗下是水槽（窗前不做吊櫃，免得擋窗）；爐台與抽油煙機放在側邊那段牆
- counter(535,135,805,195);R(670,145,735,185,.02,H.M.mSteel,.9);counter(535,195,595,300);R(540,220,590,290,.02,mDark,.92);
- R(533,315,600,382,1.85,H.M.mSteel);R(535,215,585,295,.1,H.M.mSteel,1.55);R(536,238,560,272,WH-1.65,H.M.mSteel,1.65);
+ counter(535,135,805,195);H.sink(670,145,735,185);counter(535,195,595,300);H.ih(540,220,590,290);
+ H.fridge(533,315,600,382);
  table(690,325,800,382);R(735,345,745,355,.12,mPlant,.76);
  // 客廳：深藍絨布沙發、圓形大理石茶几、單椅、電視主牆、地毯
  rug(555,540,795,800);sofa(538,565,605,772,'l');H.ctab(640,615,715,695);
@@ -672,9 +674,11 @@ const PLANS={
  // 第三房
  bed(818,562,1002,706,'r');ward(945,410,1000,520);
  // 浴室：馬桶、淋浴、洗手台
- R(835,760,875,830,.42,mWhite);R(838,745,872,765,.75,mWhite);
- R(940,830,1005,900,.85,mWhite);R(950,840,995,890,.02,mTileG,.86);R(1000,830,1005,900,.8,H.M.mMirror,1.0);
- R(880,720,1005,800,.02,mTileG,.02);R(880,718,1005,722,2.0,mGlass);
+ H.toilet(855,782);
+ H.vanity(945,820,1008,904,'r');
+ // 依官方家配圖：浴室上方左角與下方（玄關旁）是管道間；淋浴間是斜角玻璃五角形
+ R(815,712,888,750,WH,mWall);R(812,912,1015,950,WH,mWall);
+ R(888,712,1008,815,.02,mTileG,.02);R(886,750,890,762,2.0,mGlass,.02);R(935,813,1008,817,2.0,mGlass,.02);{const[x0,z0]=PT(888,762),[x1,z1]=PT(935,815),o=box(Math.hypot(x1-x0,z1-z0),2.0,.012,mGlass,(x0+x1)/2,1.02,(z0+z1)/2);o.rotation.y=-Math.atan2(z1-z0,x1-x0)}H.shower(890,712,1008,815,'r');
  // 工作陽台：冷氣主機、洗衣機、熱水器
  R(912,168,1000,200,.6,mWhite);R(938,212,1000,275,.85,mWhite);{const[x,z]=PT(970,325);box(.45,.7,.45,mWhite,x,1.5,z)}
  // 陽台植栽、主臥陽台
@@ -683,7 +687,7 @@ const PLANS={
   }},
  A1:{s:.0135,bb:[354,225,1204,896],c:[780,560],win:[800,318],rad:9,lt:[[840,450],[500,420],[800,800]],
   views:[['客廳',850,720,850,330],['餐廚',900,560,720,870],['主臥',560,505,420,330],['次臥',720,500,600,310],['第三房',620,620,420,760],['陽台',880,282,880,-300],['玄關',1180,780,800,600]],
-  build(H){const{R,floor,wall,glass,G,lab,WH,bed,sofa,ward,desk,table,tv,ctab,toilet,tub,counter,fridge,washer,rug,plant,col,T1,T2}=H;const{mWood,mWoodD,mMarble,mTileG,mTileB,mWhite,mFab,mGlass,mDark}=H.M;
+  build(H){const{R,floor,wall,glass,G,lab,WH,bed,sofa,ward,desk,table,tv,ctab,toilet,tub,counter,fridge,washer,sink,ih,vanity,shower,rug,plant,col,T1,T2}=H;const{mWood,mWoodD,mMarble,mTileG,mTileB,mWhite,mFab,mGlass,mDark}=H.M;
    floor(411,300,588,527,mWood);floor(592,300,743,519,mWood);floor(743,300,946,738,mMarble);floor(588,519,743,600,mMarble);floor(523,527,588,600,mMarble);
    floor(354,530,523,641,mTileG);floor(411,641,652,783,mWood);floor(575,595,652,641,mWood);floor(652,595,762,780,mTileG);
    floor(642,780,1204,896,mMarble);floor(762,738,1204,780,mMarble);floor(411,786,640,896,mTileB);floor(770,228,946,300,mTileB);
@@ -699,10 +703,10 @@ const PLANS={
    bed(420,330,540,432,'l');H.nst(413,312,445,330);H.nst(413,435,445,455);desk(413,455,450,490);ward(413,492,520,525);
    bed(598,305,730,410,'l');desk(598,435,640,485);ward(683,425,738,517);
    sofa(827,311,935,350,'t');sofa(895,350,935,496,'r');rug(773,327,893,508);ctab(815,395,860,440);tv(746,365,766,475);H.chair(823,470,882,540,'b');H.lamp(912,505,837,417);plant(915,560);
-   table(765,645,888,688);counter(645,850,808,894);fridge(811,840,866,894);R(652,858,705,888,.02,mDark,.92);R(760,858,805,888,.02,mDark,.92);
+   table(765,645,888,688);counter(645,850,808,894);fridge(811,840,866,894);H.ih(652,858,705,888);H.sink(760,858,805,888);
    R(877,873,1020,894,.9,mWood);R(1027,827,1062,894,2.1,mWood);
-   tub(356,535,408,635);toilet(450,605);R(470,600,520,638,.85,mWhite);
-   R(660,600,710,640,.85,mWhite);toilet(686,682);R(712,700,762,704,2,mGlass);
+   tub(356,535,408,635);toilet(450,605);H.vanity(470,600,520,638);
+   H.vanity(660,600,710,640);toilet(686,682);R(712,700,762,704,2,mGlass);
    bed(413,654,511,773,'l');desk(515,738,588,775);ward(611,692,650,775);
    washer(413,795,470,840);R(565,860,630,890,.6,mWhite);plant(430,875);plant(800,262);plant(925,262);
    lab('主臥',490,400);lab('次臥',665,360);lab('第三房',530,700);lab('客廳',840,450);lab('餐廳',825,610);lab('廚房',750,820);lab('主浴',440,580);lab('浴室',705,640);lab('工作陽台',520,840);lab('玄關',1100,790);lab('陽台',860,262);
@@ -724,14 +728,14 @@ const PLANS={
    R(731,809,904,814,1.1,mGlass);R(899,702,904,814,1.1,mGlass);
    bed(369,237,435,348,'t');desk(440,237,492,264);R(369,352,385,418,2.1,mWood);
    bed(508,237,596,329,'t');desk(508,340,532,410);ward(586,340,621,418);
-   toilet(660,330);R(632,372,680,416,.85,mWhite);R(630,237,655,290,WH,H.M.mWall);
-   counter(602,127,780,160);R(610,132,650,156,.02,mDark,.92);R(725,132,770,156,.02,mDark,.92);R(780,127,815,160,.9,mWood);fridge(818,171,854,225);
+   toilet(660,330);H.vanity(632,372,680,416);R(630,237,655,290,WH,H.M.mWall);
+   counter(602,127,780,160);H.ih(610,132,650,156);H.sink(725,132,770,156);R(780,127,815,160,.9,mWood);fridge(818,171,854,225);
    R(1127,175,1173,229,2.1,mWood);R(860,170,890,229,2.1,mWood);R(970,170,1000,229,2.1,mWood);
    table(778,310,822,418);R(738,318,765,410,.45,mWood);R(880,318,898,456,2.1,mWood);
    sofa(708,533,745,687,'l');sofa(745,652,800,687,'b');ctab(782,585,818,620);rug(722,512,880,700);tv(883,548,898,640,'r');H.chair(752,478,813,537,'t');H.lamp(716,512,800,602);plant(885,505);
    bed(373,572,485,675,'l');H.nst(371,545,395,568);H.nst(371,680,395,700);ward(523,490,562,700);
    bed(577,602,696,698,'r');desk(670,490,700,570);ward(566,490,600,595);
-   tub(271,591,361,639);toilet(300,560);R(271,500,300,540,.85,mWhite);
+   tub(271,591,361,639);toilet(300,560);H.vanity(271,500,300,540);
    washer(392,180,430,222);R(500,128,560,145,.6,mWhite);plant(745,790);plant(890,790);
    lab('主臥',450,530);lab('次臥',630,560);lab('第三房',430,300);lab('第四房',560,280);lab('客廳',800,600);lab('餐廳',760,360);lab('廚房',700,190);lab('浴室',675,300);lab('主浴',317,520);lab('工作陽台',490,170);lab('玄關',1100,270);lab('陽台',815,760);
   }},
@@ -753,11 +757,11 @@ const PLANS={
    R(750,292,902,297,1.1,mGlass);R(745,292,750,364,1.1,mGlass);
    sofa(858,376,942,410,'t');sofa(902,410,942,544,'r');ctab(818,452,874,524);rug(786,396,938,568);tv(750,428,768,516);H.chair(830,548,890,607,'b');H.lamp(930,555,846,488);plant(925,578);
    table(838,672,890,776);R(802,672,826,776,.45,mWood);counter(830,784,918,824);R(750,610,763,756,2.1,mWood);
-   counter(765,904,922,962);fridge(706,904,762,962);R(862,912,910,952,.02,mDark,.92);R(770,912,818,952,.02,mDark,.92);R(474,840,574,885,1.0,mWood);
+   counter(765,904,922,962);fridge(706,904,762,962);H.ih(862,912,910,952);H.sink(770,912,818,952);R(474,840,574,885,1.0,mWood);
    bed(952,370,1066,464,'l');desk(952,470,980,588);ward(1062,492,1100,596);
    bed(1178,400,1296,500,'r');H.nst(1270,378,1298,398);H.nst(1270,502,1298,522);ward(1108,376,1146,596);desk(1214,604,1298,622);ward(1214,624,1298,662);
-   tub(1306,432,1398,488);toilet(1362,520);R(1352,560,1398,600,.85,mWhite);
-   R(974,664,1012,700,.85,mWhite);toilet(990,750);
+   tub(1306,432,1398,488);toilet(1362,520);H.vanity(1352,560,1398,600);
+   H.vanity(974,664,1012,700);toilet(990,750);
    bed(1022,744,1130,834,'r');desk(1118,668,1148,732);ward(1020,668,1052,740);
    bed(1202,722,1300,834,'b');desk(1156,800,1200,832);
    washer(1108,850,1150,892);R(930,935,985,960,.6,mWhite);plant(1130,940);plant(800,320);plant(870,320);
@@ -779,13 +783,13 @@ const PLANS={
    wall(982,495,1130,495,T2,[[1078,1125,0,2.1]]);wall(982,495,982,702,T2);wall(1130,493,1130,702,T2);
    R(774,824,955,829,1.1,mGlass);R(950,702,955,829,1.1,mGlass);R(774,702,779,829,1.1,mGlass);
    R(493,156,566,215,2.1,mWood);R(662,195,847,214,.9,mWood);
-   fridge(855,137,912,180);counter(912,137,1062,180);R(924,142,970,175,.02,mDark,.92);R(1000,142,1055,175,.02,mDark,.92);R(928,250,962,283,.9,mWood);
+   fridge(855,137,912,180);counter(912,137,1062,180);H.sink(924,142,970,175);H.ih(1000,142,1055,175);R(928,250,962,283,.9,mWood);
    R(1080,152,1140,170,.6,mWhite);washer(1250,200,1295,244);
    table(851,337,962,392);R(851,402,960,420,.45,mWood);
    sofa(935,541,978,700,'r');sofa(900,656,935,695,'b');ctab(858,572,916,633);rug(843,522,939,687);tv(784,564,796,656);H.chair(867,475,928,535,'t');H.lamp(945,515,887,602);
    bed(1228,252,1328,379,'t');desk(1124,256,1228,283);ward(1080,252,1116,333);
-   toilet(1025,335);R(1030,372,1070,420,.85,mWhite);
-   tub(1316,391,1374,483);toilet(1288,412);R(1220,391,1268,425,.85,mWhite);
+   toilet(1025,335);H.vanity(1030,372,1070,420);
+   tub(1316,391,1374,483);toilet(1288,412);H.vanity(1220,391,1268,425);
    bed(1200,560,1328,668,'r');ward(1210,497,1328,522);H.nst(1300,538,1328,558);H.nst(1300,670,1328,690);desk(1135,560,1160,650);
    bed(993,598,1120,698,'l');ward(988,500,1026,585);desk(1092,500,1124,590);
    plant(790,800);plant(835,805);
@@ -807,7 +811,7 @@ function buildInterior(F,U){
    if(t){const uv=g.attributes.uv,F=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]],ox=Math.random(),oy=Math.random();for(let i=0;i<uv.count;i++){const[a,b]=F[(i/4)|0];uv.setXY(i,uv.getX(i)*a/t+ox,uv.getY(i)*b/t+oy)}}
    const o=new T.Mesh(g,m);o.position.set(x,FY+y,z);IG.add(o);return o};
  const rb=(w,h,d,m,x,y,z,r,g=IG)=>{const o=new T.Mesh(rgeo(w,h,d,r),m);o.position.set(x,FY+y,z);g.add(o);return o};
- const R=(u0,v0,u1,v1,h,m,y=0)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1);return box(Math.abs(x1-x0),h,Math.abs(z1-z0),m,(x0+x1)/2,y+h/2,(z0+z1)/2)};
+ const R1=(u0,v0,u1,v1,h,m,y=0)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1);return box(Math.abs(x1-x0),h,Math.abs(z1-z0),m,(x0+x1)/2,y+h/2,(z0+z1)/2)};
  const RR=(u0,v0,u1,v1,h,m,y=0,r=.04)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1);return rb(Math.abs(x1-x0),h,Math.abs(z1-z0),m,(x0+x1)/2,y+h/2,(z0+z1)/2,r)};
  const cbox=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,FY+y,z);CG.add(o);return o};
  const cyl=(r0,r1,h,m,x,y,z,g=IG)=>{const o=new T.Mesh(new T.CylinderGeometry(r0,r1,h,20),m);o.position.set(x,FY+y,z);g.add(o);return o};
@@ -819,7 +823,7 @@ function buildInterior(F,U){
    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const c=new T.Mesh(DLG,M.mLed);c.position.set(xa+b+iw*(i+.5)/nx,FY+yy,za+b+id*(j+.5)/nz);CG.add(c)}};
  const floor=(u0,v0,u1,v1,m)=>{const o=R(u0,v0,u1,v1,.04,m,.02);
    deco(u0,v0,u1,v1,m===M.mMarble||m===M.mWood);return o};
- const wall=(u0,v0,u1,v1,t,ops=[])=>{const hor=v0===v1,a0=hor?u0:v0,a1=hor?u1:v1;let segs=[[a0,a1,0,WH]];
+ const wall0=(u0,v0,u1,v1,t,ops=[])=>{const hor=v0===v1,a0=hor?u0:v0,a1=hor?u1:v1;let segs=[[a0,a1,0,WH]];
    for(const[o0,o1,b,tp]of ops){const n=[];for(const g of segs){if(g[2]>0||g[3]<WH||o1<=g[0]||o0>=g[1]){n.push(g);continue}if(o0>g[0])n.push([g[0],o0,0,WH]);if(o1<g[1])n.push([o1,g[1],0,WH])}segs=n;
      if(b>0)segs.push([o0,o1,0,b]);if(tp<WH)segs.push([o0,o1,tp,WH])}
    for(const[p,q,y0,y1]of segs){if(q-p<1)continue;if(hor)R(p,v0-t/2,q,v0+t/2,y1-y0,M.mWall,y0);else R(u0-t/2,p,u0+t/2,q,y1-y0,M.mWall,y0)}};
@@ -884,17 +888,85 @@ function buildInterior(F,U){
  const tv=(u0,v0,u1,v1,side='l')=>{const vert=(v1-v0)>(u1-u0),c=vert?(v0+v1)/2:(u0+u1)/2,h=.65*k,d=.04*k,P2=.45*k,L2=(vert?v1-v0:u1-u0)/2+.4*k;RR(u0,v0,u1,v1,.32,M.mWal,.14,.02);
    if(vert){const w=side==='l'?u0:u1-d,wp=side==='l'?u0-.06*k:u1+.02*k;tvFace(R(w,c-h,w+d,c+h,.72,M.mDark,.95));R(wp,c-L2,wp+.04*k,c+L2,2.4,M.mPanel);for(const e of[-1,1])R(wp+(side==='l'?.03*k:-.01*k),c+e*L2-.015*k,wp+(side==='l'?.05*k:.01*k),c+e*L2+.015*k,2.4,M.mGold)}
    else{const w=side==='t'?v0:v1-d,wp=side==='t'?v0-.06*k:v1+.02*k;tvFace(R(c-h,w,c+h,w+d,.72,M.mDark,.95));R(c-L2,wp,c+L2,wp+.04*k,2.4,M.mPanel)}};
- const toilet=(u,v)=>{R(u-.19*k,v-.28*k,u+.19*k,v+.28*k,.42,M.mWhite)};
+ // ── 廚衛設備（依建案公開配備：Bosch 烤箱／洗碗機、Savgo IH 爐、櫻花倒 T 抽油煙機、V&B 衛浴、Panasonic 免治馬桶座；冰箱選 Panasonic NR-F552YT 65cm 六門）
+ const WL=[],LATE=[],CNT=[];
+ const mm=(n,c,o)=>M[n]||(M[n]=IM.M7(c,o));
+ const mIH=mm('mIH',0x0c0c0e,{roughness:.08,metalness:.35}),mIHr=mm('mIHr3',0xb8bcc2,{roughness:.4,emissive:0x3a3a3a,side:T.DoubleSide}),mLedC=mm('mLedC',0x9fd3ff,{emissive:0x5fb0ff,side:T.DoubleSide}),mSinkIn=mm('mSinkIn',0x9a9ea3,{metalness:.55,roughness:.35}),
+   mOven=mm('mOven',0x151518,{roughness:.12,metalness:.3}),mFrg=mm('mFrg',0xd9d2c5,{roughness:.5,metalness:.25}),mGap=mm('mGap',0x2a2826,{roughness:.9}),mLedB=mm('mLedB',0x9fd3ff,{emissive:0x5fb0ff}),
+   mWhiteDS=M.mWhiteDS||(M.mWhiteDS=Object.assign(M.mWhite.clone(),{side:T.DoubleSide}));
+ const wall=(u0,v0,u1,v1,t,ops)=>{WL.push(v0===v1?['h',v0,Math.min(u0,u1),Math.max(u0,u1),t]:['v',u0,Math.min(v0,v1),Math.max(v0,v1),t]);return wall0(u0,v0,u1,v1,t,ops)};
+ const R=(u0,v0,u1,v1,h,m,y=0)=>{if(m===M.mWall&&h>=WH-.01){WL.push(['h',v0,u0,u1,0],['h',v1,u0,u1,0],['v',u0,v0,v1,0],['v',u1,v0,v1,0])}return R1(u0,v0,u1,v1,h,m,y)};
+ // 找矩形哪一邊最靠牆（＝背面）
+ const backOf=(u0,v0,u1,v1,only)=>{let best='t',bd=1e9;const ov=(a0,a1,b0,b1)=>Math.min(a1,b1)-Math.max(a0,b0);
+   for(const[sd,ax,c,a0,a1]of[['t','h',v0,u0,u1],['b','h',v1,u0,u1],['l','v',u0,v0,v1],['r','v',u1,v0,v1]]){if(only&&!only.includes(sd))continue;
+     for(const[o,p,b0,b1,t]of WL){if(o!==ax||ov(a0,a1,b0,b1)<(a1-a0)*.3)continue;const f=p+((sd==='t'||sd==='l')?t/2:-t/2),d=(sd==='t'||sd==='l')?c-f:f-c;if(d>-.08*k&&d<bd){bd=d;best=sd}}}
+   return best};
+ // 以「背牆」為基準的座標：沿牆方向 a（px）、離背緣深度 d（公尺）
+ const FR=(u0,v0,u1,v1,sd)=>{const al=sd==='t'||sd==='b',back={t:v0,b:v1,l:u0,r:u1}[sd],fs=(sd==='t'||sd==='l')?1:-1,a0=al?u0:v0,a1=al?u1:v1,dep=Math.abs(al?v1-v0:u1-u0)*s;
+   const C=d=>back+fs*d*k,pt=(a,d)=>al?[a,C(d)]:[C(d),a];
+   return{al,a0,a1,ac:(a0+a1)/2,dep,pt,
+     B:(a0,a1,d0,d1,h,m,y=0,rr)=>{const c0=C(d0),c1=C(d1),q=[Math.min(a0,a1),Math.max(a0,a1),Math.min(c0,c1),Math.max(c0,c1)];
+       return al?(rr?RR(q[0],q[2],q[1],q[3],h,m,y,rr):R(q[0],q[2],q[1],q[3],h,m,y)):(rr?RR(q[2],q[0],q[3],q[1],h,m,y,rr):R(q[2],q[0],q[3],q[1],h,m,y))},
+     Y:(a,d,r0,r1,h,m,y)=>{const[x,z]=PT(...pt(a,d));return cyl(r0,r1,h,m,x,y,z)}}};
+ const inCnt=(u0,v0,u1,v1)=>CNT.find(c=>u0>=c[0]-1&&u1<=c[2]+1&&v0>=c[1]-1&&v1<=c[3]+1);
+ const cside=c=>c.sd||(c.sd=backOf(...c));
+ // 檯面下門片分割線與把手
+ LATE.push(()=>{for(const c of CNT){const F=FR(...c,cside(c)),L=Math.abs(F.a1-F.a0)*s,n=Math.max(1,Math.round(L/.6)),D=F.dep;
+   for(let i=1;i<n;i++){const a=F.a0+(F.a1-F.a0)*i/n;F.B(a-.002*k,a+.002*k,D,D+.004,.74,mGap,.12)}
+   F.B(F.a0+.01*k,F.a1-.01*k,D,D+.012,.012,M.mGold,.84)}});
+ const sink=(u0,v0,u1,v1)=>LATE.push(()=>{const c=inCnt(u0,v0,u1,v1),sd=c?cside(c):backOf(u0,v0,u1,v1),cr=c||[u0,v0,u1,v1],F=FR(...cr,sd),G2=FR(u0,v0,u1,v1,sd);
+   const d0=(sd==='t'?v0-cr[1]:sd==='b'?cr[3]-v1:sd==='l'?u0-cr[0]:cr[2]-u1)*s,d1=d0+G2.dep,a0=G2.a0,a1=G2.a1,w=.025*k;
+   F.B(a0,a1,d0,d0+.025,.012,M.mSteel,.92);F.B(a0,a1,d1-.025,d1,.012,M.mSteel,.92);F.B(a0,a0+w,d0,d1,.012,M.mSteel,.92);F.B(a1-w,a1,d0,d1,.012,M.mSteel,.92);
+   F.B(a0+w,a1-w,d0+.025,d1-.025,.004,mSinkIn,.922);F.Y((a0+a1)/2+(a1-a0)*.2,(d0+d1)/2,.03,.03,.004,M.mSteel,.928);
+   const fa=(a0+a1)/2,fd=Math.max(.03,d0-.04);F.Y(fa,fd,.028,.03,.04,M.mSteel,.94);F.Y(fa,fd,.015,.015,.34,M.mSteel,1.09);
+   F.B(fa-.012*k,fa+.012*k,fd,fd+.24,.024,M.mSteel,1.25);F.Y(fa,fd+.23,.016,.014,.08,M.mSteel,1.21);F.B(fa+.03*k,fa+.13*k,fd-.01,fd+.01,.016,M.mSteel,1.02);
+   // Bosch 洗碗機（3、4 房配備）：放水槽旁、遠離爐台那側
+   if(c){const L=Math.abs(F.a1-F.a0),dir=(c.ih!=null&&Math.abs(c.ih-F.a0)<Math.abs(c.ih-F.a1))?1:-1,st=dir>0?a1+.02*k:a0-.02*k,en=st+dir*.6*k;
+     if((dir>0?en<=Math.max(F.a0,F.a1):en>=Math.min(F.a0,F.a1))){const D=F.dep;F.B(st,en,D,D+.02,.7,M.mWhite,.12);F.B(st,en,D+.02,D+.03,.06,M.mSteel,.82);F.B(st+dir*.08*k,en-dir*.08*k,D+.02,D+.045,.018,M.mSteel,.72);F.B(st+dir*.04*k,st+dir*.06*k,D+.03,D+.032,.012,mLedB,.845)}}});
+ const ih=(u0,v0,u1,v1)=>{const c0=inCnt(u0,v0,u1,v1);if(c0)c0.ih=null;LATE.push(()=>{const c=inCnt(u0,v0,u1,v1),sd=c?cside(c):backOf(u0,v0,u1,v1),cr=c||[u0,v0,u1,v1],F=FR(...cr,sd),G2=FR(u0,v0,u1,v1,sd);
+   const d0=(sd==='t'?v0-cr[1]:sd==='b'?cr[3]-v1:sd==='l'?u0-cr[0]:cr[2]-u1)*s,d1=d0+G2.dep,a0=G2.a0,a1=G2.a1,ac=(a0+a1)/2,W=Math.abs(a1-a0)*s;if(c)c.ih=ac;
+   // Savgo IH 爐：黑色微晶玻璃面板＋加熱圈＋前緣觸控列
+   F.B(a0,a1,d0,d1,.008,mIH,.92);const nz=W>.62?3:2;
+   for(let i=0;i<nz;i++){const a=a0+(a1-a0)*(i+.5)/nz,r=Math.min(.11,W/nz*.42),[x,z]=PT(...F.pt(a,(d0+d1)/2-.03));
+     for(const rr of[r,r*.62]){const g=new T.Mesh(new T.RingGeometry(rr-.009,rr,40),mIHr);g.rotation.x=-Math.PI/2;g.position.set(x,FY+.9295,z);IG.add(g)}}
+   for(let i=0;i<5;i++){const a=ac+(i-2)*.05*k,[x,z]=PT(...F.pt(a,d1-.035));const g=new T.Mesh(new T.CircleGeometry(.007,12),i===2?mLedC:mIHr);g.rotation.x=-Math.PI/2;g.position.set(x,FY+.9295,z);IG.add(g)}
+   // 櫻花倒 T 抽油煙機（橫向集煙罩＋直筒到天花）
+   const hw=Math.max(W+.1,.8)/2*k;F.B(ac-hw,ac+hw,0,.5,.05,M.mSteel,1.62,.01);F.B(ac-hw+.01*k,ac+hw-.01*k,.02,.48,.004,M.mDark,1.618);F.B(ac-.17*k,ac+.17*k,0,.26,WH-1.67,M.mSteel,1.67);
+   F.B(ac+hw-.12*k,ac+hw-.04*k,.49,.502,.012,mLedB,1.64);
+   // Bosch 嵌入式烤箱（爐下）
+   if(c){const D=F.dep;F.B(ac-.3*k,ac+.3*k,D,D+.01,.6,mOven,.16);F.B(ac-.29*k,ac+.29*k,D+.01,D+.014,.06,M.mSteel,.7);F.B(ac-.05*k,ac+.05*k,D+.014,D+.016,.025,mLedB,.715);
+     F.B(ac-.24*k,ac+.24*k,D+.03,D+.05,.02,M.mSteel,.62);for(const e of[-.2,.2])F.B(ac+e*k-.01*k,ac+e*k+.01*k,D+.01,D+.04,.015,M.mSteel,.622)}})};
+ // 冰箱＋冰箱高櫃（側板、上方吊櫃與廚具同材質）：Panasonic NR-F552YT 寬 65、高 185、深 70 cm
+ const fridge=(u0,v0,u1,v1)=>LATE.push(()=>{const sd=backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd),W=Math.abs(F.a1-F.a0)*s,cw=Math.max(W,.71),ac=F.ac,h=cw/2*k,D=Math.max(F.dep,.62);
+   F.B(ac-h,ac-h+.025*k,0,D+.02,WH-.02,M.mWhite);F.B(ac+h-.025*k,ac+h,0,D+.02,WH-.02,M.mWhite);F.B(ac-h,ac+h,0,D+.02,WH-1.92,M.mWhite,1.92);F.B(ac-.002*k,ac+.002*k,D+.02,D+.024,WH-1.96,mGap,1.94);
+   F.B(ac-h,ac+h,D+.02,D+.032,.012,M.mGold,1.925);
+   const fw=.65/2*k,fd=Math.min(.68,D),y0=.04;F.B(ac-fw,ac+fw,.02,fd,1.85,mFrg,y0,.01);
+   const fz=fd+.002;for(const[a0,a1,b0,b1]of[[-1,1,.83,.836],[-1,1,.43,.436],[-1,1,1.14,1.146],[-.003,.003,1.146,1.85],[-.003,.003,.836,1.14]])F.B(ac+a0*fw,ac+a1*fw,fz-.01,fz,b1-b0,mGap,y0+b0);
+   F.B(ac-.06*k,ac+.06*k,fz-.01,fz+.002,.014,mLedB,y0+1.4)});
+ const vanity=(u0,v0,u1,v1,sd0)=>{R(u0,v0,u1,v1,.012,M.mDark,.14);LATE.push(()=>{const sd=sd0||backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd),D=F.dep,ac=F.ac,W=Math.abs(F.a1-F.a0)*s;
+   // V&B 風格：懸吊木作浴櫃＋白色檯面＋檯上圓形盆＋龍頭＋鏡櫃
+   F.B(F.a0,F.a1,0,D,.6,M.mOak,.16);F.B(F.a0,F.a1,0,D+.01,.05,M.mWhite,.76);F.B(ac-.002*k,ac+.002*k,D,D+.004,.56,mGap,.18);
+   const r=Math.min(.2,W*.4,D*.42),bd=Math.max(r+.04,D*.55);const[x,z]=PT(...F.pt(ac,bd));
+   const b=new T.Mesh(new T.CylinderGeometry(r,r*.78,.14,36,1,true),mWhiteDS);b.position.set(x,FY+.88,z);IG.add(b);cyl(r*.78,r*.78,.012,M.mWhite,x,.816,z);
+   const tr=new T.Mesh(new T.TorusGeometry(r,.008,8,40),mWhiteDS);tr.rotation.x=-Math.PI/2;tr.position.set(x,FY+.95,z);IG.add(tr);cyl(.025,.025,.004,M.mSteel,x,.824,z);
+   const fd=Math.max(.04,bd-r-.06);F.Y(ac,fd,.022,.025,.03,M.mSteel,.825);F.Y(ac,fd,.013,.013,.32,M.mSteel,.99);F.B(ac-.011*k,ac+.011*k,fd,fd+.15,.022,M.mSteel,1.14);F.B(ac+.025*k,ac+.1*k,fd-.008,fd+.008,.014,M.mSteel,1.1);
+   const mw=Math.min(W,.8)/2*k;F.B(ac-mw,ac+mw,0,.13,.75,M.mWhite,1.15);F.B(ac-mw+.01*k,ac+mw-.01*k,.13,.134,.71,M.mMirror,1.17);F.B(ac-mw,ac+mw,.13,.14,.012,mLedB,1.14)})};
+ // Panasonic 免治馬桶座：壓克力一體式馬桶、側邊操作面板
+ const toilet=(u,v)=>LATE.push(()=>{const q=.3*k,sd=backOf(u-q,v-q,u+q,v+q),F=FR(u-q,v-q,u+q,v+q,sd),ac=F.ac,W=x=>x/2*k;
+   F.B(ac-W(.42),ac+W(.42),0,.2,.38,M.mWhite,.36,.04);F.B(ac-W(.3),ac+W(.3),.15,.58,.34,M.mWhite,0,.08);F.B(ac-W(.4),ac+W(.4),.12,.7,.06,M.mWhite,.34,.1);
+   F.B(ac-W(.42),ac+W(.42),.08,.7,.05,M.mWhite,.4,.12);F.B(ac-W(.4),ac+W(.4),.16,.68,.02,M.mWhite,.45,.12);F.B(ac-W(.42),ac+W(.42),.08,.18,.06,mm('mPanelT',0xe8e6e1,{roughness:.4}),.45,.02);
+   F.B(ac+W(.42),ac+W(.42)+.06*k,.12,.32,.06,mm('mPanelT',0xe8e6e1,{roughness:.4}),.4,.015);F.B(ac+W(.42)+.06*k,ac+W(.42)+.062*k,.15,.29,.02,mLedB,.42)});
+ const shower=(u0,v0,u1,v1,sd0)=>LATE.push(()=>{const sd=sd0||backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd),ac=F.ac,dc=F.dep/2;
+   F.B(ac-.012*k,ac+.012*k,0,dc,.02,M.mSteel,2.15);F.Y(ac,dc,.14,.14,.015,M.mSteel,2.12);F.Y(ac+.25*k,.02,.012,.012,1.1,M.mSteel,.95);F.Y(ac+.25*k,.06,.035,.03,.12,M.mSteel,1.45);F.B(ac-.08*k,ac+.12*k,0,.05,.06,M.mSteel,1.05)});
  const tub=(u0,v0,u1,v1)=>{R(u0,v0,u1,v1,.55,M.mWhite);R(u0+.08*k,v0+.08*k,u1-.08*k,v1-.08*k,.02,M.mWater,.55)};
- const counter=(u0,v0,u1,v1)=>{R(u0,v0,u1,v1,.1,M.mDark,0);R(u0,v0,u1,v1,.78,M.mWhite,.1);R(u0,v0,u1,v1,.04,M.mQuartz,.88)};
- const fridge=(u0,v0,u1,v1)=>R(u0,v0,u1,v1,1.85,M.mSteel);
+ const counter=(u0,v0,u1,v1)=>{CNT.push([u0,v0,u1,v1]);R(u0,v0,u1,v1,.1,M.mDark,0);R(u0,v0,u1,v1,.78,M.mWhite,.1);R(u0,v0,u1,v1,.04,M.mQuartz,.88)};
  const washer=(u0,v0,u1,v1)=>R(u0,v0,u1,v1,.85,M.mWhite);
  const rug=(u0,v0,u1,v1)=>RR(u0,v0,u1,v1,.014,M.mWool,.062,.006);
  const plant=(u,v)=>{const[x,z]=PT(u,v);if(P.views.some(w=>{const[a,b]=PT(w[1],w[2]);return Math.hypot(a-x,b-z)<1.6}))return;   // 視角鏡頭旁的植栽不放，免得擋住畫面
   const p=new T.Mesh(new T.CylinderGeometry(.12,.09,.3,24),M.mCeram);p.position.set(x,FY+.15,z);IG.add(p);
    for(const[dx,dy,dz,r]of[[0,.55,0,.16],[.08,.44,.04,.12],[-.07,.42,-.05,.11],[.01,.7,-.02,.1]]){const f=new T.Mesh(new T.SphereGeometry(r,14,10),M.mPlant);f.position.set(x+dx,FY+dy,z+dz);IG.add(f)}cyl(.01,.01,.3,M.mWal,x,.38,z)};
-const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sofa,ward,desk,table,tv,ctab,pend,cyl,toilet,tub,counter,fridge,washer,rug,plant,col,T1:Math.round(.2*k),T2:Math.round(.12*k)};
- P.build(H);
+const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sofa,ward,desk,table,tv,ctab,pend,cyl,toilet,tub,counter,fridge,washer,sink,ih,vanity,shower,rug,plant,col,T1:Math.round(.2*k),T2:Math.round(.12*k)};
+ P.build(H);for(const f of LATE)f();
  // 公共梯廳（從大門往外看到的地方）：大理石地坪、天花、香檳飾板牆、電梯門與樓層標示，兩端封牆
  {const hz=4.25,x0=-12.5,x1=12.5,hw=x1-x0;box(hw,.06,2*hz,M.mMarble,0,.03,0);
   {const c=box(hw,.05,2*hz,M.mCeil,0,WH+.03,0);IG.remove(c);CG.add(c)}
@@ -1461,7 +1533,7 @@ const RE=(tx,ty,tz,zoom)=>Object.assign(FP(RFSPOT(tx,tz),[tx,ty,tz]),{zoom:zoom|
 const IV=(u,v,lu,lv,h=1.55)=>{const[x,z]=IN.PT(u,v),[a,b]=IN.PT(lu,lv);return FP(LW(x,IN.FY+h,z),LW(a,IN.FY+.75,b))};
 function IVIEWS(){const o={},big=IN.P.rad>7,sx=-Math.sign(IN.cx),sz=-Math.sign(IN.cz);
  o.iplan={p:LW(IN.cx+sx*(big?3:2),IN.FY+(big?20:16),IN.cz+sz*(big?11:9)),t:LW(IN.cx+sx*(big?1.2:.8),IN.FY,IN.cz+sz*(big?4.5:3.5))};
- for(let i=0;i<8;i++){const w=IN.P.views[i];o['i'+i]=w?IV(w[1],w[2],w[3],w[4]):o.iplan}return o}
+ for(let i=0;i<10;i++){const w=IN.P.views[i];o['i'+i]=w?IV(w[1],w[2],w[3],w[4]):o.iplan}return o}
 const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.3)})(),tp:(()=>{const[x,z]=GEO(25.045,121.52);return RE(x,90,z,1.5)})(),xz:(()=>{const[x,z]=GEO(25.061,121.452);return RE(x,110,z,1.3)})(),mtn:(()=>{const q=TER.peak(25.1766,121.5222);return RE(q[0],500,q[2],1.4)})(),fwv:(()=>{const[dx,dz]=GEO(25.0594,121.5067);return RE(dx,190,dz,1.6)})(),tk:RE(TK.c.x,230,TK.c.z,2.4),rooftop:{p:LW(-14,CORE_TOP+30,-30),t:LW(0,CORE_TOP,0)},drive:{p:[...((p)=>[p[0],9,p[1]])(__GLOCAL(-9,-46))],t:[...((p)=>[p[0],1,p[1]])(__GLOCAL(-13,-15))]},
  roof:(()=>{const l=tower.worldToLocal(new T.Vector3(T101[0],0,T101[1]));const a=Math.atan2(l.x,l.z),r=Math.min(10.6/Math.abs(Math.sin(a)||1e-6),11.6/Math.abs(Math.cos(a)||1e-6))-3.2;return Object.assign(FP(RFSPOT(T101[0],T101[1]),[T101[0],150,T101[1]]),{zoom:2.2})})(),   // 站在屋頂平台欄杆邊朝 101
  unit:null,
@@ -1483,7 +1555,7 @@ function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim
   document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;hud.classList.toggle('dh',dh)}ufc()}
 let curK='hero';const isI=k=>/^i(plan|\d)$/.test(k);
 function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`}
-function ibtn(){IN.P.views.forEach((w,i)=>{document.getElementById('v-i'+i).textContent=w[0]});for(let i=0;i<8;i++)document.getElementById('v-i'+i).classList.toggle('nx',!IN.P.views[i])}
+function ibtn(){IN.P.views.forEach((w,i)=>{document.getElementById('v-i'+i).textContent=w[0]});for(let i=0;i<10;i++)document.getElementById('v-i'+i).classList.toggle('nx',!IN.P.views[i])}
 const UNITS={A1:[15.2,1,.45,'3房 36.43坪，正面＋側面，朝西北看文化路、新莊方向'],A2:[5.3,1,0,'小3房 27.14坪，正面朝西北，看文化路與資訊公園'],A3:[-4.6,1,0,'小3房 27.14坪，正面朝西北，看文化路'],A5:[-15.2,1,-.45,'4房 46.58坪，正面＋側面，朝西北與東北（華江橋、大漢溪）'],
  A9:[15.2,-1,.45,'4房 46.65坪，背面＋側面，朝東南與西南'],A8:[5,-1,0,'小3房 27.14坪，背面朝東南，看台北市'],A7:[-4.6,-1,0,'小3房 27.14坪，背面朝東南，看台北市、101 方向'],A6:[-15.2,-1,-.45,'3房 40.61坪，背面＋側面，朝東南與東北（新店溪、台北）']};
 let UF=24,UU='A7';
@@ -1629,7 +1701,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1914', NOTE = "夜景燈光重做：飾柱暖色洗牆、頂冠格柵背光、尖頂點光；窗光改暖色、明暗不一、部分拉窗簾，不再整片死白", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1934', NOTE = "廚衛細節：IH爐、倒T抽油煙機、烤箱、洗碗機、冰箱高櫃；修洗手台閃爍；A2型浴室旁管道間", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
