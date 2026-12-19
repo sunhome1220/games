@@ -837,9 +837,10 @@ function buildInterior(F,U){
  const fridge=(u0,v0,u1,v1)=>R(u0,v0,u1,v1,1.85,M.mSteel);
  const washer=(u0,v0,u1,v1)=>R(u0,v0,u1,v1,.85,M.mWhite);
  const rug=(u0,v0,u1,v1)=>RR(u0,v0,u1,v1,.014,M.mWool,.062,.006);
- const plant=(u,v)=>{const[x,z]=PT(u,v);const p=new T.Mesh(new T.CylinderGeometry(.17,.12,.42,24),M.mCeram);p.position.set(x,FY+.21,z);IG.add(p);
-   for(const[dx,dy,dz,r]of[[0,.95,0,.26],[.12,.75,.06,.2],[-.1,.72,-.08,.19],[.02,1.2,-.03,.17]]){const f=new T.Mesh(new T.SphereGeometry(r,14,10),M.mPlant);f.position.set(x+dx,FY+dy,z+dz);IG.add(f)}cyl(.012,.012,.5,M.mWal,x,.55,z)};
- const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sofa,ward,desk,table,tv,ctab,pend,cyl,toilet,tub,counter,fridge,washer,rug,plant,col,T1:Math.round(.2*k),T2:Math.round(.12*k)};
+ const plant=(u,v)=>{const[x,z]=PT(u,v);if(P.views.some(w=>{const[a,b]=PT(w[1],w[2]);return Math.hypot(a-x,b-z)<1.6}))return;   // 視角鏡頭旁的植栽不放，免得擋住畫面
+  const p=new T.Mesh(new T.CylinderGeometry(.12,.09,.3,24),M.mCeram);p.position.set(x,FY+.15,z);IG.add(p);
+   for(const[dx,dy,dz,r]of[[0,.55,0,.16],[.08,.44,.04,.12],[-.07,.42,-.05,.11],[.01,.7,-.02,.1]]){const f=new T.Mesh(new T.SphereGeometry(r,14,10),M.mPlant);f.position.set(x+dx,FY+dy,z+dz);IG.add(f)}cyl(.01,.01,.3,M.mWal,x,.38,z)};
+const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sofa,ward,desk,table,tv,ctab,pend,cyl,toilet,tub,counter,fridge,washer,rug,plant,col,T1:Math.round(.2*k),T2:Math.round(.12*k)};
  P.build(H);
  // 公共梯廳（從大門往外看到的地方）：大理石地坪、天花、香檳飾板牆、電梯門與樓層標示，兩端封牆
  {const hz=4.25,x0=-12.5,x1=12.5,hw=x1-x0;box(hw,.06,2*hz,M.mMarble,0,.03,0);
@@ -1491,7 +1492,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1605', NOTE = "室內格局補上整層樓的樓板、天花與外牆，走廊兩側封上分戶牆，不再看到天空或樓下馬路", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1633', NOTE = "室內植栽縮小成桌邊小盆栽，鏡頭旁的植栽拿掉，不再擋住客廳等視角", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
