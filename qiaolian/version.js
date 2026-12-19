@@ -1,4 +1,4 @@
 // 由 tools/sync.sh 產生，請勿手動修改
-const VERSION = '2026-12-19.1449';
-const HASH = '00179ab9';
-const NOTE = "室內大門外補上公共梯廳（大理石地坪、胡桃木電梯廳牆、金色電梯門），往外看不再看到地面";
+const VERSION = '2026-12-19.1524';
+const HASH = '1f12ae54';
+const NOTE = "各戶加上內開大門＋電子鎖：點門或按「開大門」開關，開門時電子鎖燈號由紅轉綠";
