@@ -49,6 +49,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 #bar button:focus-visible,#tog button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #unitp{margin:0 0 6px;padding:5px 6px;border-radius:12px;background:rgba(16,20,26,.78);backdrop-filter:blur(8px);color:#fff;font:13px "Noto Sans TC",sans-serif}
 #unitp[hidden]{display:none}
+#unitp:not(.open){display:inline-flex;padding:0;background:none;backdrop-filter:none}
+#unitp:not(.open) .ur,#unitp:not(.open) #ufc{display:none}
+#usum{height:32px;padding:0 12px;border-radius:16px;border:1px solid #b8955a;background:rgba(16,20,26,.78);color:#fff;font:600 13px "Noto Sans TC",sans-serif;cursor:pointer;backdrop-filter:blur(8px);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#unitp.open #usum{margin:0 0 5px;background:rgba(184,149,90,.25)}
 #unitp .ur{display:flex;align-items:center;gap:5px}
 #unitp .ur>button{flex:none;width:32px;height:32px;border-radius:16px;border:1px solid rgba(255,255,255,.4);background:none;color:#fff;font-size:17px;padding:0}
 #unitp select{flex:none;height:32px;border-radius:9px;border:1px solid #b8955a;background:rgba(184,149,90,.18);color:#fff;font:700 15px "Noto Sans TC",sans-serif;padding:0 4px}
@@ -100,6 +104,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
   <div id="tog"><button id="v-night">夜景</button><button id="v-fw">煙火</button><button id="v-yb" class="on">YouBike</button><button id="v-lbl">標籤：全部</button></div>
   <div id="bar">
     <div id="unitp" hidden>
+      <button id="usum" aria-expanded="false" aria-label="選擇樓層與戶號"></button>
       <div class="ur"><button id="fdn" aria-label="下一層">－</button><select id="flsel" aria-label="樓層"><option value="5">5F</option><option value="6">6F</option><option value="7">7F</option><option value="8">8F</option><option value="9">9F</option><option value="10">10F</option><option value="11">11F</option><option value="12">12F</option><option value="13">13F</option><option value="14">14F</option><option value="15">15F</option><option value="16">16F</option><option value="17">17F</option><option value="18">18F</option><option value="19">19F</option><option value="20">20F</option><option value="21">21F</option><option value="22">22F</option><option value="23">23F</option><option value="24" selected>24F</option><option value="25">25F</option><option value="26">26F</option><option value="27">27F</option><option value="28">28F</option><option value="29">29F</option><option value="30">30F</option><option value="31">31F</option><option value="32">32F</option><option value="33">33F</option><option value="34">34F</option><option value="35">35F</option></select><button id="fup" aria-label="上一層">＋</button><input type="range" id="fl" min="5" max="35" value="24" aria-label="樓層滑桿">
       <div class="ug" role="group" aria-label="戶號"><button data-u="A1">A1</button><button data-u="A2">A2</button><button data-u="A3">A3</button><button data-u="A5">A5</button><i>｜</i><button data-u="A9">A9</button><button data-u="A8">A8</button><button data-u="A7" class="on">A7</button><button data-u="A6">A6</button></div></div>
       <p id="ufc"></p>
@@ -1644,7 +1649,9 @@ function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim
   document.querySelectorAll('#views button:not(#v-door):not(#v-udoor):not(#v-style):not(#v-din)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();DIM.visible=k==='width';IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
   document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;hud.classList.toggle('dh',dh)}ufc()}
 let curK='hero';const isI=k=>/^i(plan|\d)$/.test(k);
-function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`}
+function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`;const o=document.getElementById('unitp').classList.contains('open');document.getElementById('usum').textContent=`${UF}F ${UU}・${UNITS[UU][3].split('，')[0]} ${o?'▴':'▾'}`}
+function uopen(o){const u=document.getElementById('unitp');u.classList.toggle('open',o);document.getElementById('usum').setAttribute('aria-expanded',o);ufc()}
+document.getElementById('usum').addEventListener('click',()=>uopen(!document.getElementById('unitp').classList.contains('open')));
 function ibtn(){IN.P.views.forEach((w,i)=>{document.getElementById('v-i'+i).textContent=w[0]});for(let i=0;i<10;i++)document.getElementById('v-i'+i).classList.toggle('nx',!IN.P.views[i])}
 const UNITS={A1:[15.2,1,.45,'3房 36.43坪，正面＋側面，朝西北看文化路、新莊方向'],A2:[5.3,1,0,'小3房 27.14坪，正面朝西北，看文化路與資訊公園'],A3:[-4.6,1,0,'小3房 27.14坪，正面朝西北，看文化路'],A5:[-15.2,1,-.45,'4房 46.58坪，正面＋側面，朝西北與東北（華江橋、大漢溪）'],
  A9:[15.2,-1,.45,'4房 46.65坪，背面＋側面，朝東南與西南'],A8:[5,-1,0,'小3房 27.14坪，背面朝東南，看台北市'],A7:[-4.6,-1,0,'小3房 27.14坪，背面朝東南，看台北市、101 方向'],A6:[-15.2,-1,-.45,'3房 40.61坪，背面＋側面，朝東南與東北（新店溪、台北）']};
@@ -1660,7 +1667,7 @@ document.getElementById('bmin').addEventListener('click',e=>{const m=document.ge
 {const h=document.getElementById('hint'),off=()=>h.classList.add('off');setTimeout(off,6000);view.addEventListener('pointerdown',off,{once:true})}
 document.getElementById('fdn').addEventListener('click',()=>{UF=Math.max(5,UF-1);setUnit()});
 document.getElementById('fup').addEventListener('click',()=>{UF=Math.min(35,UF+1);setUnit()});
-document.querySelectorAll('#unitp .ug button').forEach(b=>b.addEventListener('click',()=>{UU=b.dataset.u;setUnit()}));
+document.querySelectorAll('#unitp .ug button').forEach(b=>b.addEventListener('click',()=>{UU=b.dataset.u;setUnit();uopen(false)}));
 function setDin(d,init){DIN=d;try{localStorage.setItem('qiaolian-dining',d)}catch(_){}document.querySelectorAll('#stylep button[data-d]').forEach(b=>b.classList.toggle('on',b.dataset.d===d));if(!init){setUnit(true);if(isI(curK))go(curK)}}
 setDin(DIN,1);
 function r3ui(){document.querySelectorAll('#stylep button[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===R3));const sb=document.getElementById('v-slide');sb.hidden=!(R3==='music'||R3==='study');document.querySelectorAll('#stylep button[data-i]').forEach(b=>b.classList.toggle('on',b.dataset.i===INS));document.getElementById('insrow').hidden=!(IN.P&&IN.P.r3&&R3==='music');sb.textContent=slOpen?'關拉門':'開拉門';sb.classList.toggle('on',slOpen);document.getElementById('r3row').hidden=!(IN.P&&IN.P.r3)}
@@ -1796,7 +1803,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.2155', NOTE = "次臥/第三房位置更正；依動線檢查調整各戶家具（門寬、櫃門、餐椅、推拉衣櫃）", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.2211', NOTE = "戶號樓層選擇收合成一個按鈕", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
