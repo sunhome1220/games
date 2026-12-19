@@ -303,14 +303,15 @@ function road(name,pts,w,o){
 // 文化路二段 → 華江橋（往萬華）
 const WH=[[150,1020,0],[175,985,0],[548,452,0],[585,426,6],[625,414,12],[700,413,14],[760,413,15],[1000,415,15],[1100,416,12],[1160,416,0],[1300,417,0]];
 road('文化路',WH,26);
-road('長江路',[[492,476],[250,550],[0,630],[-300,720]],18);
-road('華江一路',[[470,425],[250,470],[0,555],[-300,650]],16);
-road('雙十路',[[318,718],[430,840],[530,960],[640,1120]],20);
-road('民治街',[[528,476],[640,500],[720,525]],9);
-road('文新路',[[600,422],[700,490],[960,520]],10);
-road('仁化街',[[455,605],[620,530],[700,470]],9);
-road('松柏街',[[440,690],[560,640],[690,560]],9);
-road('文聖街',[[430,580],[560,800],[620,900]],9);
+// 以下市區道路線形取自 Overture Maps（OpenStreetMap）2026-12 道路資料
+road('長江路',[[512,459],[259,543],[-65,648],[-218,699],[-371,790]],18);
+road('華江一路',[[554,420],[509,408],[-19,582]],16);
+road('雙十路',[[206,561],[237,616],[239,647],[313,715],[494,852],[555,971],[600,1060]],20);
+road('民治街',[[524,470],[597,495],[640,526],[655,557],[639,624],[543,684]],9);
+road('文新路',[[546,450],[740,502]],10);
+road('仁化街',[[386,636],[502,610],[633,475]],9);
+road('松柏街',[[374,759],[531,670]],9);
+road('文聖街',[[437,573],[539,680],[617,836],[706,946]],9);
 road('台64',[[-500,640,16],[0,480,16],[300,385,16],[540,325,16],[650,300,16],[700,262,18],[708,150,20],[690,0,20],[660,-150,20]],24);
 road('環河快速道路',[[738,240,10],[745,420,10],[762,560,10],[800,700,9],[860,900,9],[915,1100,9],[960,1300,9]],22);
 road('華翠大橋',[[560,950,0],[640,930,8],[760,905,14],[1000,850,14],[1150,830,10],[1250,820,0]],26);
@@ -1191,9 +1192,9 @@ const L=[
  ['捷運板南線 江子翠站','mrt',[P(318,718)[0],10,P(318,718)[1]]],
  ['江翠國小','',[SCHOOLS[0].c[0],20,SCHOOLS[0].c[1]]],
  ['文聖國小','',[SCHOOLS[1].c[0],20,SCHOOLS[1].c[1]]],
- ['長江路','road',[P(300,540)[0],2,P(300,540)[1]]],
- ['華江一路','road',[P(270,465)[0],2,P(270,465)[1]]],
- ['雙十路','road',[P(470,890)[0],2,P(470,890)[1]]],
+ ['長江路','road',[P(150,580)[0],2,P(150,580)[1]]],
+ ['華江一路','road',[P(250,492)[0],2,P(250,492)[1]]],
+ ['雙十路','road',[P(420,797)[0],2,P(420,797)[1]]],
  ['台64 快速道路','road',[P(300,385)[0],22,P(300,385)[1]]],
  ['台64 大漢溪橋','road',[P(700,120)[0],28,P(700,120)[1]]],
  ...LMK.map(l=>[l.name,'far',[l.x,l.top+4,l.z],22000]),
@@ -1316,14 +1317,36 @@ const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 const FPM={on:false};
 {const pts=new Map();let d0=0,z0=1;const el=R.domElement,setZ=z=>{cam.zoom=Math.max(.8,Math.min(5,z));cam.updateProjectionMatrix()};
  el.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const[a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=cam.zoom}});
- el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(FPM.on&&pts.size===2&&d0){const[a,b]=[...pts.values()];setZ(z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0)}});
- const up=e=>{pts.delete(e.pointerId);if(pts.size<2)d0=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ let mid=null;const midOf=()=>{const[a,b]=[...pts.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2]};
+ el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(FPM.on&&pts.size===2&&d0){const[a,b]=[...pts.values()];setZ(z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0);
+   // 室內第一人稱：兩指一起拖曳＝在屋內平移（手指往上＝往前走、往右＝畫面往右、人往左）
+   const m=midOf();if(mid){const k=.012/cam.zoom,f=new T.Vector3();cam.getWorldDirection(f);f.y=0;f.normalize();const r=new T.Vector3(-f.z,0,f.x);
+     walk(r.multiplyScalar(-(m[0]-mid[0])*k).add(f.multiplyScalar((m[1]-mid[1])*k)))}mid=m}});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2){d0=0;mid=null}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  el.addEventListener('wheel',e=>{if(FPM.on){e.preventDefault();setZ(cam.zoom*(e.deltaY<0?1.1:1/1.1))}},{passive:false})}
+// 室內移動：限制在該戶範圍內，視線高度固定
+function clampIn(p){if(!IG.visible||!IN.P)return p;const[a0,b0]=IN.PT(IN.P.bb[0],IN.P.bb[1]),[a1,b1]=IN.PT(IN.P.bb[2],IN.P.bb[3]);
+ const l=tower.worldToLocal(p.clone());l.x=Math.min(Math.max(l.x,Math.min(a0,a1)+.35),Math.max(a0,a1)-.35);l.z=Math.min(Math.max(l.z,Math.min(b0,b1)+.35),Math.max(b0,b1)-.35);return tower.localToWorld(l)}
+const WALK=k=>isI(k)||k==='lobby'||k==='street';
+const vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+function walk(d){if(!WALK(curK))return;anim=null;const n=cam.position.clone().add(d);const c=IG.visible&&isI(curK)?clampIn(n):n;const dd=c.sub(cam.position);cam.position.add(dd);ctl.target.add(dd)}
+// 單指雙擊（滑鼠雙擊）：像 Google 地圖／街景，把視點移到點的位置
+{const ray=new T.Raycaster(),m=new T.Vector2(),el=R.domElement;let lt=0,lp=[0,0],dn=null,multi=false;
+ el.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY,performance.now()];if(!e.isPrimary)multi=true});
+ el.addEventListener("pointerup",e=>{const now=performance.now();if(!e.isPrimary){return}if(!dn||multi||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>10||now-dn[2]>350){multi=false;lt=0;return}
+  if(now-lt<400&&Math.hypot(e.clientX-lp[0],e.clientY-lp[1])<30){lt=0;dbl(e.clientX,e.clientY)}else{lt=now;lp=[e.clientX,e.clientY]}});
+ function dbl(cx,cy){const r=el.getBoundingClientRect();m.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(m,cam);
+  const inI=FPM.on&&IG.visible;if(FPM.on&&!WALK(curK))return;const hs=ray.intersectObjects(inI?[IG]:S.children,true).filter(h=>vis(h.object)&&!(FPM.on&&h.distance>40)&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.5));
+  if(!hs.length)return;const h=hs[0];
+  if(FPM.on){const dir=new T.Vector3();cam.getWorldDirection(dir);const eye=cam.position.y;
+   const q=h.point.clone().sub(ray.ray.direction.clone().setY(0).normalize().multiplyScalar(.6));q.y=eye;   // 停在點擊處前一點，不撞牆
+   const p1=inI?clampIn(q):q;p1.y=eye;anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1,t1:p1.clone().add(dir.multiplyScalar(.3))};anim.dur=700}
+  else{const d=cam.position.clone().sub(ctl.target),t1=h.point.clone(),p1=t1.clone().add(d.multiplyScalar(.65));anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1,t1};anim.dur=900}}}
 let last=performance.now();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(anim){const t=Math.min(1,(now-anim.t0)/(reduce?1:1800)),e=ease(t);cam.position.lerpVectors(anim.p0,anim.p1,e);ctl.target.lerpVectors(anim.t0v,anim.t1,e);if(t>=1)anim=null}
+  if(anim){const t=Math.min(1,(now-anim.t0)/(reduce?1:(anim.dur||1800))),e=ease(t);cam.position.lerpVectors(anim.p0,anim.p1,e);ctl.target.lerpVectors(anim.t0v,anim.t1,e);if(t>=1)anim=null}
   for(const c of cars){c.s+=c.dir*c.v*dt;const q=at(c.pth,c.s,c.off);c.m.position.set(q.x,q.y+(q.up?1.3:.06),q.z);c.m.rotation.y=q.ry+(c.dir<0?Math.PI:0)}
   FW.tick(dt);if(night){const h=(now/6000)%1;NB.cab.material.color.setHSL(h,.9,.6);NB.pyM.emissive.setHSL((h+.5)%1,.8,.5)}
   doorA+=((doorOpen?1.35:0)-doorA)*Math.min(1,dt*3);DOORS.forEach(d=>d.piv.rotation.y=-d.s*doorA);
@@ -1341,7 +1364,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.0949', NOTE = "公立托嬰中心改為 3 層獨立量體（依官方外觀圖）；新增 YouBike 站點（右側可開關，周邊→YouBike 站）", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.0958', NOTE = "室內也能兩指平移、雙擊移動到點的位置；長江路、華江一路等周邊道路依實際線形重畫", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
