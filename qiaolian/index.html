@@ -104,7 +104,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
       <div class="ug" role="group" aria-label="戶號"><button data-u="A1">A1</button><button data-u="A2">A2</button><button data-u="A3">A3</button><button data-u="A5">A5</button><i>｜</i><button data-u="A9">A9</button><button data-u="A8">A8</button><button data-u="A7" class="on">A7</button><button data-u="A6">A6</button></div></div>
       <p id="ufc"></p>
     </div>
-    <div id="stylep" hidden role="group" aria-label="裝潢選項"><div class="row"><span>風格</span><div class="chips" id="stylec"></div></div><div class="row"><span>餐廳</span><div class="chips"><button data-d="table">四人餐桌</button><button data-d="bar">中島吧台</button></div></div><div class="row" id="r3row"><span>第三房</span><div class="chips"><button data-r="bed">臥室</button><button data-r="piano">鋼琴</button><button data-r="yq">揚琴</button><button data-r="ep">電子琴</button><button id="v-slide">開拉門</button></div></div><div class="row"><span>大門</span><div class="chips"><button id="v-udoor">開大門</button></div></div></div>
+    <div id="stylep" hidden role="group" aria-label="裝潢選項"><div class="row"><span>風格</span><div class="chips" id="stylec"></div></div><div class="row"><span>餐廳</span><div class="chips"><button data-d="table">四人餐桌</button><button data-d="bar">中島吧台</button></div></div><div class="row" id="r3row"><span>第三房</span><div class="chips"><button data-r="bed">臥室</button><button data-r="music">琴房</button><button data-r="study">書房</button><button data-r="guest">客房</button><button id="v-slide">開拉門</button></div></div><div class="row" id="insrow"><span>樂器</span><div class="chips"><button data-i="piano">鋼琴</button><button data-i="yq">揚琴</button><button data-i="ep">電子琴</button></div></div><div class="row"><span>大門</span><div class="chips"><button id="v-udoor">開大門</button></div></div></div>
     <div id="tabs" role="tablist">
       <button data-tab="ext" class="on">外觀</button><button data-tab="nbh">周邊</button><button data-tab="fac">公設</button><button data-tab="vw">景觀</button><button data-tab="a7">室內格局</button><button id="bmin" aria-label="收合控制列" title="收合／展開">▾</button>
     </div>
@@ -651,7 +651,7 @@ const PLANS={
  wall(520,725,520,950,T2,[[860,945,0,2.1]]);
  wall(812,150,812,400,T2,[[205,285,0,2.1]]);glass(812,205,812,285,0,2.1);                           // 廚房→工作陽台
  wall(812,400,1015,400,T2,[[830,900,1.0,2.1]]);glass(830,400,900,400,1.0,2.1);
- if(H.R3!=='bed')wall(812,400,812,710,T2,[[418,592,0,2.4]]);else wall(812,400,812,710,T2,[[415,495,0,2.1]]);wall(812,710,1015,710,T2);
+ if(H.R3==='music'||H.R3==='study')wall(812,400,812,710,T2,[[418,592,0,2.4]]);else wall(812,400,812,710,T2,[[415,495,0,2.1]]);wall(812,710,1015,710,T2);
  wall(812,710,812,910,T2,[[820,900,0,2.1]]);wall(812,910,1015,910,T2);
  // 陽台與工作陽台欄杆
  R(262,222,405,226,1.1,mGlass);R(262,222,266,345,1.1,mGlass);R(820,148,1008,152,1.1,mGlass);R(818,146,1010,154,.05,H.M.mFrame,1.1);
@@ -673,7 +673,7 @@ const PLANS={
  // 次臥
  bed(278,735,378,915,'t');desk(380,740,462,790);R(400,795,430,825,.82,mFab);ward(465,735,518,815);
  // 第三房
- if(H.R3!=='bed'){
+ if(H.R3==='music'||H.R3==='study'){
   // 琴房：客廳側兩片玻璃拉門（電視牆那段保留）（胡桃木框、金色把手，可開關）＋直立式鋼琴、琴椅、書櫃
   const ms=[],tk=v=>v*(1/H.s);R(812-T2/2-tk(.13),412,812-T2/2,596,.03,H.M.mGold,2.37);
   for(let i=0;i<2;i++){const w=(592-418)/2,v0=418+i*w-2,v1=418+(i+1)*w+2,uc=812-T2/2-tk(.04+i*.045),t=tk(.02);
@@ -682,18 +682,19 @@ const PLANS={
    for(const[a,b]of[[v0,v0+tk(.04)],[v1-tk(.04),v1]])add(R(uc-t,a,uc+t,b,2.36,H.M.mWal,0));
    for(const y of[0,2.28])add(R(uc-t,v0,uc+t,v1,.08,H.M.mWal,y));add(R(uc-t,v0,uc+t,v1,.02,H.M.mWal,1.05));
    add(R(uc-t-tk(.02),v1-tk(.1),uc-t,v1-tk(.08),.5,H.M.mGold,.85))
-   H.slide(ms,i*w)}
+   H.slide(ms,i*w)}}
+ if(H.R3==='music'){
   const mP=H.mm('mPiano',0x0a0a0c,{roughness:.12,metalness:.25}),gap=H.M.mGap||mDark;
   // 琴鍵：u0–u1 寬、vf 前緣、vb 後緣、y 高度（白鍵分隔線＋黑鍵）
   const kb=(u0,u1,vf,vb,y)=>{R(u0,vf,u1,vb,.02,mWhite,y);const n=Math.round((u1-u0)/3.4),w=(u1-u0)/n,vm=vf+(vb-vf)*.45;
     for(let i=1;i<n;i++){const u=u0+i*w;R(u-.12,vf,u+.12,vb,.021,gap,y)}
     for(let i=0;i<n-1;i++){if([2,6].includes(i%7))continue;const u=u0+(i+1)*w;R(u-.8,vm,u+.8,vb,.015,mDark,y+.02)}};
   const bench=(m)=>{H.RR(882,575,952,605,.06,m,.46,.015);for(const[u,v]of[[884,577],[947,577],[884,600],[947,600]])R(u,v,u+3,v+3,.46,m)};
-  if(H.R3==='piano'){   // 直立式鋼琴（亮黑烤漆）
+  if(H.INS==='piano'){   // 直立式鋼琴（亮黑烤漆）
    R(842,652,992,705,1.25,mP);R(846,618,988,652,.08,mP,.66);R(846,618,856,652,.66,mP);R(978,618,988,652,.66,mP);kb(856,978,622,648,.74);
    R(846,648,988,654,.28,mP,.77);R(850,646,984,652,.012,H.M.mGold,.76);R(880,654,950,657,.22,mWhite,1.0);
    for(const u of[905,915,925])R(u,640,u+5,652,.015,H.M.mGold,.06);bench(mP)}
-  else if(H.R3==='ep'){ // 電子琴（直立式數位鋼琴，白色木紋機身）
+  else if(H.INS==='ep'){ // 電子琴（直立式數位鋼琴，白色木紋機身）
    const mE=H.mm('mEP',0xf2efe9,{roughness:.35});R(846,668,990,705,.85,mE);R(846,640,856,705,.72,mE);R(980,640,990,705,.72,mE);R(856,640,980,668,.08,mE,.64);
    kb(858,978,642,666,.72);R(856,666,980,705,.08,mE,.77);R(870,684,966,688,.25,mE,.85);R(856,640,980,645,.06,mE,.6);
    R(900,664,936,666,.012,H.M.mLedB||H.M.mGold,.8);for(const u of[905,915,925])R(u,655,u+5,668,.015,H.M.mSteel||H.M.mGold,.05);bench(mE)}
@@ -709,6 +710,20 @@ const PLANS={
    H.RR(890,585,945,612,.05,mY,.44,.015);for(const[u,v]of[[892,587],[940,587],[892,607],[940,607]])R(u,v,u+3,v+3,.44,mY)}
   H.rug(830,520,1000,700);H.cab(965,540,1008,640,2.1,H.M.mWal);H.plant(985,520);
   H.chair(828,525,880,585,'l');
+ }else if(H.R3==='study'){
+  // 書房：右牆整面開放書牆（胡桃木＋書）、靠浴室牆的書桌與人體工學椅、閱讀單椅＋落地燈
+  const mB=H.M.mWal,bc=['mBk1',0x7a2e2e,'mBk2',0x2f4a6b,'mBk3',0xc9b48a,'mBk4',0x3d5a45,'mBk5',0xe8e2d6,'mBk6',0x1f1f22];const BK=[];for(let i=0;i<12;i+=2)BK.push(H.mm(bc[i],bc[i+1],{roughness:.8}));
+  const u0=966,u1=1008,v0=528,v1=706;R(u1-3,v0,u1,v1,2.3,mB);R(u0,v0,u1,v0+3,2.3,mB);R(u0,v1-3,u1,v1,2.3,mB);R(u0,v0,u1,v1,.1,mB);
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let y=.45,j=0;y<2.3;y+=.38,j++){R(u0,v0,u1,v1,.025,mB,y-.025);let v=v0+4;while(v<v1-8){const t=2.5+rnd()*3.5,h=.22+rnd()*.1;if(rnd()<.12){v+=8;continue}R(u0+5+rnd()*4,v,u1-4,v+t,h,BK[(rnd()*6)|0],y);v+=t+.3}}
+  R(838,652,962,705,.04,mB,.74);R(840,700,960,705,.74,mB);for(const u of[840,957])R(u,652,u+3,705,.74,mB);R(845,690,955,700,.35,mB,.04);
+  {const[x,z]=H.PT(900,640);H.cyl(.3,.3,.012,H.M.mDark,x,.47,z);H.cyl(.02,.02,.4,H.M.mSteel||H.M.mGold,x,.27,z);H.cyl(.22,.25,.02,H.M.mDark,x,.03,z)}
+  R(880,618,920,630,.08,H.M.mDark,.47);R(878,610,922,620,.45,H.M.mDark,.62);H.lamp(855,560,880,640);
+  R(890,668,925,690,.18,H.M.mDark,.78);R(870,692,945,697,.33,H.M.mDark,.85);R(935,670,950,690,.005,H.M.mWhite,.78);
+  H.rug(830,520,960,700);H.chair(828,440,890,500,'l');H.plant(940,430);
+ }else if(H.R3==='guest'){
+  // 客房：雙人床（150 cm）、床頭櫃、行李架、小書桌
+  bed(830,585,990,706,'b');H.nst(990,672,1008,704);desk(830,420,900,470);R(840,480,880,520,.45,mFab);R(905,540,955,570,.45,H.M.mWal);R(910,545,950,565,.25,H.M.mDark,.45);H.plant(990,560);
  }else bed(818,562,1002,706,'r');ward(945,410,1000,520);
  // 浴室：馬桶、淋浴、洗手台
  H.toilet(855,782);
@@ -836,7 +851,7 @@ const PLANS={
 // 戶號→平面圖與座標換算
 // 各戶大門（鉸鏈端 u,v → 另一端 u,v），依家配圖的入口開口
 Object.entries({A2:[705,955,805,955],A1:[1204,748,1204,812],A9:[1185,240,1185,302],A5:[466,765,466,832],A6:[489,225,489,292]}).forEach(([k,d])=>PLANS[k].door=d);
-let UD=null;let R3=(()=>{try{return localStorage.getItem('qiaolian-r3')||'bed'}catch(_){return'bed'}})(),SLD=null,slOpen=false;let DIN=(()=>{try{return localStorage.getItem('qiaolian-dining')||'table'}catch(_){return'table'}})();
+let UD=null;let R3=(()=>{try{return localStorage.getItem('qiaolian-r3')||'bed'}catch(_){return'bed'}})(),INS=(()=>{try{return localStorage.getItem('qiaolian-ins')||'piano'}catch(_){return'piano'}})(),SLD=null,slOpen=false;if(['piano','yq','ep'].includes(R3)){INS=R3;R3='music'}let DIN=(()=>{try{return localStorage.getItem('qiaolian-dining')||'table'}catch(_){return'table'}})();
 const UPLAN=(()=>{const s=.0098,X=u=>-8.3+(u-262)*s,Z=v=>-12.4+(v-128)*s,K=(p,ua,va,xa,za)=>{const s=PLANS[p].s;return(u,v)=>[xa-(u-ua)*s,za-(v-va)*s]};
  return{A7:['A2',(u,v)=>[X(u),Z(v)]],A8:['A2',(u,v)=>[-X(u),Z(v)]],A2:['A2',(u,v)=>[-X(u),-Z(v)]],A3:['A2',(u,v)=>[X(u),-Z(v)]],
   A1:['A1',K('A1',354,225,22.1,12.5)],A5:['A5',K('A5',1402,292,-22.1,12.5)],A9:['A9',K('A9',269,814,22.1,-12.5)],A6:['A6',K('A6',1378,829,-22.1,-12.5)]}})();
@@ -1031,7 +1046,7 @@ function buildInterior(F,U){
  const plant=(u,v)=>{const[x,z]=PT(u,v);if(P.views.some(w=>{const[a,b]=PT(w[1],w[2]);return Math.hypot(a-x,b-z)<1.6}))return;   // 視角鏡頭旁的植栽不放，免得擋住畫面
   const p=new T.Mesh(new T.CylinderGeometry(.12,.09,.3,24),M.mCeram);p.position.set(x,FY+.15,z);IG.add(p);
    for(const[dx,dy,dz,r]of[[0,.55,0,.16],[.08,.44,.04,.12],[-.07,.42,-.05,.11],[.01,.7,-.02,.1]]){const f=new T.Mesh(new T.SphereGeometry(r,14,10),M.mPlant);f.position.set(x+dx,FY+dy,z+dz);IG.add(f)}cyl(.01,.01,.3,M.mWal,x,.38,z)};
-const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sofa,ward,desk,table,tv,ctab,pend,cyl,toilet,tub,counter,fridge,washer,sink,ih,vanity,shower,cab,mm,s,R3,IG,FY,slide:(ms,dv)=>{SLD=SLD||{t:slOpen?1:0,p:[]};const[a0,b0]=PT(0,0),[a1,b1]=PT(0,-dv);for(const m of ms)SLD.p.push({m,x:m.position.x,z:m.position.z,dx:a1-a0,dz:b1-b0})},rug,plant,col,T1:Math.round(.2*k),T2:Math.round(.12*k)};
+const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sofa,ward,desk,table,tv,ctab,pend,cyl,toilet,tub,counter,fridge,washer,sink,ih,vanity,shower,cab,mm,s,R3,INS,IG,FY,slide:(ms,dv)=>{SLD=SLD||{t:slOpen?1:0,p:[]};const[a0,b0]=PT(0,0),[a1,b1]=PT(0,-dv);for(const m of ms)SLD.p.push({m,x:m.position.x,z:m.position.z,dx:a1-a0,dz:b1-b0})},rug,plant,col,T1:Math.round(.2*k),T2:Math.round(.12*k)};
  P.build(H);for(const f of LATE)f();
  // 公共梯廳（從大門往外看到的地方）：大理石地坪、天花、香檳飾板牆、電梯門與樓層標示，兩端封牆
  {const hz=4.25,x0=-12.5,x1=12.5,hw=x1-x0;box(hw,.06,2*hz,M.mMarble,0,.03,0);
@@ -1639,7 +1654,7 @@ document.getElementById('fup').addEventListener('click',()=>{UF=Math.min(35,UF+1
 document.querySelectorAll('#unitp .ug button').forEach(b=>b.addEventListener('click',()=>{UU=b.dataset.u;setUnit()}));
 function setDin(d,init){DIN=d;try{localStorage.setItem('qiaolian-dining',d)}catch(_){}document.querySelectorAll('#stylep button[data-d]').forEach(b=>b.classList.toggle('on',b.dataset.d===d));if(!init){setUnit(true);if(isI(curK))go(curK)}}
 setDin(DIN,1);
-function r3ui(){document.querySelectorAll('#stylep button[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===R3));const sb=document.getElementById('v-slide');sb.hidden=R3==='bed';sb.textContent=slOpen?'關拉門':'開拉門';sb.classList.toggle('on',slOpen);document.getElementById('r3row').hidden=!(IN.P&&IN.P.r3)}
+function r3ui(){document.querySelectorAll('#stylep button[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===R3));const sb=document.getElementById('v-slide');sb.hidden=!(R3==='music'||R3==='study');document.querySelectorAll('#stylep button[data-i]').forEach(b=>b.classList.toggle('on',b.dataset.i===INS));document.getElementById('insrow').hidden=!(IN.P&&IN.P.r3&&R3==='music');sb.textContent=slOpen?'關拉門':'開拉門';sb.classList.toggle('on',slOpen);document.getElementById('r3row').hidden=!(IN.P&&IN.P.r3)}
 r3ui();
 function setR3(r){R3=r;try{localStorage.setItem('qiaolian-r3',r)}catch(_){}setUnit(true);if(isI(curK))go(curK)}
 let curT='ext';function saveV(){try{localStorage.setItem('qiaolian-view',JSON.stringify({k:curK,t:curT,F:UF,U:UU,n:night}))}catch(_){}}
@@ -1667,7 +1682,7 @@ function applyStyle(k){const st=STY.find(x=>x.k===k)||STY[0];STYK=st.k;
  document.querySelectorAll('#stylec button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}}
 {const sp=document.getElementById('stylep'),sb=document.getElementById('v-style');
  document.getElementById('stylec').innerHTML=STY.map(x=>`<button data-s="${x.k}"><b>${x.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</b>${x.n}</button>`).join('');
- sp.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.s)applyStyle(b.dataset.s);if(b&&b.dataset.d)setDin(b.dataset.d);if(b&&b.dataset.r)setR3(b.dataset.r);if(b&&b.id==='v-slide'){slOpen=!slOpen;r3ui()}});
+ sp.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.s)applyStyle(b.dataset.s);if(b&&b.dataset.d)setDin(b.dataset.d);if(b&&b.dataset.r)setR3(b.dataset.r);if(b&&b.dataset.i){INS=b.dataset.i;try{localStorage.setItem('qiaolian-ins',INS)}catch(_){}setR3('music')}if(b&&b.id==='v-slide'){slOpen=!slOpen;r3ui()}});
  sb.addEventListener('click',()=>{sp.hidden=!sp.hidden;sb.classList.toggle('on',!sp.hidden)});
  document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab!=='a7'){sp.hidden=true;sb.classList.remove('on')}}));
  let s0='show';try{s0=localStorage.getItem('qiaolian-style')||'show'}catch(_){}applyStyle(s0)}
@@ -1772,7 +1787,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.2133', NOTE = "收納：玄關鞋櫃、系統櫃門片；第三房可改琴房（玻璃拉門＋鋼琴／揚琴／電子琴）", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.2136', NOTE = "第三房可切換臥室／琴房／書房／客房", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
