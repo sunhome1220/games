@@ -327,7 +327,7 @@ function road(name,pts,w,o){
 }
 // 文化路二段 → 華江橋（往萬華）
 // 文化路二段與華江橋線形依 Overture Maps（OSM）道路中心線
-const WH=[[120,1060,0],[268,780,0],[506,485,0],[540,452,0],[578,424,6],[621,411,12],[700,413,14],[760,413,15],[1000,415,15],[1100,416,12],[1160,416,0],[1300,417,0]];
+const WH=[[120,1060,0],[268,780,0],[522.2,464.9,0],[540,452,0],[578,424,6],[621,411,12],[700,413,14],[760,413,15],[1000,415,15],[1100,416,12],[1160,416,0],[1300,417,0]];
 road('文化路',WH,26);
 // 以下市區道路線形取自 Overture Maps（OpenStreetMap）2026-12 道路資料
 // 長江路、華江一～六路一帶依 Overture Maps（OSM）道路中心線（Sean 依 Google 地圖要求校正）
@@ -1597,7 +1597,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1820', NOTE = "道路改成平順弧線；文化路標線與分隔島沿實際路線過彎；華江橋引道從地面平順爬升，兩側補橋下平面道路接上側路；路邊停車改在車道上", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1822', NOTE = "文化路在大樓前改為直線（原本提早往基地彎，壓到人行道），雙向 6 車道完整放下，過長江路口後才彎上華江橋", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
