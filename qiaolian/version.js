@@ -1,4 +1,4 @@
 // 由 tools/sync.sh 產生，請勿手動修改
-const VERSION = '2026-12-19.1437';
-const HASH = '23164783';
-const NOTE = "客廳電視會播風景螢幕保護程式（日出雲海、海邊夕陽、極光、湖光山色輪播）";
+const VERSION = '2026-12-19.1440';
+const HASH = '2f396497';
+const NOTE = "沙發改成有兩側扶手，靠背只在扶手之間，上緣不再過長";

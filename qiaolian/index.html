@@ -791,8 +791,11 @@ function buildInterior(F,U){
    const b=new T.Mesh(new T.SphereGeometry(.07,16,12),M.mCeram);b.position.set(x,FY+.6,z);IG.add(b);cyl(.008,.008,.12,M.mGold,x,.72,z);cyl(.09,.13,.18,M.mShade,x,.85,z).material=M.mShade};
  const sofa=(u0,v0,u1,v1,bk)=>{const S=(...a)=>sl(u0,v0,u1,v1,bk,...a),lr=bk==='l'||bk==='r',c=.05*k;
    for(const[u,v]of[[u0+c,v0+c],[u1-c,v0+c],[u0+c,v1-c],[u1-c,v1-c]]){const[x,z]=PT(u,v);cyl(.018,.012,.14,M.mGold,x,.07,z)}
-   RR(u0,v0,u1,v1,.2,M.mVel,.14,.05);RR(...S(0,.24),.62,M.mVel,.18,.09);
-   const n=Math.max(2,Math.floor(((lr?v1-v0:u1-u0)*s)/.75)),A=lr?v0:u0,B=lr?v1:u1;
+   RR(u0,v0,u1,v1,.2,M.mVel,.14,.05);
+   const A0=lr?v0:u0,B0=lr?v1:u1,ar=.17*k,A=A0+ar,B=B0-ar,span=(r,p,q,h,m,y,rd)=>lr?RR(r[0],p,r[2],q,h,m,y,rd):RR(p,r[1],q,r[3],h,m,y,rd);
+   span(S(0,.24),A-.01*k,B+.01*k,.5,M.mVel,.3,.09);                                   // 靠背：只在兩側扶手之間，上緣不再超出
+   for(const[p,q]of[[A0,A],[B,B0]])span(S(0,1),p,q,.38,M.mVel,.22,.08);              // 兩側圓弧扶手
+   const n=Math.max(2,Math.floor(((B-A)*s)/.75));
    for(let i=0;i<n;i++){const p=A+(B-A)*i/n+.01*k,q=A+(B-A)*(i+1)/n-.01*k,r=S(.2,.98);if(lr)RR(r[0],p,r[2],q,.13,M.mVel,.33,.06);else RR(p,r[1],q,r[3],.13,M.mVel,.33,.06);
      const h=.2*k,mm=(p+q)/2,rr=S(.24,.4);if(lr)RR(rr[0],mm-h,rr[2],mm+h,.36,i%2?M.mPink:M.mLinen,.45,.08);else RR(mm-h,rr[1],mm+h,rr[3],.36,i%2?M.mPink:M.mLinen,.45,.08)}};
  const chair=(u0,v0,u1,v1,bk)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),x=(x0+x1)/2,z=(z0+z1)/2,[bx,bz]=PT(...(bk==='t'?[(u0+u1)/2,v0]:bk==='b'?[(u0+u1)/2,v1]:bk==='l'?[u0,(v0+v1)/2]:[u1,(v0+v1)/2]));
@@ -1411,7 +1414,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1437', NOTE = "客廳電視會播風景螢幕保護程式（日出雲海、海邊夕陽、極光、湖光山色輪播）", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1440', NOTE = "沙發改成有兩側扶手，靠背只在扶手之間，上緣不再過長", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
