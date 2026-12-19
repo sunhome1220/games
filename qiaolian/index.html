@@ -105,7 +105,7 @@ body.fs main,body.fs #deco{display:none!important}
 #deco .dsub{margin:0 4px 10px;font-size:12.5px;color:#a9a397}
 body.deco main{display:none}
 body.deco #view{height:min(64svh,760px);min-height:380px}
-body.deco #v-style{display:none!important}
+body.deco #v-style,body.deco #v-yb,body.deco #v-night{display:none!important}   /* 室內：YouBike 不顯示；夜景併入下方「時段」 */
 #deco #stylep{margin:0;padding:4px 0;background:none;backdrop-filter:none;gap:2px}
 #deco #stylep .row{padding:8px 4px;border-bottom:1px solid #262b33}
 #deco #stylep .row>span{width:52px;font-size:13px}
@@ -1000,10 +1000,13 @@ function buildInterior(F,U){
    cyl(r*.5,r*.5,.012,M.mGlass2,x+r*.8,.52,z+r*.35);cyl(r*.52,r*.52,.012,M.mGold,x+r*.8,.51,z+r*.35);cyl(.012,.012,.5,M.mGold,x+r*.8,.25,z+r*.35)};
  const ward=(u0,v0,u1,v1,sl)=>{R(u0,v0,u1,v1,2.35,M.mOak);R(u0,v0,u1,v1,.03,M.mGold,2.35);LATE.push(()=>{const F=FR(u0,v0,u1,v1,backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r']));doors(F,.02,2.35,sl?.8:.5,!sl);if(sl)F.B(F.a0,F.a1,F.dep,F.dep+.03,.03,M.mGold,2.3);fz(F,sl?.12:.5,'衣櫃門')})};   // sl＝推拉門
  const desk=(u0,v0,u1,v1)=>{RR(u0,v0,u1,v1,.035,M.mWal,.72,.012);const c=.03*k;for(const[u,v]of[[u0+c,v0+c],[u1-c,v0+c],[u0+c,v1-c],[u1-c,v1-c]]){const[x,z]=PT(u,v);cyl(.012,.012,.72,M.mGold,x,.36,z)}};
- const pend=(u,v,big)=>{const[x,z]=PT(u,v);const hy=big?2.25:2.3,rr=big?.3:.24;cyl(.008,.008,WH-hy,M.mGold,x,(WH+hy)/2,z,CG);cyl(.06,.06,.06,M.mGold,x,hy,z,CG);
-   for(let i=0;i<14;i++){const a=i*2.39996,e=Math.asin(1-2*(i+.5)/14),dx=Math.cos(e)*Math.cos(a),dy=Math.sin(e),dz=Math.cos(e)*Math.sin(a);
-     const rod=new T.Mesh(new T.CylinderGeometry(.006,.006,rr,5),M.mGold);rod.position.set(x+dx*rr/2,FY+hy+dy*rr/2,z+dz*rr/2);rod.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx,dy,dz));CG.add(rod);
-     const b=new T.Mesh(new T.SphereGeometry(.02,8,6),M.mLed);b.position.set(x+dx*rr,FY+hy+dy*rr,z+dz*rr);CG.add(b)}};
+ // 吊燈：吧台用乳白玻璃球燈（細線吊、金色吸頂座）；餐桌用細長線型燈（跟桌子同方向）
+ const pend=(u,v,big,rot)=>{const[x,z]=PT(u,v);
+   if(!big){const hy=1.95,r=.11;cyl(.045,.045,.025,M.mGold,x,WH-.012,z,CG);cyl(.003,.003,WH-hy-r,M.mDark,x,(WH+hy+r)/2,z,CG);cyl(.022,.03,.05,M.mGold,x,hy+r+.015,z,CG);
+     const g=new T.Mesh(new T.SphereGeometry(r,24,16),M.mShade);g.position.set(x,FY+hy,z);CG.add(g);return}
+   const hy=1.55,L=1.1,g=new T.Group();g.position.set(x,FY,z);g.rotation.y=rot||0;CG.add(g);
+   const bx=(w,h,d,m,y)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.y=y;g.add(o);return o};
+   bx(L,.035,.06,M.mDark,hy+.02);bx(L-.02,.006,.045,M.mShade,hy);for(const e of[-1,1]){const c=new T.Mesh(new T.CylinderGeometry(.0025,.0025,WH-hy),M.mDark);c.position.set(e*L*.4,(WH+hy)/2,0);g.add(c);const cp=new T.Mesh(new T.CylinderGeometry(.03,.03,.015,16),M.mDark);cp.position.set(e*L*.4,WH-.008,0);g.add(cp)}};
  // 餐廳：四人餐桌 或 中島吧台（右下「餐桌」按鈕切換，DIN）
  const dchair=(m,c,al,sd)=>{const w=.44*k,bt=.06*k,o=.22*k;   // 沿 al 軸位置 m、桌邊座標 c、sd=-1/1 在哪一側
    const p=c+sd*o,pb=sd<0?p-w/2:p+w/2-bt;
@@ -1030,7 +1033,7 @@ function buildInterior(F,U){
    const c=.05*k;for(const[a,b]of[[a0+c,b0+c],[a1-2*c,b0+c],[a0+c,b1-2*c],[a1-2*c,b1-2*c]])al?R(a,b,a+c,b+c,.72,M.mGold):R(b,a,b+c,a+c,.72,M.mGold);
    // 餐椅：半收進桌下；會撞牆或撞到其他家具的位置就不放（例如靠牆、旁邊已有長凳）
    const n0=OB.length;LATE.push(()=>{for(const f of[.27,.73])for(const sdd of[-1,1]){if(only&&sdd!==only)continue;const m=a0+(a1-a0)*f,c2=(sdd<0?b0:b1)+sdd*.22*k,w=.24*k,q=al?[m-w,c2-w,m+w,c2+w]:[c2-w,m-w,c2+w,m+w];if(!blocked(q,OB.slice(0,n0-5)))dchair(m,sdd<0?b0:b1,al,sdd)}});
-   pend(cu,cv,true)};
+   {const[ax,az]=PT(u0,v0),[bx2,bz2]=PT(u1,v1);pend(cu,cv,true,Math.abs(bx2-ax)>=Math.abs(bz2-az)?0:Math.PI/2)}};
  // 電視只有大面是螢幕，四邊與上下是黑色邊框（避免整台都在發光）
  const tvFace=o=>{const g=o.geometry.parameters,D=M.mDark,S=SCR.mat;o.material=g.width<g.depth?[S,S,D,D,D,D]:[D,D,D,D,S,S]};
  const tv=(u0,v0,u1,v1,side='l')=>{const vert=(v1-v0)>(u1-u0),c=vert?(v0+v1)/2:(u0+u1)/2,h=.65*k,d=.04*k,P2=.45*k,L2=(vert?v1-v0:u1-u0)/2+.4*k;RR(u0,v0,u1,v1,.32,M.mWal,.14,.02);
@@ -1677,7 +1680,7 @@ function labels(){if(++lf%15===1)occl();
   const w=view.clientWidth,h=view.clientHeight;const inside=(Math.hypot(cam.position.x-SITE.x,cam.position.z-SITE.z)<22&&cam.position.y<12)||(tower.visible&&cam.position.distanceTo(IN.C)<IN.P.rad);hud.style.display=inside?'none':'';if(inside)return;
   const cand=[];
   for(const l of L){v3.copy(l.p).project(cam);
-    const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&cam.position.distanceTo(l.p)<l.mx&&!l.occ&&!(l.yb&&!YB.visible);
+    const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&cam.position.distanceTo(l.p)<l.mx&&!l.occ&&!(l.yb&&(!YB.visible||document.body.classList.contains('deco')||(IG.visible&&isI(curK))));
     if(!vis){l.d.style.display='none';continue}
     l.sx=(v3.x*.5+.5)*w;l.sy=(-v3.y*.5+.5)*h;l.dist=cam.position.distanceTo(l.p);cand.push(l)}
   // 標籤避讓：主建案優先，其次由近到遠；與已放置的標籤重疊就先隱藏
@@ -1920,7 +1923,7 @@ function miniMap(){MM.on=FPM.on&&IG.visible&&isI(curK)&&!!IN.P;mmEl.style.displa
  const ar=MM.w/MM.h,ex=ar>=1?ar:1,ey=ar>=1?1:1/ar;const o=MM.cam;o.left=-hw*ex;o.right=hw*ex;o.top=hw*ey;o.bottom=-hw*ey;o.position.set(c.x,IN.FY+2.65,c.z);const up=new T.Vector3(...LW(0,0,1)).sub(new T.Vector3(...LW(0,0,0)));o.up.copy(up);o.lookAt(c.x,IN.FY,c.z);o.updateProjectionMatrix();
  const f=new T.Vector3();cam.getWorldDirection(f);PEG.position.set(cam.position.x,IN.FY+2.45,cam.position.z);PEG.rotation.y=Math.atan2(-f.x,-f.z);
  const H=view.clientHeight;R.setScissorTest(true);R.setScissor(MM.x,H-MM.y-MM.h,MM.w,MM.h);R.setViewport(MM.x,H-MM.y-MM.h,MM.w,MM.h);
- const bg=S.background,fg=S.fog;S.background=new T.Color(0xf4efe6);S.fog=null;R.render(S,o);{const hi=IHEMI.intensity;IHEMI.intensity=1;R.autoClear=false;R.render(IS,o);R.autoClear=true;IHEMI.intensity=hi}S.background=bg;S.fog=fg;R.setScissorTest(false);R.setViewport(0,0,view.clientWidth,H)}
+ const bg=S.background,fg=S.fog;S.background=new T.Color(0xf4efe6);S.fog=null;R.render(S,o);{const hi=IHEMI.intensity,wc=IM.mWall.color.clone(),we=IM.mWall.emissive.clone();IHEMI.intensity=1.1;IM.mWall.color.setRGB(.035,.035,.04);IM.mWall.emissive.setRGB(0,0,0);R.autoClear=false;R.render(IS,o);R.autoClear=true;IHEMI.intensity=hi;IM.mWall.color.copy(wc);IM.mWall.emissive.copy(we)}/* 平面圖：牆畫成深灰，對比清楚 */S.background=bg;S.fog=fg;R.setScissorTest(false);R.setViewport(0,0,view.clientWidth,H)}
 let last=performance.now();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function loop(now){
@@ -1943,7 +1946,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0650', NOTE = "格局俯視時別戶封頂（關燈拉窗簾），只露出自己這戶", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0658', NOTE = "吊燈換成球燈／線型燈；平面圖牆加深；室內不顯示 YouBike，夜景併入時段", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
