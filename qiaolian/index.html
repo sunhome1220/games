@@ -296,21 +296,34 @@ plane(40000,40000,M.ground,0,0,-0.05);
 shapeMesh(WATER,M.water,0.03).receiveShadow=false;
 GREENS.forEach(g=>shapeMesh(g,M.grass,0.02));
 
+// 路面高度：地面 .05；高架段在橋面（橋梁頂 +1.27），引道依高度平順過渡，車輛也用同一函式
+const SURF=y=>y+.05+1.22*Math.min(1,Math.max(0,y/2));
+// 路面帶：沿路徑 p（[x,y,z]，已平滑）左右展開成連續曲面，off=中心偏移，ys(y) 給高度
+function ribbon(p,w,mat,off=0,ys=SURF,par=S){const n=p.length,pos=[],idx=[];
+  for(let i=0;i<n;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)];let tx=b[0]-a[0],tz=b[2]-a[2];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const nx=-tz,nz=tx,y=ys(p[i][1]);
+    pos.push(p[i][0]+nx*(off-w/2),y,p[i][2]+nz*(off-w/2),p[i][0]+nx*(off+w/2),y,p[i][2]+nz*(off+w/2));if(i<n-1)idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  if(g.attributes.normal.getY(0)<0){idx.reverse();g.setIndex(idx);g.computeVertexNormals()}
+  const m=new T.Mesh(g,mat);m.receiveShadow=true;par.add(m);return m}
+// 以 Catmull-Rom 把折線轉成平順曲線（約每 4 m 一點），轉角變弧線
+function smoothPts(p,step=4){if(p.length<3)return p;const c=new T.CatmullRomCurve3(p.map(q=>new T.Vector3(...q)),false,'centripetal');const n=Math.max(2,Math.ceil(c.getLength()/step));const lo=Math.min(...p.map(q=>q[1])),hi=Math.max(...p.map(q=>q[1]));return c.getSpacedPoints(n).map(v=>[v.x,Math.min(hi,Math.max(lo,v.y<.15?0:v.y)),v.z])}
 // 道路：pts=[[px,py,高度],...]
 const ROADS=[], ELEV=[];
 function road(name,pts,w,o){
-  const p=pts.map(([a,b,h])=>{const[x,z]=P(a,b);return [x,h||0,z]});
+  let p=smoothPts(pts.map(([a,b,h])=>{const[x,z]=P(a,b);return [x,h||0,z]}));
+  // 平面道路兩端多延伸 w/4，蓋住路口接縫
+  const ext=(a,b)=>{const dx=a[0]-b[0],dz=a[2]-b[2],l=Math.hypot(dx,dz)||1;return[a[0]+dx/l*w/4,a[1],a[2]+dz/l*w/4]};
+  if(p[0][1]<.5)p=[ext(p[0],p[1]),...p];if(p[p.length-1][1]<.5)p=[...p,ext(p[p.length-1],p[p.length-2])];
   ROADS.push({name,p,w});
-  for(let i=0;i<p.length-1;i++){
-    const [x0,y0,z0]=p[i],[x1,y1,z1]=p[i+1],dx=x1-x0,dz=z1-z0,dy=y1-y0,L=Math.hypot(dx,dz);
-    const up=y0>0.5||y1>0.5, th=up?1.8:.1;
-    const m=new T.Mesh(new T.BoxGeometry(Math.hypot(L,dy)+(up?0:w*.5),th,w),up?M.bridge:M.road);
-    m.position.set((x0+x1)/2,(y0+y1)/2+(up?0:.0),(z0+z1)/2);
-    m.rotation.order='YZX';m.rotation.y=-Math.atan2(dz,dx);m.rotation.z=Math.atan2(dy,L);
-    m.receiveShadow=true;m.castShadow=up;S.add(m);
-    if(up){const r=m.clone();r.material=M.road;r.scale.set(1,.3,(w-3)/w);r.position.y+=1;S.add(r);
-      for(let t=20;t<L;t+=42){const k=t/L,h=y0+dy*k;if(h<3)continue;add(new T.BoxGeometry(3,h,Math.min(10,w*.5)),M.bridge,x0+dx*k,h/2,z0+dz*k,{ry:-Math.atan2(dz,dx)})}}
-  }
+  const elev=p.some(q=>q[1]>.5);
+  ribbon(p,elev?w-3:w,M.road);
+  if(elev){let acc=0;
+   for(let i=0;i<p.length-1;i++){const [x0,y0,z0]=p[i],[x1,y1,z1]=p[i+1],dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,dz),s0=SURF(y0),s1=SURF(y1);
+    if(y0<.3&&y1<.3){acc+=L;continue}
+    const th=Math.min(1.8,Math.max(.2,(s0+s1)/2-.05)),m=new T.Mesh(new T.BoxGeometry(Math.hypot(L,s1-s0)+.05,th,w),M.bridge);
+    m.position.set((x0+x1)/2,(s0+s1)/2-th/2-.08,(z0+z1)/2);m.rotation.order='YZX';m.rotation.y=-Math.atan2(dz,dx);m.rotation.z=Math.atan2(s1-s0,L);m.receiveShadow=true;m.castShadow=true;S.add(m);
+    for(let t=(42-acc%42)%42;t<L;t+=42){const k=t/L,h=y0+(y1-y0)*k;if(h<3)continue;add(new T.BoxGeometry(3,h,Math.min(10,w*.5)),M.bridge,x0+dx*k,h/2,z0+dz*k,{ry:-Math.atan2(dz,dx)})}
+    acc+=L}}
 }
 // 文化路二段 → 華江橋（往萬華）
 // 文化路二段與華江橋線形依 Overture Maps（OSM）道路中心線
@@ -988,23 +1001,37 @@ for(let du=-40;du<=40;du+=10){if(Math.abs(du)<=10)continue;const[x,z]=SW(du,15);
 for(const du0 of[-44,14]){const[x,z]=SW(du0+15,20.6);add(new T.BoxGeometry(26,.8,.8),new T.MeshStandardMaterial({color:0x4e7a3c,roughness:1}),x,.45,z,{ry:-Math.atan2(RD[1],RD[0])})}
 // 文化路標線：雙黃線、車道虛線、機慢車道線、路口斑馬線（路寬感）
 const RDY=-Math.atan2(RD[1],RD[0]);
-{const duOf=q=>(q[0]-SITE.x)*RD[0]+(q[1]-SITE.z)*RD[1],d0=duOf(P(268,780))+6,d1=Math.min(duOf(P(506,485))-6,260);
+{const duOf=q=>(q[0]-SITE.x)*RD[0]+(q[1]-SITE.z)*RD[1];
+ // 沿文化路實際（平滑）中心線放標線：s=沿路距離、v=距中心線（往基地為正）
+ const WP=mkPath(ROADS[0].p.map(q=>[q[0],q[1],q[2]]));let sA=0,sB=0;{let a=0;for(let i=0;i<WP.p.length-1;i++){const l=WP.seg[i][1];if(WP.p[i][1]>.05||WP.p[i+1][1]>.05){sB=a;break}a+=l}}
+ sA=10;sB-=4;
+ // 方向：at() 的 off 為「行進方向右手側」；換算成往基地為正
+ const sg=(()=>{const q0=at(WP,400,0),q1=at(WP,400,5);return Math.sign((q1.x-q0.x)*NR[0]+(q1.z-q0.z)*NR[1])})();
+ const Q=(s,v)=>{const q=at(WP,s,v*sg);return{x:q.x,z:q.z,ry:q.ry,du:duOf([q.x,q.z])}};
  const wM=new T.MeshBasicMaterial({color:0xf2f2ee}),yM=new T.MeshBasicMaterial({color:0xe8b730}),gs=new Map();
- const mk=(du,v,L,w,m)=>{const k=L+'|'+w;if(!gs.has(k)){const g=new T.PlaneGeometry(L,w);g.rotateX(-Math.PI/2);gs.set(k,g)}const[x,z]=SW(du,v);const o=new T.Mesh(gs.get(k),m);o.position.set(x,.068,z);o.rotation.y=RDY;S.add(o)};
- const gap=du=>du>-47&&du<-35;   // 548 巷口
+ const mk=(s,v,L,w,m)=>{const k=L+'|'+w;if(!gs.has(k)){const g=new T.PlaneGeometry(L,w);g.rotateX(-Math.PI/2);gs.set(k,g)}const q=Q(s,v);const o=new T.Mesh(gs.get(k),m);o.position.set(q.x,.068,q.z);o.rotation.y=q.ry;S.add(o)};
+ const sOf=du=>{let lo=sA,hi=sB;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(Q(m,0).du<du)lo=m;else hi=m}return(lo+hi)/2};
+ const gapS=[[sOf(-47),sOf(-35)]],inGap=s=>gapS.some(([a,b])=>s>a&&s<b);
+ const sMed=sOf(36);                                   // 分隔島到民治街／長江路口前結束
+ const sub=(a,b,v=0)=>{const r=[];for(let s=a;s<=b+.01;s+=Math.min(4,b-a||4)){const q=at(WP,s,v*sg);r.push([q.x,0,q.z])}return r};
  // 依 Google 3D 空拍：中央綠色分隔島（路口斷開）、每向 3 車道（內側 2 道「禁行機車」）＋路邊停車格
  const kerb=new T.MeshStandardMaterial({color:0xb9b3a6,roughness:.9}),bush=new T.MeshStandardMaterial({color:0x5f8a3e,roughness:1}),poleM=new T.MeshStandardMaterial({color:0x8e9398,metalness:.6,roughness:.4});
- const seg=(a,b)=>{const L=b-a,[x,z]=SW((a+b)/2,0);const k=add(new T.BoxGeometry(L,.22,1.2),kerb,x,.11,z,{ry:RDY});const h=add(new T.BoxGeometry(L-.3,.35,.8),bush,x,.3,z,{ry:RDY});h.castShadow=false};
- seg(d0,-50);seg(-32,d1);
- for(let du=-20;du<d1;du+=36){const[x,z]=SW(du,0);add(new T.CylinderGeometry(.09,.13,10,8),poleM,x,5,z);for(const sg of[-1,1]){const[ax,az]=SW(du,sg*1.6);const a=add(new T.BoxGeometry(.1,.1,3.2),poleM,(x+ax)/2,9.8,(z+az)/2,{ry:RDY});const[hx,hz]=SW(du,sg*3.1);add(new T.BoxGeometry(.8,.18,.4),poleM,hx,9.75,hz,{ry:RDY})}}
- for(let du=d0;du<d1;du+=2){if(gap(du))continue;for(const v of[-10.5,10.5])mk(du+1,v,2,.15,wM)}                                                   // 路邊停車線
- for(let du=d0;du<d1;du+=10){if(gap(du)||gap(du+4))continue;for(const v of[-3.9,3.9,-7.2,7.2])mk(du+2,v,4,.15,wM)}                                // 車道虛線
- for(let du=d0+3;du<d1;du+=6){if(gap(du)||du>-58&&du<-24||Math.abs(du-(-6))<9)continue;for(const v of[-11.75,11.75])mk(du,v,.12,2.5,wM)}           // 停車格（大樓入口前不畫）
- for(let v=-12;v<=12;v+=1.2)mk(-41,v+.3,4.5,.6,wM);for(const sg of[-1,1])mk(-41-sg*3.6,sg*-6.6,.4,11.4,wM);                                     // 斑馬線、停止線
- const word=(du,v,dir)=>{const[c,g]=cvs(64,256);g.fillStyle='#f2c230';g.font='bold 56px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';[...'禁行機車'].forEach((ch,i)=>g.fillText(ch,32,34+i*62));
-   const geo=new T.PlaneGeometry(1.4,5.6);geo.rotateX(-Math.PI/2);const o=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex(c),transparent:true,depthWrite:false}));const[x,z]=SW(du,v),dx=RD[0]*dir,dz=RD[1]*dir;o.rotation.y=Math.atan2(-dx,-dz);o.position.set(x,.07,z);S.add(o)};
- for(const du of[-90,-20,20,70,120])for(const v of[2.25,5.55])if(du+6<d1&&du-6>d0){word(du,v,1);word(du+8,-v,-1)}
-}
+ const island=(a,b)=>{const p=sub(a,b);ribbon(p,1.2,kerb,0,()=>.22);ribbon(p,.8,bush,0,()=>.42);
+   for(const sd of[-1,1]){const q=sub(a,b,sd*.6);const pos=[],idx=[];q.forEach((c,i)=>{pos.push(c[0],.05,c[2],c[0],.22,c[2]);if(i<q.length-1)idx.push(2*i,2*i+2,2*i+1,2*i+1,2*i+2,2*i+3)});
+     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();S.add(new T.Mesh(g,new T.MeshStandardMaterial({color:0xb9b3a6,roughness:.9,side:T.DoubleSide})))}};
+ island(sA,gapS[0][0]-2);island(gapS[0][1]+2,sMed);
+ for(let s=gapS[0][1]+20;s<sMed;s+=36){const q=Q(s,0);add(new T.CylinderGeometry(.09,.13,10,8),poleM,q.x,5,q.z);for(const d of[-1,1]){const a=Q(s,d*1.6),h=Q(s,d*3.1);add(new T.BoxGeometry(.1,.1,3.2),poleM,(q.x+a.x)/2,9.8,(q.z+a.z)/2,{ry:q.ry});add(new T.BoxGeometry(.8,.18,.4),poleM,h.x,9.75,h.z,{ry:q.ry})}}
+ for(let s=sA;s<sB;s+=2){if(inGap(s+1))continue;for(const v of[-10.5,10.5])mk(s+1,v,2,.15,wM)}                                                        // 路邊線
+ for(let s=sA;s<sB;s+=10){if(inGap(s+2))continue;for(const v of[-3.9,3.9,-7.2,7.2])mk(s+2,v,4,.15,wM)}                                               // 車道虛線
+ for(let s=sMed;s<sB;s+=10){if(inGap(s+2))continue;mk(s+2,-.2,4,.15,yM);mk(s+2,.2,4,.15,yM)}                                                          // 分隔島後改雙黃線
+ for(let s=sA+3;s<sOf(30);s+=6){const du=Q(s,0).du;if(inGap(s)||du>-58&&du<-24||Math.abs(du-(-6))<9)continue;for(const v of[-11.75,11.75])mk(s,v,.12,2.5,wM)}   // 停車格（大樓入口前不畫）
+ {const sc=(gapS[0][0]+gapS[0][1])/2;for(let v=-12;v<=12;v+=1.2)mk(sc,v+.3,4.5,.6,wM);mk(sc-3.6,-6.6,.4,11.4,wM);mk(sc+3.6,6.6,.4,11.4,wM)}         // 斑馬線、停止線
+ const word=(s,v,dir)=>{const[c,g]=cvs(64,256);g.fillStyle='#f2c230';g.font='bold 56px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';[...'禁行機車'].forEach((ch,i)=>g.fillText(ch,32,34+i*62));
+   const geo=new T.PlaneGeometry(1.4,5.6);geo.rotateX(-Math.PI/2);const o=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex(c),transparent:true,depthWrite:false}));const q=Q(s,v),q2=Q(s+1,v),dx=(q2.x-q.x)*dir,dz=(q2.z-q.z)*dir;o.rotation.y=Math.atan2(-dx,-dz);o.position.set(q.x,.07,q.z);S.add(o)};
+ for(const du of[-90,-20,20,70,120]){const s=sOf(du);if(s<sA+8||s>sMed-8)continue;for(const v of[2.25,5.55]){word(s,v,1);word(s+8,-v,-1)}}
+ // 橋下平面道路：引道兩側各一條，接長江路、華江二路2巷、華江一路與文新路
+ {const fr=[];for(let t=sB-25;t<=sB+85;t+=4){const q=at(WP,t,0);fr.push([q.x,0,q.z])}for(const o of[-21,21]){ribbon(fr,14,M.road,o,()=>.045);ROADS.push({name:'橋下平面道路',w:14,p:fr.map((q,i)=>{const a=fr[Math.max(0,i-1)],b=fr[Math.min(fr.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[2]-a[2])||1;return[q[0]-(b[2]-a[2])/l*o,0,q[2]+(b[0]-a[0])/l*o]})})}}
+ window.__WPS={WP,Q,sg,sB};}
 // 退縮步道與人行道的分界：銅色收邊線
 strip(-46,46,16.95,17.1,new T.MeshStandardMaterial({color:0x9c7a45,metalness:.4,roughness:.5}),0.1);
 strip(-46,46,20.85,21,new T.MeshStandardMaterial({color:0x9c7a45,metalness:.4,roughness:.5}),0.1);
@@ -1155,7 +1182,7 @@ SCHOOLS.forEach(({c:[sx,sz]})=>{
  for(const s of[-1,1]){const x=mx+s*NR[0]*22,z=mz+s*NR[1]*22;add(new T.BoxGeometry(10,4,6),M.glassbox,x,2,z,{ry:ANG});add(new T.BoxGeometry(10.4,.5,6.4),M.mrt,x,4.2,z,{ry:ANG})}
  add(new T.CylinderGeometry(.25,.25,6),M.dark,mx+18,3,mz+14);add(new T.BoxGeometry(2.2,2.2,.3),M.mrt,mx+18,6.5,mz+14)}
 // 捷運板南線（地下，地面以藍線示意）
-{const pts=WH.slice(1,8).map(([a,b,h])=>{const[x,z]=P(a,b);return new T.Vector3(x,(h||0)+.25+(h>0?1.9:0),z)});
+{const pts=smoothPts(WH.slice(1,8).map(([a,b,h])=>{const[x,z]=P(a,b);return[x,h||0,z]})).map(q=>new T.Vector3(q[0],SURF(q[1])+.15,q[2]));
  S.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0x0070bd})))}
 
 /* ---------- 行道樹、公園樹 ---------- */
@@ -1297,7 +1324,7 @@ const cars=[];
  nightMats.push(hM,rlM);
  for(let i=0;i<64;i++){const pth=PATHS[i<42?0:1],dir=i%2?1:-1,lane=(pth===PATHS[1]?[3.6,7.4,10.8][i%3]*.8:[2.3,5.6,8.9][i%3]),m=car(i);
   S.add(m);cars.push({m,pth,dir,off:dir*lane,s:rnd()*pth.L,v:(i%11===0?8:10)+rnd()*6})}
- for(const[j,du,v]of[[1,51,11.75],[2,63,11.75],[4,81,11.75],[5,99,11.75],[7,-69,11.75],[8,-87,11.75],[13,-75,-11.75],[14,-63,-11.75],[16,9,-11.75],[17,27,-11.75],[19,45,-11.75],[20,75,-11.75]]){const m=car(j),[x,z]=SW(du,v);m.position.set(x,0,z);m.rotation.y=RDY+(v<0?Math.PI:0);S.add(m)}}   // 路邊停車
+ {const{Q,WP}=window.__WPS,sOf=du=>{let lo=0,hi=WP.L/2;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(Q(m,0).du<du)lo=m;else hi=m}return(lo+hi)/2};for(const[j,du,v]of[[1,-100,11.75],[2,-88,11.75],[4,-70,11.75],[5,22,11.75],[7,-110,-11.75],[8,-80,-11.75],[13,-64,-11.75],[14,8,-11.75],[16,20,-11.75]]){const m=car(j),q=Q(sOf(du),v);m.position.set(q.x,.06,q.z);m.rotation.y=q.ry+(v<0?Math.PI:0);S.add(m)}}}   // 路邊停車
 const lampMat=new T.MeshBasicMaterial({color:0xffe2a8});
 let lamps;
 {const g=new T.SphereGeometry(.7,6,4),im=new T.InstancedMesh(g,lampMat,900),o=new T.Object3D();let i=0;
@@ -1553,7 +1580,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(anim){const t=Math.min(1,(now-anim.t0)/(reduce?1:(anim.dur||1800))),e=ease(t);cam.position.lerpVectors(anim.p0,anim.p1,e);ctl.target.lerpVectors(anim.t0v,anim.t1,e);if(t>=1)anim=null}
-  for(const c of cars){c.s+=c.dir*c.v*dt;const q=at(c.pth,c.s,c.off);c.m.position.set(q.x,q.y+(q.up?1.3:.06),q.z);c.m.rotation.y=q.ry+(c.dir<0?Math.PI:0)}
+  for(const c of cars){c.s+=c.dir*c.v*dt;const q=at(c.pth,c.s,c.off);c.m.position.set(q.x,SURF(q.y)+.01,q.z);c.m.rotation.y=q.ry+(c.dir<0?Math.PI:0)}
   FW.tick(dt);if(IG.visible)SCR.tick(now);if(night){const h=(now/6000)%1;NB.cab.material.color.setHSL(h,.9,.6);NB.pyM.emissive.setHSL((h+.5)%1,.8,.5)}
   doorA+=((doorOpen?1.35:0)-doorA)*Math.min(1,dt*3);DOORS.forEach(d=>d.piv.rotation.y=-d.s*doorA);if(UD&&IG.visible){UD.a+=((UD.open?1.55:0)-UD.a)*Math.min(1,dt*3);UD.leaf.rotation.y=UD.s*UD.a}
   {const fp=cam.position.distanceTo(ctl.target)<4;ctl.rotateSpeed=fp?-.28/cam.zoom:1;ctl.minDistance=fp?.05:1.5;ctl.enableZoom=!fp;ctl.enablePan=!fp;FPM.on=fp}
@@ -1570,7 +1597,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1808', NOTE = "長江路三段改沿資訊公園北側接到文化路，並補上華江一～六路、華江二路2巷、長江路三段1巷（依 OSM 道路線形）", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1820', NOTE = "道路改成平順弧線；文化路標線與分隔島沿實際路線過彎；華江橋引道從地面平順爬升，兩側補橋下平面道路接上側路；路邊停車改在車道上", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
