@@ -656,7 +656,8 @@ const PLANS={
  wall(1015,400,1015,955,T1);
  wall(275,345,520,345,T2,[[285,400,0,2.2]]);glass(285,345,400,345,0,2.2);                           // 主臥→陽台落地門
  wall(520,345,520,720,T2,[[410,495,0,2.1]]);wall(275,720,520,720,T2);
- if(H.R3==='music'||H.R3==='study')wall(520,725,520,950,T2,[[822,947,0,2.4]]);else wall(520,725,520,950,T2,[[860,945,0,2.1]]);
+ // 第三房門洞收在 820–905，留下靠玄關那段牆給鞋櫃（原本門洞延伸到玄關角，跟鞋櫃打架）
+ if(H.R3==='music'||H.R3==='study')wall(520,725,520,950,T2,[[820,905,0,2.4]]);else wall(520,725,520,950,T2,[[820,902,0,2.1]]);
  wall(812,150,812,400,T2,[[205,285,0,2.1]]);glass(812,205,812,285,0,2.1);                           // 廚房→工作陽台
  wall(812,400,1015,400,T2,[[830,900,1.0,2.1]]);glass(830,400,900,400,1.0,2.1);
  wall(812,400,812,710,T2,[[415,495,0,2.1]]);wall(812,710,1015,710,T2);
@@ -674,9 +675,9 @@ const PLANS={
  H.chair(612,500,682,562,'t');H.lamp(575,797,677,655);
  tv(786,600,804,750,'r');H.plant(557,525);
  // 玄關鞋櫃（家配圖未畫，依常見規劃放在大門左側牆面，中段留展示層板＋燈）
- if(!H.FAM)H.cab(540,912,700,952,2.1,0,1);
+ if(!H.FAM)H.cab(528,912,700,952,2.1,0,1);   // 左端讓開第三房玻璃拉門的門框與軌道（u≤538）
  else{// 三口之家：落地鞋櫃（加強收納）＋右段下方掃地機器人基地（離地 30 cm 開放格）
-  H.cab(537,912,640,952,2.4);R(642,912,700,952,2.1,H.M.mLac,.3);R(642,948,700,952,.3,H.M.mLac);
+  H.cab(528,912,640,952,2.4);R(642,912,700,952,2.1,H.M.mLac,.3);R(642,948,700,952,.3,H.M.mLac);
   R(650,930,692,946,.1,mWhite);{const[x,z]=PT(668,926);H.cyl(.17,.17,.09,mWhite,x,.045,z);H.cyl(.05,.05,.015,mDark,x,.098,z)}}
  // 主臥：繃布床頭主牆、床頭櫃、書桌、衣櫃
  // 動線：床往書桌側移，床尾到衣櫃留約 70 cm 讓衣櫃門能開；書桌椅收在桌下
@@ -711,14 +712,14 @@ const PLANS={
  // 第三房選項（琴房／書房時，靠客廳那面牆改玻璃拉門）
  if(H.R3==='music'||H.R3==='study'){
   // 琴房：客廳側兩片玻璃拉門（電視牆那段保留）（胡桃木框、金色把手，可開關）＋直立式鋼琴、琴椅、書櫃
-  const ms=[],tk=v=>v*(1/H.s);R(520+T2/2,816,520+T2/2+tk(.13),952,.03,H.M.mGold,2.37);
-  for(let i=0;i<2;i++){const w=(947-822)/2,v0=822+i*w-2,v1=822+(i+1)*w+2,uc=520+T2/2+tk(.04+i*.045),t=tk(.02);
+  const ms=[],tk=v=>v*(1/H.s);R(520+T2/2,730,520+T2/2+tk(.13),909,.03,H.M.mGold,2.37);
+  for(let i=1;i<2;i++){const w=905-820,v0=820-2,v1=905+2,uc=520+T2/2+tk(.04+i*.045),t=tk(.02);
    const add=o=>{ms.push(o);return o};
    add(R(uc-t*.3,v0+tk(.04),uc+t*.3,v1-tk(.04),2.24,mGlass,.08));
    for(const[a,b]of[[v0,v0+tk(.04)],[v1-tk(.04),v1]])add(R(uc-t,a,uc+t,b,2.36,H.M.mWal,0));
    for(const y of[0,2.28])add(R(uc-t,v0,uc+t,v1,.08,H.M.mWal,y));add(R(uc-t,v0,uc+t,v1,.02,H.M.mWal,1.05));
    add(R(uc+t,v0+tk(.08),uc+t+tk(.02),v0+tk(.1),.5,H.M.mGold,.85))
-   H.slide(ms,-(1-i)*w)}}
+   H.slide(ms,-w)}}
  if(H.R3==='music'||H.FAM){const DU=-552,DV=243,R=(a,b,c,d,...r)=>H.R(a+DU,b+DV,c+DU,d+DV,...r),PT0=H.PT,H2=Object.assign({},H,{RR:(a,b,c,d,...r)=>H.RR(a+DU,b+DV,c+DU,d+DV,...r),PT:(a,b)=>PT0(a+DU,b+DV)});{const H=H2;
   const mP=H.mm('mPiano',0x0a0a0c,{roughness:.12,metalness:.25}),gap=H.M.mGap||mDark;
   // 琴鍵：u0–u1 寬、vf 前緣、vb 後緣、y 高度（白鍵分隔線＋黑鍵）
@@ -1843,7 +1844,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.2236', NOTE = "A7 型新增「我家（兩大一小）」配置＋格局俯視比例尺與房間尺寸", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.2252', NOTE = "第三房門洞與玄關鞋櫃分開，不再打架", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
