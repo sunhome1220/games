@@ -849,6 +849,16 @@ function buildInterior(F,U){
   // 邊間（A1、A5、A6、A9）大門外的小梯廳：接到中央走廊
   for(const sx of[1,-1])for(const sz of[1,-1]){const cx=sx*9.45,cz=sz*5.45;box(2.4,.06,2.4,M.mMarble,cx,.03,cz);{const c=box(2.4,.05,2.4,M.mCeil,cx,WH+.03,cz);IG.remove(c);CG.add(c)}
    box(2.4,WH,.12,M.mWall,cx,WH/2,sz*6.65);box(.12,WH,2.4,M.mWall,sx*8.3,WH/2,cz)}
+  // 整層樓的樓板、天花與外牆內側（自家以外的範圍）：避免從走廊或門口看出去看到天空、地面馬路
+  {const[a0,b0]=PT(P.bb[0],P.bb[1]),[a1,b1]=PT(P.bb[2],P.bb[3]),ox0=Math.min(a0,a1)-.35,ox1=Math.max(a0,a1)+.35,oz0=Math.min(b0,b1)-.35,oz1=Math.max(b0,b1)+.35;
+   const mine=(x,z)=>x>ox0&&x<ox1&&z>oz0&&z<oz1,slab=M.mPanel;
+   for(const[w,d,x,z]of[[22,24,0,0],[11,21,16.5,-.5],[11,21,-16.5,-.5]]){box(w,.1,d,slab,x,-.06,z);const c=box(w,.12,d,M.mCeil,x,WH+.09,z);IG.remove(c);CG.add(c)}
+   const ring=[[-22,-11],[-11,-11],[-11,-12],[11,-12],[11,-11],[22,-11],[22,10],[11,10],[11,12],[-11,12],[-11,10],[-22,10],[-22,-11]];
+   const seg=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/.5));for(let i=0;i<n;i++){const t=(i+.5)/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;if(mine(x,z))continue;
+     const hor=Math.abs(z1-z0)<1e-6;box(hor?L/n+.01:.15,WH,hor?.15:L/n+.01,M.mWall,x,WH/2,z)}};
+   for(let i=0;i<ring.length-1;i++)seg(...ring[i],...ring[i+1]);
+   // 走廊兩側的分戶牆（別戶不開放），保留邊間小梯廳的開口
+   for(const sz of[1,-1])for(let x=-12.25;x<12.5;x+=.5){if(mine(x,sz*4.3)||(Math.abs(x)>8.3&&Math.abs(x)<10.6))continue;box(.51,WH,.12,M.mWall,x,WH/2,sz*4.31)}}
   // 中央核心：電梯 4 部＋樓梯間
   box(13,WH,4.4,M.mWal,0,WH/2,0);
   for(const sz of[1,-1])for(const x of[-4.6,-1.5,1.5,4.6]){box(1.2,2.2,.05,M.mGold,x,1.1,sz*2.23);box(.02,2.2,.06,M.mDark,x,1.1,sz*2.24);box(1.5,.1,.06,M.mGold,x,2.35,sz*2.24)}
@@ -1481,7 +1491,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1544', NOTE = "電視只有正面是螢幕，邊框與上下改成黑色，不再整台發光", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1605', NOTE = "室內格局補上整層樓的樓板、天花與外牆，走廊兩側封上分戶牆，不再看到天空或樓下馬路", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
