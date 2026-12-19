@@ -115,6 +115,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
       <button id="v-drive" data-g="fac">車道出入口</button>
       <button id="v-rooftop" data-g="fac">頂樓配置</button>
       <button id="v-iplan" data-g="a7">格局俯視</button>
+      <button id="v-udoor" data-g="a7">開大門</button>
       <button id="v-i0" data-g="a7"></button>
       <button id="v-i1" data-g="a7"></button>
       <button id="v-i2" data-g="a7"></button>
@@ -737,6 +738,9 @@ const PLANS={
   }}
 };
 // 戶號→平面圖與座標換算
+// 各戶大門（鉸鏈端 u,v → 另一端 u,v），依家配圖的入口開口
+Object.entries({A2:[705,955,805,955],A1:[1204,748,1204,812],A9:[1185,240,1185,302],A5:[466,765,466,832],A6:[489,225,489,292]}).forEach(([k,d])=>PLANS[k].door=d);
+let UD=null;
 const UPLAN=(()=>{const s=.0098,X=u=>-8.3+(u-262)*s,Z=v=>-12.4+(v-128)*s,K=(p,ua,va,xa,za)=>{const s=PLANS[p].s;return(u,v)=>[xa-(u-ua)*s,za-(v-va)*s]};
  return{A7:['A2',(u,v)=>[X(u),Z(v)]],A8:['A2',(u,v)=>[-X(u),Z(v)]],A2:['A2',(u,v)=>[-X(u),-Z(v)]],A3:['A2',(u,v)=>[X(u),-Z(v)]],
   A1:['A1',K('A1',354,225,22.1,12.5)],A5:['A5',K('A5',1402,292,-22.1,12.5)],A9:['A9',K('A9',269,814,22.1,-12.5)],A6:['A6',K('A6',1378,829,-22.1,-12.5)]}})();
@@ -846,6 +850,21 @@ function buildInterior(F,U){
   for(const sz of[1,-1])for(const x of[-4.6,-1.5,1.5,4.6]){box(1.2,2.2,.05,M.mGold,x,1.1,sz*2.23);box(.02,2.2,.06,M.mDark,x,1.1,sz*2.24);box(1.5,.1,.06,M.mGold,x,2.35,sz*2.24)}
   for(const sz of[1,-1]){box(13.1,.08,.06,M.mGold,0,WH-.25,sz*2.23);box(.5,.5,.04,M.mDark,-6.2,1.35,sz*2.24)}   // 天花收邊、按鈕面板
   for(const sz of[1,-1])for(const x of[-9.5,9.5]){box(.6,.9,.6,M.mCeram||M.mWhite,x,.45,sz*(hz-.5))}}   // 端景盆台
+ // 內開大門＋電子鎖（點門或按「開大門」可開關；開門時電子鎖燈號由紅轉綠）
+ {const D=P.door;UD=null;if(D){const[hx,hz]=PT(D[0],D[1]),[ex,ez]=PT(D[2],D[3]),[cx,cz]=PT(...P.c),dx=ex-hx,dz=ez-hz,L=Math.hypot(dx,dz)-.03,base=Math.atan2(-dz,dx);
+  const dir=th=>[Math.cos(base+th),-Math.sin(base+th)],sg=(()=>{const[a,b]=dir(Math.PI/2);return a*(cx-hx)+b*(cz-hz)>0?1:-1})();
+  const piv=new T.Group();piv.position.set(hx,FY,hz);piv.rotation.y=base;IG.add(piv);const leaf=new T.Group();piv.add(leaf);
+  const add=(g,m,x,y,z,to=leaf)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);to.add(o);return o};
+  add(new T.BoxGeometry(L,2.08,.05),M.mWal,L/2+.015,1.04,0);
+  for(const z of[.027,-.027]){for(const[y,h]of[[.35,.02],[1.75,.02]])add(new T.BoxGeometry(L-.2,h,.006),M.mGold,L/2,y,z);
+   for(const x of[.1,L-.1])add(new T.BoxGeometry(.02,1.42,.006),M.mGold,x,1.05,z);
+   add(new T.BoxGeometry(.075,.3,.03),M.mDark,L-.13,1.12,z+Math.sign(z)*.012);                         // 電子鎖本體
+   add(new T.BoxGeometry(.05,.11,.004),new T.MeshBasicMaterial({color:0x3fa9ff}),L-.13,1.2,z+Math.sign(z)*.03); // 觸控密碼面板
+   add(new T.BoxGeometry(.16,.025,.025),M.mGold,L-.2,1.0,z+Math.sign(z)*.04)}                            // 把手
+  const led=add(new T.BoxGeometry(.015,.015,.06),new T.MeshBasicMaterial({color:0xff3b30}),L-.13,1.31,0);
+  for(const[a,b,h]of[[-.04,.0,2.14],[L+.03,L+.07,2.14]])add(new T.BoxGeometry(b-a,h,.16),M.mPanel,(a+b)/2,h/2,0,piv);   // 門框
+  add(new T.BoxGeometry(L+.11,.06,.16),M.mPanel,L/2+.015,2.13,0,piv);
+  UD={piv,leaf,s:sg,a:0,open:false,led};setUD(false)}}
  const[b0,b1,b2,b3]=P.bb;{const c=R(b0,b1,b2,b3,.05,M.mCeil,WH);IG.remove(c);CG.add(c)}IN.ceil=CG;
  IG.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;[].concat(o.material).forEach(m=>{if(m.__lin)return;m.__lin=1;if(m.color)m.color.convertSRGBToLinear();if(m.emissive)m.emissive.convertSRGBToLinear()})}});
  P.lt.forEach(([u,v],i)=>{const[x,z]=PT(u,v);ILT[i].position.set(x,FY+2.5,z)});
@@ -1329,7 +1348,7 @@ const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.
 };
 let anim=null;
 function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1:new T.Vector3(...v.p),t1:new T.Vector3(...v.t)};
-  document.querySelectorAll('#views button:not(#v-door)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
+  document.querySelectorAll('#views button:not(#v-door):not(#v-udoor)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
   document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;hud.classList.toggle('dh',dh)}ufc()}
 let curK='hero';const isI=k=>/^i(plan|\d)$/.test(k);
 function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`}
@@ -1353,13 +1372,16 @@ let curT='ext';function saveV(){try{localStorage.setItem('qiaolian-view',JSON.st
 function tab(t){curT=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('hide',!b.dataset.g.split(' ').includes(t)));document.getElementById('views').scrollLeft=0}
 document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));tab('ext');
 Object.keys(V).forEach(k=>document.getElementById('v-'+k).addEventListener('click',()=>{go(k);if(k==='lobby')setDoor(true)}));
+function setUD(o){if(!UD)return;UD.open=o;UD.led.material.color.set(o?0x34c759:0xff3b30);const b=document.getElementById('v-udoor');b.textContent=o?'關大門':'開大門';b.classList.toggle('on',o)}
 let doorOpen=false,doorA=0;const doorBtn=document.getElementById('v-door');
 function setDoor(o){doorOpen=o;doorBtn.textContent=o?'關門':'開門';doorBtn.classList.toggle('on',o)}
 doorBtn.addEventListener('click',()=>setDoor(!doorOpen));
+document.getElementById('v-udoor').addEventListener('click',()=>setUD(!(UD&&UD.open)));
 {const ray=new T.Raycaster(),m=new T.Vector2();let d0=null;
  R.domElement.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
  R.domElement.addEventListener('pointerup',e=>{if(!d0||Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>6)return;const r=R.domElement.getBoundingClientRect();m.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(m,cam);
-  if(ray.intersectObjects(DOORS.map(d=>d.piv),true).length)setDoor(!doorOpen)})}
+  if(ray.intersectObjects(DOORS.map(d=>d.piv),true).length)setDoor(!doorOpen);
+  if(UD&&IG.visible&&ray.intersectObject(UD.leaf,true).length)setUD(!UD.open)})}
 let night=false;
 document.getElementById('v-night').addEventListener('click',e=>{night=!night;setTimeout(saveV);e.currentTarget.classList.toggle('on',night);
   S.background.set(night?NIGHT.sky:DAY.sky);S.fog.color.set(night?NIGHT.fog:DAY.fog);view.style.background=night?'#0b1424':'#9cc7ea';
@@ -1412,7 +1434,7 @@ function loop(now){
   if(anim){const t=Math.min(1,(now-anim.t0)/(reduce?1:(anim.dur||1800))),e=ease(t);cam.position.lerpVectors(anim.p0,anim.p1,e);ctl.target.lerpVectors(anim.t0v,anim.t1,e);if(t>=1)anim=null}
   for(const c of cars){c.s+=c.dir*c.v*dt;const q=at(c.pth,c.s,c.off);c.m.position.set(q.x,q.y+(q.up?1.3:.06),q.z);c.m.rotation.y=q.ry+(c.dir<0?Math.PI:0)}
   FW.tick(dt);if(IG.visible)SCR.tick(now);if(night){const h=(now/6000)%1;NB.cab.material.color.setHSL(h,.9,.6);NB.pyM.emissive.setHSL((h+.5)%1,.8,.5)}
-  doorA+=((doorOpen?1.35:0)-doorA)*Math.min(1,dt*3);DOORS.forEach(d=>d.piv.rotation.y=-d.s*doorA);
+  doorA+=((doorOpen?1.35:0)-doorA)*Math.min(1,dt*3);DOORS.forEach(d=>d.piv.rotation.y=-d.s*doorA);if(UD&&IG.visible){UD.a+=((UD.open?1.55:0)-UD.a)*Math.min(1,dt*3);UD.leaf.rotation.y=UD.s*UD.a}
   {const fp=cam.position.distanceTo(ctl.target)<4;ctl.rotateSpeed=fp?-.28/cam.zoom:1;ctl.minDistance=fp?.05:1.5;ctl.enableZoom=!fp;ctl.enablePan=!fp;FPM.on=fp}
   ctl.update();if(cam.position.y<1.5)cam.position.y=1.5;{const d=cam.position.distanceTo(ctl.target);S.fog.near=Math.max(d*.8+500,cam.position.y*40);S.fog.far=S.fog.near+3000+cam.position.y*150}R.render(S,cam);labels();compass();requestAnimationFrame(loop)}
 document.getElementById('load').remove();
@@ -1427,7 +1449,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1449', NOTE = "室內大門外補上公共梯廳（大理石地坪、胡桃木電梯廳牆、金色電梯門），往外看不再看到地面", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1524', NOTE = "各戶加上內開大門＋電子鎖：點門或按「開大門」開關，開門時電子鎖燈號由紅轉綠", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
