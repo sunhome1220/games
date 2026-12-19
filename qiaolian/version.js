@@ -1,4 +1,4 @@
 // 由 tools/sync.sh 產生，請勿手動修改
-const VERSION = '2026-12-19.1001';
-const HASH = '986f7503';
-const NOTE = "依官方外觀圖調整：拿掉橫向腰帶、石材改淺香檳色、入口上方加巨柱與飛簷、新增「官方圖角度」視角";
+const VERSION = '2026-12-19.1006';
+const HASH = '7b94db6a';
+const NOTE = "文化路二段依實際線形重畫（大樓與周邊一起微移）；YouBike 站改放在人行道上、柱列順著道路";

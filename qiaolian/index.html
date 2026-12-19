@@ -302,7 +302,8 @@ function road(name,pts,w,o){
   }
 }
 // 文化路二段 → 華江橋（往萬華）
-const WH=[[150,1020,0],[175,985,0],[548,452,0],[585,426,6],[625,414,12],[700,413,14],[760,413,15],[1000,415,15],[1100,416,12],[1160,416,0],[1300,417,0]];
+// 文化路二段與華江橋線形依 Overture Maps（OSM）道路中心線
+const WH=[[120,1060,0],[268,780,0],[506,485,0],[540,452,0],[578,424,6],[621,411,12],[700,413,14],[760,413,15],[1000,415,15],[1100,416,12],[1160,416,0],[1300,417,0]];
 road('文化路',WH,26);
 // 以下市區道路線形取自 Overture Maps（OpenStreetMap）2026-12 道路資料
 road('長江路',[[512,459],[259,543],[-65,648],[-218,699],[-371,790]],18);
@@ -500,8 +501,8 @@ LM.floor.map.needsUpdate=true;LM.floor.map.repeat.set(3,2.5);LM.marble.map.repea
   tAdd(new T.BoxGeometry(14.6,.12,.2),M.gold,0,top-.05,14.6)}
 }
 
-const RD=(()=>{const A=P(175,985),B=P(548,452),L=Math.hypot(B[0]-A[0],B[1]-A[1]);return[(B[0]-A[0])/L,(B[1]-A[1])/L]})();
-const TW=(()=>{const A=P(175,985),t=-(A[0]*RD[0]+A[1]*RD[1]);return[A[0]+RD[0]*t,A[1]+RD[1]*t]})();  // 基地正前方的文化路中心點           // 文化路方向、站點旁道路中心
+const RD=(()=>{const A=P(268,780),B=P(506,485),L=Math.hypot(B[0]-A[0],B[1]-A[1]);return[(B[0]-A[0])/L,(B[1]-A[1])/L]})();
+const TW=(()=>{const A=P(268,780),t=-(A[0]*RD[0]+A[1]*RD[1]);return[A[0]+RD[0]*t,A[1]+RD[1]*t]})();  // 基地正前方的文化路中心點           // 文化路方向、站點旁道路中心
 const NR=[-RD[1],RD[0]];const SITE={x:TW[0]+NR[0]*37,z:TW[1]+NR[1]*37};
 tower.position.set(SITE.x,0,SITE.z);
 tower.rotation.y=Math.atan2(-NR[0],-NR[1]);
@@ -1168,15 +1169,19 @@ let lamps;
 
 /* ---------- YouBike 2.0 站點（新北市，基地 900 m 內；座標與柱數：新北開放資料／維基「新北市公共自行車租賃系統站點列表」2026/12） ---------- */
 const YBS=[["仁化文新路口",25.03486,121.47928,36,"2021/10"],["懷德街233巷(環翠社區)",25.029,121.48148,40,"2025/01"],["懷石公園",25.03114,121.48137,17,"2023/06"],["捷運江子翠站(1號出口)",25.03043,121.47162,13,"2022/06"],["捷運江子翠站(2號出口)",25.02999,121.472,26,"2022/06"],["捷運江子翠站(3號出口)",25.02933,121.47195,60,"2021/10"],["捷運江子翠站(4號出口)",25.02946,121.47307,11,"2022/06"],["捷運江子翠站(5號出口)",25.03046,121.47291,31,"2025/05"],["捷運江子翠站(6號出口)",25.03106,121.47314,10,"2022/06"],["文化懷德街口",25.03359,121.47574,24,"2024/03"],["文化路二段182巷1弄",25.02926,121.47241,49,"2021/10"],["文聖國小(松柏街50巷)",25.02929,121.47611,12,"2023/04"],["時光公園",25.03622,121.47948,20,"2021/10"],["松柏街15巷口",25.0296,121.4742,20,"2022/06"],["松柏街50巷90弄口",25.02833,121.47621,12,"2024/12"],["民治街81巷",25.03223,121.48005,16,"2024/12"],["江翠國小",25.03236,121.47431,43,"2021/10"],["溪頭公園",25.03312,121.46852,40,"2021/10"],["環河西華江六路口(翠亨村社區)",25.03609,121.4709,40,"2023/07"],["田單北街/懷德街201巷(一川社區)",25.03025,121.48186,40,"2026/02"],["石雕公園",25.03026,121.46947,34,"2021/10"],["稚匯公園(華江三路)",25.03562,121.47255,19,"2022/11"],["莊敬路25巷口",25.02734,121.47338,23,"2025/05"],["華江一華江二路口(吾界社區)",25.03596,121.47677,40,"2024/03"],["華江一華江二路口(江匯Life社區)",25.03588,121.47656,40,"2022/07"],["華江一華江五路口(雙江翠社區)",25.03485,121.47253,46,"2021/10"],["華江一華江六路口(仰真社區)",25.034,121.47,37,"2021/11"],["華江二華江一路口(帝國花園廣場社區)",25.03544,121.47523,40,"2024/03"],["華江五華江一路口(帝國花園廣場社區)",25.03474,121.47336,39,"2024/03"],["華江橋自行車牽引道",25.03562,121.48046,16,"2023/11"],["音樂公園",25.02856,121.48039,57,"2021/11"]];
-const YB=new T.Group();YB.visible=true;S.add(YB);
+const YB=new T.Group(),YBP=[];YB.visible=true;S.add(YB);
 {const yel=new T.MeshStandardMaterial({color:0xf5b400,roughness:.5,emissive:0xf5b400,emissiveIntensity:0}),
    gry=new T.MeshStandardMaterial({color:0x9aa0a6,roughness:.5,metalness:.4}),
    halo=new T.MeshBasicMaterial({color:0xf5b400,transparent:true,opacity:.35,depthWrite:false}),
    hNew=new T.MeshBasicMaterial({color:0x35c46a,transparent:true,opacity:.4,depthWrite:false});
  nightMats.push(yel);
  const postG=new T.BoxGeometry(.12,.9,.25),N=YBS.reduce((a,s)=>a+Math.min(s[3],40),0),pi=new T.InstancedMesh(postG,gry,N),o=new T.Object3D();let k=0;
- for(const[n,la,lo,c,d]of YBS){const[x,z]=GEO(la,lo),isNew=d>='2025',m=Math.min(c,40),L=m*.42;
-  const ry=Math.atan2(x,z)+Math.PI/2;   // 柱列大致與基地方向垂直，只為示意
+ // 站點座標多半落在路口中心：推到最近道路的人行道上，柱列與道路平行
+ const snap=(x,z)=>{let best=null;for(const R of ROADS){for(let i=0;i<R.p.length-1;i++){const a=R.p[i],b=R.p[i+1];if(a[1]>.5||b[1]>.5)continue;const dx=b[0]-a[0],dz=b[2]-a[2],L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/L2)),px=a[0]+dx*t,pz=a[2]+dz*t,dd=Math.hypot(x-px,z-pz);
+   if(!best||dd-R.w/2<best.e)best={e:dd-R.w/2,px,pz,dx,dz,w:R.w}}}
+  if(!best||best.e>4)return[x,z,Math.atan2(x,z)];const L=Math.hypot(best.dx,best.dz),nx=-best.dz/L,nz=best.dx/L;let sg=Math.sign((x-best.px)*nx+(z-best.pz)*nz);
+  if(Math.hypot(x-best.px,z-best.pz)<1.5)sg=Math.sign((SITE.x-best.px)*nx+(SITE.z-best.pz)*nz)||1;const o=best.w/2+4.5;return[best.px+nx*o*sg,best.pz+nz*o*sg,-Math.atan2(best.dz,best.dx)]};
+ for(const[n,la,lo,c,d]of YBS){const[x0,z0]=GEO(la,lo),[x,z,ry]=snap(x0,z0);YBP.push([x,z]);const isNew=d>='2025',m=Math.min(c,40),L=m*.42;
   const st=new T.Group();st.position.set(x,0,z);st.rotation.y=ry;YB.add(st);
   const hr=new T.Mesh(new T.CircleGeometry(7,32),isNew?hNew:halo);hr.rotation.x=-Math.PI/2;hr.position.y=.3;hr.renderOrder=2;st.add(hr);
   const base=new T.Mesh(new T.BoxGeometry(L,.08,.5),gry);base.position.y=.04;st.add(base);
@@ -1220,7 +1225,7 @@ const L=[
  ['台北 101（508 m）','far',[T101[0],512,T101[1]],20000],
  ['台北雙星 D1（360 m）','far',[TW_D1[0],364,TW_D1[1]],20000],
  ['台北雙星 C1（280 m）','far',[TW_C1[0],284,TW_C1[1]],20000],
- ...YBS.map(([n,la,lo,c,d])=>{const[x,z]=GEO(la,lo);return['🚲 '+n+'（'+c+' 柱'+(d>='2025'?'，'+d+' 新設':'')+'）','yb',[x,6,z],700]}),
+ ...YBS.map(([n,la,lo,c,d],i)=>{const[x,z]=YBP[i];return['🚲 '+n+'（'+c+' 柱'+(d>='2025'?'，'+d+' 新設':'')+'）','yb',[x,6,z],1500]}),
  ['RF 星空酒吧','',[...((p)=>[p[0],p[1]+6,p[2]])(LW(0,CORE_TOP+4.6,-7.25))],260],
  ['RF 空中電動車道','',[...((p)=>[p[0],p[1]+3,p[2]])(LW(0,CORE_TOP+1.4,6.2))],260],
  ['2F 健身房・保齡球・兒童遊戲區','',[...LW(9,PH-6,-14)],160],
@@ -1374,7 +1379,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1001', NOTE = "依官方外觀圖調整：拿掉橫向腰帶、石材改淺香檳色、入口上方加巨柱與飛簷、新增「官方圖角度」視角", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1006', NOTE = "文化路二段依實際線形重畫（大樓與周邊一起微移）；YouBike 站改放在人行道上、柱列順著道路", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
