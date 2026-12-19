@@ -510,26 +510,29 @@ LM.floor.map.needsUpdate=true;LM.floor.map.repeat.set(3,2.5);LM.marble.map.repea
   tAdd(new T.BoxGeometry(7,1.1,.8),blk,0,RY+.55,-10.1);tAdd(new T.BoxGeometry(7.2,.06,1),M.gold,0,RY+1.12,-10.1);
   for(let x=-3;x<=3;x+=1.2)tAdd(new T.CylinderGeometry(.22,.22,.75,12),cush,x,RY+.4,-9.2);
   for(const x of[-3.6,0,3.6]){tAdd(new T.CylinderGeometry(.5,.5,.06,16),blk,x,RY+.75,-5.4);tAdd(new T.CylinderGeometry(.05,.05,.75),blk,x,RY+.38,-5.4)}
-  // 兩側屋頂平台：休閒椅、遮陽傘
-  for(const[x,z]of[[-9,-10],[-9,-7],[-9,-4],[9,-10],[9,-7],[9,-4]]){tAdd(new T.BoxGeometry(.8,.35,1.9),cush,x,RY+.35,z);tAdd(new T.BoxGeometry(.8,.6,.12),cush,x,RY+.7,z+.9)}
-  for(const[x,z]of[[-9,-1.6],[9,-1.6]]){tAdd(new T.CylinderGeometry(.05,.05,2.6),blk,x,RY+1.3,z);tAdd(new T.ConeGeometry(1.6,.6,8),cush,x,RY+2.7,z)}
+  for(const[x0,x1,z0,z1]of[[11.2,17.8,-10.4,-3.7],[-18.8,-11.2,-10.4,-3.7],[11.2,19.1,2.6,9.8],[-18.5,-11.2,2.6,9.8]])tAdd(new T.BoxGeometry(x1-x0,1.4,z1-z0),M.stone,(x0+x1)/2,CORE_TOP+.7,(z0+z1)/2);   // 側翼上墊高的平台（與核心屋頂同高）
+  // 兩側屋頂平台：依官方 RF 圖在兩側翼背半部（548 巷側 x≈11.6–17.8、民治街側 x≈-9.8～-18.8，z≈-3.7～-10.4），木平台＋休閒椅、遮陽傘、玻璃欄杆
+  for(const[x0,x1]of[[11.6,17.8],[-18.8,-11.4]]){const cx=(x0+x1)/2,w=x1-x0,d=6.7,cz=-7.05;const t=new T.Mesh(new T.PlaneGeometry(w,d),deck);t.rotation.x=-Math.PI/2;t.position.set(cx,RY+.03,cz);tower.add(t);
+   for(const z of[-9.4,-6.9])for(const dx of[-1.4,1.4]){tAdd(new T.BoxGeometry(.8,.35,1.9),cush,cx+dx,RY+.35,z);tAdd(new T.BoxGeometry(.8,.6,.12),cush,cx+dx,RY+.7,z+.9)}
+   tAdd(new T.CylinderGeometry(.05,.05,2.6),blk,cx,RY+1.3,-4.9);tAdd(new T.ConeGeometry(1.6,.6,8),cush,cx,RY+2.7,-4.9);
+   for(const[ww,x,z,ry]of[[w,cx,cz-d/2,0],[d,x0+(x0>0?0:0),cz,Math.PI/2],[d,x1,cz,Math.PI/2]]){const g=new T.Mesh(new T.PlaneGeometry(ww,1.1),glassW);g.position.set(x,RY+.58,z);g.rotation.y=ry;tower.add(g)}}
   for(let i=0;i<10;i++){const b=new T.Mesh(new T.SphereGeometry(.09,6,4),new T.MeshBasicMaterial({color:0xffe2a0}));b.position.set(-6+i*12/9,RY+3.1+Math.sin(i/9*Math.PI)*.3,-3.3);tower.add(b)}
   // 空中電動車道（兒童）
   {const rub=new T.MeshStandardMaterial({color:0x5d86a8,roughness:.95}),trk=new T.MeshStandardMaterial({color:0x34373c,roughness:.9}),wht=new T.MeshBasicMaterial({color:0xffffff});
-   const fl=new T.Mesh(new T.PlaneGeometry(21.5,11),rub);fl.rotation.x=-Math.PI/2;fl.position.set(0,RY+.04,6.2);tower.add(fl);
-   const ov=(r0,r1,mat,y)=>{const m=new T.Mesh(new T.RingGeometry(r0,r1,64),mat);m.rotation.x=-Math.PI/2;m.scale.set(9.6,4.8,1);m.position.set(0,y,6.2);tower.add(m)};
+   const fl=new T.Mesh(new T.PlaneGeometry(37.6,7.2),rub);fl.rotation.x=-Math.PI/2;fl.position.set(.3,RY+.04,6.2);tower.add(fl);   // 依官方 RF 圖：空中電動車道佔滿前半部（含兩側翼前段）
+   const ov=(r0,r1,mat,y)=>{const m=new T.Mesh(new T.RingGeometry(r0,r1,64),mat);m.rotation.x=-Math.PI/2;m.scale.set(17,3.3,1);m.position.set(.3,y,6.2);tower.add(m)};
    ov(.62,1,trk,RY+.06);ov(.8,.815,wht,RY+.07);
-   const iv=new T.Mesh(new T.CircleGeometry(.62,48),new T.MeshStandardMaterial({color:0x7cb75a,roughness:1}));iv.rotation.x=-Math.PI/2;iv.scale.set(9.6,4.8,1);iv.position.set(0,RY+.065,6.2);tower.add(iv);
+   const iv=new T.Mesh(new T.CircleGeometry(.62,48),new T.MeshStandardMaterial({color:0x7cb75a,roughness:1}));iv.rotation.x=-Math.PI/2;iv.scale.set(17,3.3,1);iv.position.set(.3,RY+.065,6.2);tower.add(iv);
    const cc=[0xe0453a,0xf2c230,0x3a8fe0];
-   for(let i=0;i<3;i++){const a=i*2.1+.4,x=Math.cos(a)*9.6*.81,z=6.2+Math.sin(a)*4.8*.81,car=new T.Group();
+   for(let i=0;i<3;i++){const a=i*2.1+.4,x=.3+Math.cos(a)*17*.81,z=6.2+Math.sin(a)*3.3*.81,car=new T.Group();
     const bd=new T.Mesh(new T.BoxGeometry(1.2,.4,.7),new T.MeshStandardMaterial({color:cc[i],roughness:.4,metalness:.2}));bd.position.y=.35;car.add(bd);
     const st=new T.Mesh(new T.BoxGeometry(.4,.35,.55),new T.MeshStandardMaterial({color:0x222222}));st.position.set(-.15,.65,0);car.add(st);
     for(const[wx,wz]of[[.4,.38],[.4,-.38],[-.4,.38],[-.4,-.38]]){const w=new T.Mesh(new T.CylinderGeometry(.17,.17,.12,12),new T.MeshStandardMaterial({color:0x111111}));w.rotation.x=Math.PI/2;w.position.set(wx,.17,wz);car.add(w)}
-    car.position.set(x,RY,z);car.rotation.y=-Math.atan2(Math.cos(a)*4.8,-Math.sin(a)*9.6);tower.add(car)}
-   for(const[w,x,z,ry]of[[21.5,0,.7,0],[21.5,0,11.7,0],[11,10.75,6.2,Math.PI/2],[11,-10.75,6.2,Math.PI/2]]){const f=tAdd(new T.BoxGeometry(w,.5,.08),new T.MeshStandardMaterial({color:0xf2f2f2,roughness:.5}),x,RY+.25,z);f.rotation.y=ry}}
+    car.position.set(x,RY,z);car.rotation.y=-Math.atan2(Math.cos(a)*3.3,-Math.sin(a)*17);tower.add(car)}
+   for(const[w,x,z,ry]of[[37.6,.3,2.6,0],[37.6,.3,9.8,0],[7.2,19.1,6.2,Math.PI/2],[7.2,-18.5,6.2,Math.PI/2]]){const f=tAdd(new T.BoxGeometry(w,.5,.08),new T.MeshStandardMaterial({color:0xf2f2f2,roughness:.5}),x,RY+.25,z);f.rotation.y=ry}}
   // 玻璃欄杆
   const railG=new T.MeshStandardMaterial({color:0xb8955a,metalness:.8,roughness:.35});
-  for(const[w,x,z,ry]of[[22.5,0,12.3,0],[22.5,0,-12.3,0],[24.5,11.3,0,Math.PI/2],[24.5,-11.3,0,Math.PI/2]]){const g=new T.Mesh(new T.PlaneGeometry(w,1.2),glassW);g.position.set(x,RY+.6,z);g.rotation.y=ry;tower.add(g);const r=tAdd(new T.BoxGeometry(w,.08,.1),railG,x,RY+1.22,z);r.rotation.y=ry}
+  for(const[w,x,z,ry]of[[22.5,0,12.3,0],[22.5,0,-12.3,0],[6.2,11.3,-9.2,Math.PI/2],[6.2,-11.3,-9.2,Math.PI/2]]){const g=new T.Mesh(new T.PlaneGeometry(w,1.2),glassW);g.position.set(x,RY+.6,z);g.rotation.y=ry;tower.add(g);const r=tAdd(new T.BoxGeometry(w,.08,.1),railG,x,RY+1.22,z);r.rotation.y=ry}
  }
  // 官方外觀圖沒有橫向腰帶：改為飾柱上每 4 層一組的小石材托座
  for(const z of[12.4,-12.4])for(const s of[-1,1])for(let f=2;f<31;f+=4){const y=PH+f*FH+1;
@@ -1427,13 +1430,24 @@ function compass(){const f=new T.Vector3().subVectors(ctl.target,cam.position);f
 const sx=SITE.x,sz=SITE.z,st=P(420,640);
 
 const FP=(p,t)=>{const P0=new T.Vector3(...p),d=new T.Vector3(...t).sub(P0).normalize().multiplyScalar(.3);return{p,t:[P0.x+d.x,P0.y+d.y,P0.z+d.z]}};
-const RE=(tx,ty,tz,zoom)=>{const l=tower.worldToLocal(new T.Vector3(tx,0,tz));const a=Math.atan2(l.x,l.z),r=Math.min(10.6/Math.abs(Math.sin(a)||1e-6),11.6/Math.abs(Math.cos(a)||1e-6))-3.2;return Object.assign(FP(LW(Math.sin(a)*r,CORE_TOP+3.1,Math.cos(a)*r),[tx,ty,tz]),{zoom:zoom||1})};
+// 頂樓觀景站位：依官方 RF 公設圖，只站在戶外可到的地方——前半部空中電動車道邊、兩側翼背半部屋頂平台；挑目標方向那一側、走到欄杆邊
+const RFSPOT=(()=>{const regs=[[-17.8,18.4,3.2,9.4],[-10.5,10.5,9.4,11.6],[12.1,17.2,-9.8,-4.3],[-18.2,-11.9,-9.8,-4.3]],C=[];
+  for(const[x0,x1,z0,z1]of regs)for(let x=x0;x<=x1+.01;x+=1.1)for(let z=z0;z<=z1+.01;z+=1.1)C.push([x,z]);
+  const rc=new T.Raycaster(),o=new T.Vector3(),d=new T.Vector3(),Y=CORE_TOP+3.0;
+  const blocked=h=>h.some(x=>{const m=x.object.material;return x.object.visible&&!(m&&m.transparent&&m.opacity<.6)});
+  return(tx,tz)=>{tower.updateMatrixWorld(true);const l=tower.worldToLocal(new T.Vector3(tx,0,tz)),L=Math.hypot(l.x,l.z),dx=l.x/L,dz=l.z/L;let best=null,bs=-1e9;
+   for(const[x,z]of C){if(x*dx+z*dz<0)continue;o.set(...LW(x,Y,z));let free=0,n=0;
+    for(const ha of[-.2,-.1,0,.1,.2])for(const va of[-.06,0,.05]){const a=Math.atan2(dx,dz)+ha,ld=new T.Vector3(Math.sin(a),0,Math.cos(a)),wp=new T.Vector3(...LW(x+ld.x,Y,z+ld.z)).sub(o);wp.y=0;wp.normalize();wp.y=va;wp.normalize();
+     rc.set(o,wp);rc.far=45;n++;if(!blocked(rc.intersectObject(tower,true)))free++}
+    const sc=free/n+.004*(x*dx+z*dz);if(sc>bs){bs=sc;best=[x,z]}}
+   return LW(best[0],Y,best[1])}})();
+const RE=(tx,ty,tz,zoom)=>Object.assign(FP(RFSPOT(tx,tz),[tx,ty,tz]),{zoom:zoom||1});
 const IV=(u,v,lu,lv,h=1.55)=>{const[x,z]=IN.PT(u,v),[a,b]=IN.PT(lu,lv);return FP(LW(x,IN.FY+h,z),LW(a,IN.FY+.75,b))};
 function IVIEWS(){const o={},big=IN.P.rad>7,sx=-Math.sign(IN.cx),sz=-Math.sign(IN.cz);
  o.iplan={p:LW(IN.cx+sx*(big?3:2),IN.FY+(big?20:16),IN.cz+sz*(big?11:9)),t:LW(IN.cx+sx*(big?1.2:.8),IN.FY,IN.cz+sz*(big?4.5:3.5))};
  for(let i=0;i<8;i++){const w=IN.P.views[i];o['i'+i]=w?IV(w[1],w[2],w[3],w[4]):o.iplan}return o}
 const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.3)})(),tp:(()=>{const[x,z]=GEO(25.045,121.52);return RE(x,90,z,1.5)})(),xz:(()=>{const[x,z]=GEO(25.061,121.452);return RE(x,110,z,1.3)})(),mtn:(()=>{const q=TER.peak(25.1766,121.5222);return RE(q[0],500,q[2],1.4)})(),fwv:(()=>{const[dx,dz]=GEO(25.0594,121.5067);return RE(dx,190,dz,1.6)})(),tk:RE(TK.c.x,230,TK.c.z,2.4),rooftop:{p:LW(-14,CORE_TOP+30,-30),t:LW(0,CORE_TOP,0)},drive:{p:[...((p)=>[p[0],9,p[1]])(__GLOCAL(-9,-46))],t:[...((p)=>[p[0],1,p[1]])(__GLOCAL(-13,-15))]},
- roof:(()=>{const l=tower.worldToLocal(new T.Vector3(T101[0],0,T101[1]));const a=Math.atan2(l.x,l.z),r=Math.min(10.6/Math.abs(Math.sin(a)||1e-6),11.6/Math.abs(Math.cos(a)||1e-6))-3.2;return Object.assign(FP(LW(-19,CORE_TOP+2.7,-4),[T101[0],150,T101[1]]),{zoom:2.2})})(),   // 站在側翼屋頂平台（民治街側），避開頂冠，朝 101
+ roof:(()=>{const l=tower.worldToLocal(new T.Vector3(T101[0],0,T101[1]));const a=Math.atan2(l.x,l.z),r=Math.min(10.6/Math.abs(Math.sin(a)||1e-6),11.6/Math.abs(Math.cos(a)||1e-6))-3.2;return Object.assign(FP(RFSPOT(T101[0],T101[1]),[T101[0],150,T101[1]]),{zoom:2.2})})(),   // 站在屋頂平台欄杆邊朝 101
  unit:null,
  offi:{p:LW(-40,26,165),t:LW(0,58,0),zoom:1.12},
  hero:{p:[...((p)=>[p[0],2.5,p[1]])(SW(-30,-58))],t:[sx,72,sz]},
@@ -1599,7 +1613,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1830', NOTE = "文化路車道修正：雄鋒側 3 車道＋機慢車道，對側 3 車道", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1854', NOTE = "頂樓依官方 RF 公設圖修正：空中電動車道佔滿前半部、屋頂平台在兩側翼後半；頂樓各觀景視角改站在戶外平台欄杆邊，並自動避開頂冠遮擋", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
