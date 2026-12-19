@@ -1,4 +1,4 @@
 // 由 tools/sync.sh 產生，請勿手動修改
-const VERSION = '2026-12-19.1829';
-const HASH = '83c7d6b7';
-const NOTE = "文化路改為雙向 8 車道（每向 3 車道＋機慢車道），依 2025/5 街景：分隔島加行道樹、機慢車道畫腳踏車圖示，拿掉路邊停車格";
+const VERSION = '2026-12-19.1830';
+const HASH = 'c4aefdf9';
+const NOTE = "文化路車道修正：雄鋒側 3 車道＋機慢車道，對側 3 車道";
