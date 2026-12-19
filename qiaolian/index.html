@@ -826,9 +826,11 @@ function buildInterior(F,U){
    for(let i=0;i<n;i++){const m=(along?u0:v0)+L*(i+.5)/n;for(const sd of[-1,1]){if(along){const v=sd<0?v0-.28*k:v1+.28*k,vb=sd<0?v-w/2:v+w/2-bt;RR(m-w/2,v-w/2,m+w/2,v+w/2,.1,M.mLinen,.38,.04);RR(m-w/2,vb,m+w/2,vb+bt,.46,M.mLinen,.5,.03);R(m-.02*k,v-.02*k,m+.02*k,v+.02*k,.38,M.mGold)}
      else{const u=sd<0?u0-.28*k:u1+.28*k,ub=sd<0?u-w/2:u+w/2-bt;RR(u-w/2,m-w/2,u+w/2,m+w/2,.1,M.mLinen,.38,.04);RR(ub,m-w/2,ub+bt,m+w/2,.46,M.mLinen,.5,.03);R(u-.02*k,m-.02*k,u+.02*k,m+.02*k,.38,M.mGold)}}}
    pend((u0+u1)/2,(v0+v1)/2,L*s>1.1)};
+ // 電視只有大面是螢幕，四邊與上下是黑色邊框（避免整台都在發光）
+ const tvFace=o=>{const g=o.geometry.parameters,D=M.mDark,S=SCR.mat;o.material=g.width<g.depth?[S,S,D,D,D,D]:[D,D,D,D,S,S]};
  const tv=(u0,v0,u1,v1,side='l')=>{const vert=(v1-v0)>(u1-u0),c=vert?(v0+v1)/2:(u0+u1)/2,h=.65*k,d=.04*k,P2=.45*k,L2=(vert?v1-v0:u1-u0)/2+.4*k;RR(u0,v0,u1,v1,.32,M.mWal,.14,.02);
-   if(vert){const w=side==='l'?u0:u1-d,wp=side==='l'?u0-.06*k:u1+.02*k;R(w,c-h,w+d,c+h,.72,SCR.mat,.95);R(wp,c-L2,wp+.04*k,c+L2,2.4,M.mPanel);for(const e of[-1,1])R(wp+(side==='l'?.03*k:-.01*k),c+e*L2-.015*k,wp+(side==='l'?.05*k:.01*k),c+e*L2+.015*k,2.4,M.mGold)}
-   else{const w=side==='t'?v0:v1-d,wp=side==='t'?v0-.06*k:v1+.02*k;R(c-h,w,c+h,w+d,.72,SCR.mat,.95);R(c-L2,wp,c+L2,wp+.04*k,2.4,M.mPanel)}};
+   if(vert){const w=side==='l'?u0:u1-d,wp=side==='l'?u0-.06*k:u1+.02*k;tvFace(R(w,c-h,w+d,c+h,.72,M.mDark,.95));R(wp,c-L2,wp+.04*k,c+L2,2.4,M.mPanel);for(const e of[-1,1])R(wp+(side==='l'?.03*k:-.01*k),c+e*L2-.015*k,wp+(side==='l'?.05*k:.01*k),c+e*L2+.015*k,2.4,M.mGold)}
+   else{const w=side==='t'?v0:v1-d,wp=side==='t'?v0-.06*k:v1+.02*k;tvFace(R(c-h,w,c+h,w+d,.72,M.mDark,.95));R(c-L2,wp,c+L2,wp+.04*k,2.4,M.mPanel)}};
  const toilet=(u,v)=>{R(u-.19*k,v-.28*k,u+.19*k,v+.28*k,.42,M.mWhite)};
  const tub=(u0,v0,u1,v1)=>{R(u0,v0,u1,v1,.55,M.mWhite);R(u0+.08*k,v0+.08*k,u1-.08*k,v1-.08*k,.02,M.mWater,.55)};
  const counter=(u0,v0,u1,v1)=>{R(u0,v0,u1,v1,.1,M.mDark,0);R(u0,v0,u1,v1,.78,M.mWhite,.1);R(u0,v0,u1,v1,.04,M.mQuartz,.88)};
@@ -1479,7 +1481,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1540', NOTE = "室內操作改成 Google 街景式：拖曳只轉頭、點地板才走過去（有落點圈）、雙指只縮放；左上角小地圖顯示人站的位置與面向，點小地圖也能移動", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1544', NOTE = "電視只有正面是螢幕，邊框與上下改成黑色，不再整台發光", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
