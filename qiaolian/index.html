@@ -102,6 +102,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
     </div>
     <div id="views">
       <button id="v-hero" data-g="ext" class="on">完工外觀</button>
+      <button id="v-offi" data-g="ext">官方圖角度</button>
       <button id="v-entrance" data-g="ext">大門</button>
       <button id="v-door" data-g="ext fac">開門</button>
       <button id="v-aerial" data-g="nbh">周邊鳥瞰</button>
@@ -237,7 +238,7 @@ function boxF(F,w,h,d,bw,fh,key,top,extra){
   const g=new T.BoxGeometry(w,h,d);
   return new T.Mesh(g,[fx,fx,top,top,fz,fz]);
 }
-const TOWER = facade({cols:8,rows:16,bg:'#24262a',glass:['#2a333d','#5a6c7e'],rail:'#77756f',pad:3,lit:.6});
+const TOWER = facade({cols:8,rows:16,bg:'#222326',glass:['#2c3036','#4f5760'],rail:'#6e6c68',pad:3,lit:.6});
 const BLD = [
   facade({cols:6,rows:12,bg:'#d9d6cf',glass:['#5d6c7a','#9fb3c4'],rail:'#bdbab3',pad:6,lit:.45}),
   facade({cols:6,rows:12,bg:'#bfb5a6',glass:['#4c5864','#8b9cab'],rail:null,pad:7,lit:.45}),
@@ -254,7 +255,7 @@ const M = {
   grass:new T.MeshStandardMaterial({color:0x7fa35a,roughness:1}),
   water:new T.MeshLambertMaterial({color:0x2e7194}),
   levee:new T.MeshStandardMaterial({color:0x9c9a93,roughness:.9}),
-  stone:new T.MeshStandardMaterial({color:0xb59c72,roughness:.55,metalness:.05,emissive:0xffd9a0,emissiveIntensity:0}),
+  stone:new T.MeshStandardMaterial({color:0xcfc0a2,roughness:.55,metalness:.05,emissive:0xffd9a0,emissiveIntensity:0}),
   dark:new T.MeshStandardMaterial({color:0x1f2124,roughness:.5,metalness:.3}),
   roof:new T.MeshStandardMaterial({color:0x8e8b85,roughness:.9}),
   gold:new T.MeshStandardMaterial({color:0xd4a84f,roughness:.25,metalness:.9,emissive:0xffc860,emissiveIntensity:0}),
@@ -487,8 +488,16 @@ LM.floor.map.needsUpdate=true;LM.floor.map.repeat.set(3,2.5);LM.marble.map.repea
   const railG=new T.MeshStandardMaterial({color:0xb8955a,metalness:.8,roughness:.35});
   for(const[w,x,z,ry]of[[22.5,0,12.3,0],[22.5,0,-12.3,0],[24.5,11.3,0,Math.PI/2],[24.5,-11.3,0,Math.PI/2]]){const g=new T.Mesh(new T.PlaneGeometry(w,1.2),glassW);g.position.set(x,RY+.6,z);g.rotation.y=ry;tower.add(g);const r=tAdd(new T.BoxGeometry(w,.08,.1),railG,x,RY+1.22,z);r.rotation.y=ry}
  }
- // 腰帶
- for(const y of[PH+10*FH,PH+22*FH])tAdd(new T.BoxGeometry(44.6,.5,25.4),M.stone,0,y,0);
+ // 官方外觀圖沒有橫向腰帶：改為飾柱上每 4 層一組的小石材托座
+ for(const z of[12.4,-12.4])for(const s of[-1,1])for(let f=2;f<31;f+=4){const y=PH+f*FH+1;
+   tAdd(new T.BoxGeometry(1.1,1.3,.5),M.stone,s*11,y,z+Math.sign(z)*1.1);tAdd(new T.BoxGeometry(.8,1,.45),M.stone,s*22,y+FH*2,z*.86+Math.sign(z)*1.05)}
+ // 入口上方：中央兩根巨柱一路升到 6 樓、上有飛簷；兩側階梯狀飾板＋金色圓章（照官方外觀圖）
+ {const top=PH+2*FH+1;for(const s of[-1,1]){tAdd(new T.BoxGeometry(1.6,top-PH,1.6),M.stone,s*6.4,(top+PH)/2,13.6);
+    tAdd(new T.BoxGeometry(5.2,FH*1.2,1.2),M.stone,s*9.3,PH+FH*.6,13.2);tAdd(new T.BoxGeometry(3.6,.5,1.4),M.stone,s*9.3,PH+FH*1.2+.25,13.3);
+    const md=tAdd(new T.CylinderGeometry(.75,.75,.25,24),M.gold,s*9.3,PH+FH*.6,13.85);md.rotation.x=Math.PI/2;
+    tAdd(new T.BoxGeometry(.5,2.6,.5),M.dark,s*13.4,PH+2.1,13.4);tAdd(new T.BoxGeometry(.8,.25,.8),M.gold,s*13.4,PH+3.5,13.4)}   // 燈籠飾柱
+  tAdd(new T.BoxGeometry(15,1,1.9),M.stone,0,top+.5,13.6);tAdd(new T.BoxGeometry(11,.9,1.5),M.stone,0,top+1.4,13.5);
+  tAdd(new T.BoxGeometry(14.6,.12,.2),M.gold,0,top-.05,14.6)}
 }
 
 const RD=(()=>{const A=P(175,985),B=P(548,452),L=Math.hypot(B[0]-A[0],B[1]-A[1]);return[(B[0]-A[0])/L,(B[1]-A[1])/L]})();
@@ -1254,6 +1263,7 @@ function IVIEWS(){const o={},big=IN.P.rad>7,sx=-Math.sign(IN.cx),sz=-Math.sign(I
 const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.3)})(),tp:(()=>{const[x,z]=GEO(25.045,121.52);return RE(x,90,z,1.5)})(),xz:(()=>{const[x,z]=GEO(25.061,121.452);return RE(x,110,z,1.3)})(),mtn:(()=>{const q=TER.peak(25.1766,121.5222);return RE(q[0],500,q[2],1.4)})(),fwv:(()=>{const[dx,dz]=GEO(25.0594,121.5067);return RE(dx,190,dz,1.6)})(),tk:RE(TK.c.x,230,TK.c.z,2.4),rooftop:{p:LW(-14,CORE_TOP+30,-30),t:LW(0,CORE_TOP,0)},drive:{p:[...((p)=>[p[0],9,p[1]])(__GLOCAL(-9,-46))],t:[...((p)=>[p[0],1,p[1]])(__GLOCAL(-13,-15))]},
  roof:(()=>{const l=tower.worldToLocal(new T.Vector3(T101[0],0,T101[1]));const a=Math.atan2(l.x,l.z),r=Math.min(10.6/Math.abs(Math.sin(a)||1e-6),11.6/Math.abs(Math.cos(a)||1e-6))-3.2;return Object.assign(FP(LW(Math.sin(a)*r,CORE_TOP+3.1,Math.cos(a)*r),[T101[0],150,T101[1]]),{zoom:2.2})})(),
  unit:null,
+ offi:{p:LW(-40,26,165),t:LW(0,58,0),zoom:1.12},
  hero:{p:[...((p)=>[p[0],2.5,p[1]])(SW(-30,-58))],t:[sx,72,sz]},
  garden:{p:[...((p)=>[p[0],62,p[1]])(SW(-22,108))],t:[...((p)=>[p[0],0,p[1]])(SW(-2,52))]},
  street:{p:[...((p)=>[p[0],9,p[1]])(SW(-50,2))],t:[...((p)=>[p[0],6,p[1]])(SW(8,20))]},
@@ -1364,7 +1374,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.0958', NOTE = "室內也能兩指平移、雙擊移動到點的位置；長江路、華江一路等周邊道路依實際線形重畫", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1001', NOTE = "依官方外觀圖調整：拿掉橫向腰帶、石材改淺香檳色、入口上方加巨柱與飛簷、新增「官方圖角度」視角", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
