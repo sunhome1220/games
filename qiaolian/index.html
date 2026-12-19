@@ -136,7 +136,7 @@ body.deco #v-style,body.deco #v-yb,body.deco #v-night{display:none!important}   
       <div class="ug" role="group" aria-label="戶號"><button data-u="A1">A1</button><button data-u="A2">A2</button><button data-u="A3">A3</button><button data-u="A5">A5</button><i>｜</i><button data-u="A9">A9</button><button data-u="A8">A8</button><button data-u="A7" class="on">A7</button><button data-u="A6">A6</button></div></div>
       <p id="ufc"></p>
     </div>
-    <div id="stylep" hidden role="group" aria-label="裝潢選項"><div class="row" id="famrow"><span>配置</span><div class="chips"><button data-p="fam">我家（兩大一小）</button><button data-p="show">樣品屋</button></div></div><div class="row"><span>風格</span><div class="chips" id="stylec"></div></div><div class="row"><span>餐廳</span><div class="chips"><button data-d="table">四人餐桌</button><button data-d="bar">中島吧台</button></div></div><div class="row"><span>視角</span><div class="chips"><button data-fv="std">標準</button><button data-fv="wide">廣角</button><button data-fv="ultra">超廣角</button></div></div><div class="row"><span>時段</span><div class="chips"><button data-tm="day">☀️ 白天</button><button data-tm="night">🌙 晚上</button></div></div><div class="row"><span>室內燈</span><div class="chips"><button data-lt="on">全開</button><button data-lt="amb">氛圍燈</button><button data-lt="off">關燈</button></div></div><div class="row" id="barrow"><span>吧台</span><div class="chips"><button data-bh="flat">平檯 97cm</button><button data-bh="step">高低檯 105cm</button></div></div><div class="row" id="frdrow"><span>冰箱櫃</span><div class="chips"><button data-fr="std">標準深度</button><button data-fr="deep">加深 10cm</button></div></div><div class="row" id="r3row"><span>第三房</span><div class="chips"><button data-r="bed">臥室</button><button data-r="music">琴房</button><button data-r="study">書房</button><button data-r="guest">客房</button></div></div><div class="row" id="insrow"><span>樂器</span><div class="chips"><button data-i="piano">鋼琴</button><button data-i="yq">揚琴</button><button data-i="ep">電子琴</button></div></div><div class="row"><span>大門</span><div class="chips"><button id="v-udoor">開大門</button></div></div><div class="row" id="drrow"><span>房門</span><div class="chips" id="drc"></div></div><div class="row sub" id="drsub"><span></span><div class="chips" id="drs"></div></div><div class="row" id="cbrow"><span>櫃門</span><div class="chips" id="cbc"></div></div><div class="row sub" id="cbsub"><span></span><div class="chips" id="cbs"></div></div></div>
+    <div id="stylep" hidden role="group" aria-label="裝潢選項"><div class="row" id="famrow"><span>配置</span><div class="chips"><button data-p="fam">我家（兩大一小）</button><button data-p="show">樣品屋</button></div></div><div class="row"><span>風格</span><div class="chips" id="stylec"></div></div><div class="row"><span>餐廳</span><div class="chips"><button data-d="table">四人餐桌</button><button data-d="bar">中島吧台</button></div></div><div class="row"><span>視角</span><div class="chips"><button data-fv="std">標準</button><button data-fv="wide">廣角</button><button data-fv="ultra">超廣角</button></div></div><div class="row"><span>時段</span><div class="chips"><button data-tm="day">☀️ 白天</button><button data-tm="night">🌙 晚上</button></div></div><div class="row"><span>室內燈</span><div class="chips"><button data-lt="on">全開</button><button data-lt="amb">氛圍燈</button><button data-lt="off">關燈</button></div></div><div class="row" id="barrow"><span>吧台</span><div class="chips"><button data-bh="flat">平檯 97cm</button><button data-bh="step">高低檯 105cm</button></div></div><div class="row" id="frdrow"><span>冰箱櫃</span><div class="chips"><button data-fr="std">標準深度</button><button data-fr="deep">加深 10cm</button></div></div><div class="row" id="strow"><span>加強收納</span><div class="chips"><button data-st="lift">掀床（兩張床）</button><button data-st="tvc">電視旁高櫃</button><button data-st="ovh">床上方吊櫃</button></div></div><div class="row" id="r3row"><span>第三房</span><div class="chips"><button data-r="bed">臥室</button><button data-r="music">琴房</button><button data-r="study">書房</button><button data-r="guest">客房</button></div></div><div class="row" id="insrow"><span>樂器</span><div class="chips"><button data-i="piano">鋼琴</button><button data-i="yq">揚琴</button><button data-i="ep">電子琴</button></div></div><div class="row"><span>大門</span><div class="chips"><button id="v-udoor">開大門</button></div></div><div class="row" id="drrow"><span>房門</span><div class="chips" id="drc"></div></div><div class="row sub" id="drsub"><span></span><div class="chips" id="drs"></div></div><div class="row" id="cbrow"><span>櫃門</span><div class="chips" id="cbc"></div></div><div class="row sub" id="cbsub"><span></span><div class="chips" id="cbs"></div></div></div>
     <div id="tabs" role="tablist">
       <button data-tab="ext" class="on">外觀</button><button data-tab="nbh">周邊</button><button data-tab="fac">公設</button><button data-tab="vw">景觀</button><button data-tab="a7">室內格局</button><button id="bmin" aria-label="收合控制列" title="收合／展開">▾</button>
     </div>
@@ -700,7 +700,7 @@ const PLANS={
  // 客廳：深藍絨布沙發、圓形大理石茶几、單椅、電視主牆、地毯
  rug(555,540,795,800);sofa(538,565,605,772,'l');H.ctab(640,615,715,695);
  H.chair(612,500,682,562,'t');
- tv(786,600,804,750,'r');H.plant(557,525);
+ tv(786,600,804,750,'r');H.plant(557,525);if(H.FAM&&H.ST.has('tvc'))H.cab(772,757,807,815,2.4,0,0,0,'電視旁高櫃');   // 加強收納：電視牆右側落地高櫃（避開孩子房拉門收納段與浴室門）
  // 玄關鞋櫃（家配圖未畫，依常見規劃放在大門左側牆面，中段留展示層板＋燈）
  if(!H.FAM)H.cab(528,912,700,952,2.1,0,1);   // 左端讓開第三房玻璃拉門的門框與軌道（u≤538）
  else{// 三口之家：落地鞋櫃（加強收納）＋右段下方掃地機器人基地（離地 30 cm 開放格）
@@ -713,7 +713,8 @@ const PLANS={
  desk(280,350,520,394);R(345,382,380,410,.82,mFab);ward(280,670,518,718,1);   // 主臥衣櫃改推拉門（床尾空間不夠開門片）
  }else{
  // 三口之家主臥：5×6.2 尺雙人床（150×186）、床頭櫃、整面推拉門衣櫃（2.4 m）、梳妝台（床尾窗邊角）
- bed(270,446,464,599,'l');H.nst(270,412,302,440);   // 下側只留 62 cm 到衣櫃，不放床頭櫃
+ {const i0=H.IG.children.length;bed(270,446,464,599,'l');if(H.ST.has('lift'))H.lift(i0,270,446,464,599,'l','主臥掀床')}H.nst(270,412,302,440);   // 下側只留 62 cm 到衣櫃，不放床頭櫃
+ if(H.ST.has('ovh'))H.hcab(271,446,306,599,1.85,2.4,'l','主臥床頭吊櫃');   // 床頭上方吊櫃（深 35 cm，離床墊約 1.3 m，坐起來不會撞頭）
  ward(277,662,518,718,1);
  {const u0=420,u1=516,v0=349,v1=393;desk(u0,v0,u1,v1);R(u0+6,v0,u1-6,v0+4,.012,H.M.mGold,.75);R(442,352,494,354,.8,H.M.mMirror,1.0);R(440,350,496,352,.84,H.M.mGold,.98);
   R(440,396,476,430,.04,H.M.mUph||mFab,.42);{const[x,z]=PT(458,413);H.cyl(.015,.015,.42,H.M.mGold,x,.21,z)}}
@@ -732,7 +733,8 @@ const PLANS={
  // 次臥（右側，窗戶朝工作陽台）
  if(!H.FAM){bed(818,562,1002,706,'r');ward(945,410,1000,520)}
  else{// 孩子房（國中男生）：3.5 尺單人床（105×186）靠下牆、整面推拉門衣櫃靠右牆、窗下書桌；房門改推拉門
-  bed(817,598,1007,705,'r');ward(950,405,1008,594,1);desk(819,407,937,463);
+  {const i0=H.IG.children.length;bed(817,598,1007,705,'r');if(H.ST.has('lift'))H.lift(i0,817,598,1007,705,'r','孩子房掀床')}ward(950,405,1008,594,1);desk(819,407,937,463);
+  if(H.ST.has('ovh'))H.hcab(817,669,948,704,1.8,2.4,'b','孩子房吊櫃');   // 靠牆床上方吊櫃，避開衣櫃
   H.RR(860,470,898,506,.06,mFab,.46,.015);R(864,500,894,506,.4,mFab,.5);{const[x,z]=PT(879,488);H.cyl(.02,.02,.4,H.M.mGold,x,.23,z)}
   R(840,409,900,412,.32,mDark,.98);for(const y of[1.25,1.6])R(819,407,860,430,.025,H.M.mWal,y);}
  // 第三房琴房／書房時，房門預設玻璃拉門（由通用房門系統產生）
@@ -921,6 +923,7 @@ let UD=null;let R3=(()=>{try{return localStorage.getItem('qiaolian-r3')||'bed'}c
 const UPLAN=(()=>{const s=.0098,X=u=>-8.3+(u-262)*s,Z=v=>-12.4+(v-128)*s,K=(p,ua,va,xa,za)=>{const s=PLANS[p].s;return(u,v)=>[xa-(u-ua)*s,za-(v-va)*s]};
  return{A7:['A2',(u,v)=>[X(u),Z(v)]],A8:['A2',(u,v)=>[-X(u),Z(v)]],A2:['A2',(u,v)=>[-X(u),-Z(v)]],A3:['A2',(u,v)=>[X(u),-Z(v)]],
   A1:['A1',K('A1',354,225,22.1,12.5)],A5:['A5',K('A5',1402,292,-22.1,12.5)],A9:['A9',K('A9',269,814,22.1,-12.5)],A6:['A6',K('A6',1378,829,-22.1,-12.5)]}})();
+let STOR=(()=>{try{const v=localStorage.getItem('qiaolian-stor');return new Set(v==null?['lift','tvc','ovh']:v.split(',').filter(Boolean))}catch(_){return new Set(['lift','tvc','ovh'])}})();
 let DCFG=(()=>{try{return JSON.parse(localStorage.getItem('qiaolian-doors')||'{}')}catch(_){return{}}})(),DST={},DSEL=null;const RDOORS=[],CABS=[];
 function saveDC(){try{localStorage.setItem('qiaolian-doors',JSON.stringify(DCFG))}catch(_){}}
 function buildInterior(F,U){
@@ -1150,12 +1153,24 @@ function buildInterior(F,U){
      else{const fr=i%2===0,z=fr?D+.014:D-.014,mv=fr?(i===n-1?-lw:lw):0,lf=new T.Group();lf.position.set((x0+x1)/2,y0,z);g.add(lf);bx(lw+.01,H-.008,.02,mat,0,H/2,0,lf);
        bx(.016,.35,.006,M.mGold,(mv>0?-1:1)*(lw/2-.04),Math.min(1.1,H*.5),.012,lf);const bx0=(x0+x1)/2;cb.L.push(t=>{lf.position.x=bx0+mv*t})}}
    cb.ap(cb.t)};
- const cab=(u0,v0,u1,v1,h,m,niche,sd0)=>LATE.push(()=>{const sd=sd0||backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r']),F=FR(u0,v0,u1,v1,sd),D=F.dep,mm2=m||M.mLac,cb=mkCB(u0,v0,u1,v1,h>1.5?'高櫃':'矮櫃','swing');
+ const cab=(u0,v0,u1,v1,h,m,niche,sd0,nm)=>LATE.push(()=>{const sd=sd0||backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r']),F=FR(u0,v0,u1,v1,sd),D=F.dep,mm2=m||M.mLac,cb=mkCB(u0,v0,u1,v1,h>1.5?'高櫃':'矮櫃','swing');if(nm)cb.name=cb.base=nm;
    OB.push([u0,v0,u1,v1,null,mm2,h,0]);fz(F,cb.ty==='slide'?.12:.45,'櫃門');F.B(F.a0,F.a1,0,D-.03,.08,M.mDark,0);
    if(niche&&h>1.6){hollow(F,.08,.95,mm2);hollow(F,1.25,h,mm2);const lo=Math.min(F.a0,F.a1),hi=Math.max(F.a0,F.a1),e=.018*k;
      B2(F,lo,hi,0,.02,.3,M.mWal,.95);B2(F,lo,lo+e,0,D,.3,mm2,.95);B2(F,hi-e,hi,0,D,.3,mm2,.95);B2(F,lo+e,hi-e,D-.32,D-.31,.01,mLedB,1.235);
      cdoors(F,.08,.95,.45,cb,mm2);cdoors(F,1.25,h,.45,cb,mm2)}
    else{hollow(F,.08,h,mm2);cdoors(F,.08,h,.45,cb,mm2)}});
+ // 掀床：把床墊、枕頭、被子收進一個以床頭為軸的群組，打開時床尾掀起約 45°，露出床箱收納格
+ const lift=(i0,u0,v0,u1,v1,hd,name)=>{const ms=IG.children.slice(i0).filter(o=>{if(!o.isMesh)return false;const bb=new T.Box3().setFromObject(o),y=(bb.min.y+bb.max.y)/2-FY;return y>.3&&y<.9&&bb.max.y-bb.min.y<.5});
+   const lr=hd==='l'||hd==='r',hu=hd==='l'?u0:hd==='r'?u1:(u0+u1)/2,hv=hd==='t'?v0:hd==='b'?v1:(v0+v1)/2,fu=hd==='l'?u1:hd==='r'?u0:hu,fv=hd==='t'?v1:hd==='b'?v0:hv;
+   const[hx,hz]=PT(hu+(lr?(hd==='l'?.1:-.1)*k:0),hv+(lr?0:(hd==='t'?.1:-.1)*k)),[fx,fz]=PT(fu,fv),f=new T.Vector3(fx-hx,0,fz-hz).normalize(),ax=new T.Vector3().crossVectors(f,new T.Vector3(0,1,0)).normalize();
+   const pv=new T.Group();pv.position.set(hx,FY+.32,hz);IG.add(pv);for(const m of ms){IG.remove(m);m.position.sub(pv.position);pv.add(m)}
+   const key=`${pk}:lift${Math.round(u0)}_${Math.round(v0)}`,cb={key,base:name,name,ty:'lift',open:!!DST[key],t:DST[key]?1:0,L:[t=>pv.quaternion.setFromAxisAngle(ax,.8*t)],ap(t){for(const g of this.L)g(t)}};
+   for(const m of ms)m.userData.cb=cb;const c=.06*k,mD=mm('mLiftIn',0x3b3833,{roughness:.9});R1(u0+c,v0+c,u1-c,v1-c,.004,mD,.322);
+   const a0=lr?u0+c:v0+c,a1=lr?u1-c:v1-c;for(let i=1;i<3;i++){const a=a0+(a1-a0)*i/3;lr?R1(a-.6,v0+c,a+.6,v1-c,.02,M.mUph,.322):R1(u0+c,a-.6,u1-c,a+.6,.02,M.mUph,.322)}
+   {const q=[[.15,.42,mm('mSuit1',0x5a6b7d,{roughness:.6})],[.5,.85,mm('mSuit2',0x9a7b5b,{roughness:.6})]];for(const[t0,t1,mt]of q){const p0=a0+(a1-a0)*t0,p1=a0+(a1-a0)*t1;lr?R1(p0,v0+c*2,p1,(v0+v1)/2,.04,mt,.322):R1(u0+c*2,p0,(u0+u1)/2,p1,.04,mt,.322)}}
+   CABS.push(cb);cb.ap(cb.t)};
+ // 吊櫃（離地 y0–y1，靠牆那面為背）：挖空櫃體＋可開門片
+ const hcab=(u0,v0,u1,v1,y0,y1,sd,name)=>LATE.push(()=>{const F=FR(u0,v0,u1,v1,sd||backOf(u0,v0,u1,v1)),cb=mkCB(u0,v0,u1,v1,'吊櫃','swing');if(name)cb.name=cb.base=name;hollow(F,y0,y1,M.mLac);cdoors(F,y0,y1,.45,cb,M.mLac)});
  const shower=(u0,v0,u1,v1,sd0)=>LATE.push(()=>{const sd=sd0||backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd),ac=F.ac,dc=F.dep/2;
    F.B(ac-.012*k,ac+.012*k,0,dc,.02,M.mSteel,2.15);F.Y(ac,dc,.14,.14,.015,M.mSteel,2.12);F.Y(ac+.25*k,.02,.012,.012,1.1,M.mSteel,.95);F.Y(ac+.25*k,.06,.035,.03,.12,M.mSteel,1.45);F.B(ac-.08*k,ac+.12*k,0,.05,.06,M.mSteel,1.05)});
  const tub=(u0,v0,u1,v1)=>{R(u0,v0,u1,v1,.55,M.mWhite);R(u0+.08*k,v0+.08*k,u1-.08*k,v1-.08*k,.02,M.mWater,.55)};
@@ -1203,7 +1218,7 @@ function buildInterior(F,U){
     dr.ap=t=>{lf.position.x=W/2+c.p*(W-.05)*t};
     {const n0=d.c+c.f*(d.t/2),n1=n0+c.f*.08*k,a0=c.p>0?d.b:d.a-(d.b-d.a),a1=c.p>0?d.b+(d.b-d.a):d.a,q=d.hor?[a0,n0,a1,n1]:[n0,a0,n1,a1];FZ.push([...nrm(q),name+'拉門收納'])}}
    dr.ap(dr.t);RDOORS.push(dr)}};
-const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sofa,ward,desk,table,tv,ctab,pend,cyl,toilet,tub,counter,fridge,washer,sink,ih,vanity,shower,cab,mm,s,R3:FAM&&P.r3?'study':R3,FAM,INS,IG,FY,slide:(ms,dv)=>{SLD=SLD||{t:slOpen?1:0,p:[]};const[a0,b0]=PT(0,0),[a1,b1]=PT(0,-dv);for(const m of ms)SLD.p.push({m,x:m.position.x,z:m.position.z,dx:a1-a0,dz:b1-b0})},dim:(t,u0,v0,u1,v1,u,v)=>lab(`${t}\n${((u1-u0)*s).toFixed(2)}×${((v1-v0)*s).toFixed(2)} m`,u==null?(u0+u1)/2:u,v==null?(v0+v1)/2:v),rug,plant,col,T1:Math.round(.2*k),T2:Math.round(.12*k)};
+const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sofa,ward,desk,table,tv,ctab,pend,cyl,toilet,tub,counter,fridge,washer,sink,ih,vanity,shower,cab,mm,s,lift,hcab,ST:STOR,R3:FAM&&P.r3?'study':R3,FAM,INS,IG,FY,slide:(ms,dv)=>{SLD=SLD||{t:slOpen?1:0,p:[]};const[a0,b0]=PT(0,0),[a1,b1]=PT(0,-dv);for(const m of ms)SLD.p.push({m,x:m.position.x,z:m.position.z,dx:a1-a0,dz:b1-b0})},dim:(t,u0,v0,u1,v1,u,v)=>lab(`${t}\n${((u1-u0)*s).toFixed(2)}×${((v1-v0)*s).toFixed(2)} m`,u==null?(u0+u1)/2:u,v==null?(v0+v1)/2:v),rug,plant,col,T1:Math.round(.2*k),T2:Math.round(.12*k)};
  P.build(H);for(const f of LATE)f();mkDoors();flushMG();
  // 窗戶進光：每個窗／落地門內側 0.6 m 放一盞點光，強度隨開窗面積
  {const[cx0,cz0]=PT(...P.c);WLP.forEach((l,i)=>{const w=WIN[i];l.userData.a=0;if(!w)return;const[x,z]=PT(w[0],w[1]),d=Math.hypot(cx0-x,cz0-z)||1;l.position.set(x+(cx0-x)/d*.6,FY+Math.min(w[2],1.6),z+(cz0-z)/d*.6);l.userData.a=Math.min(2.2,w[3])})}try{applyLit()}catch(_){}
@@ -1826,7 +1841,7 @@ function togDC(q){q.open=!q.open;DST[q.key]=q.open;DSEL=q.key;drui()}
 function rebuildKeep(){setUnit(true);const dh=curK==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;if(IN.sbar)IN.sbar.visible=dh;(IN.arcs||[]).forEach(a=>a.visible=dh);if(typeof applyLit==='function')applyLit()}
 function drui(){const q=(id)=>document.getElementById(id);if(!q('drc'))return;const all=RDOORS.concat(CABS),sel=all.find(x=>x.key===DSEL);
  const chip=(x)=>`<button data-dk="${x.key}" class="${x===sel?'on':''}">${x.name}${x.open&&(x.c?x.c.t!=='none':1)?' ◫':''}</button>`;
- q('drrow').hidden=!RDOORS.length;q('cbrow').hidden=!CABS.length;
+ q('drrow').hidden=!RDOORS.length;q('strow').hidden=!(FAM&&IN.P&&IN.P.r3);document.querySelectorAll('#stylep button[data-st]').forEach(b=>b.classList.toggle('on',STOR.has(b.dataset.st)));q('cbrow').hidden=!CABS.length;
  q('drc').innerHTML=RDOORS.map(chip).join('')+'<button data-dall="d1">全開</button><button data-dall="d0">全關</button>';
  q('cbc').innerHTML=CABS.map(chip).join('')+'<button data-dall="c1">全開</button><button data-dall="c0">全關</button>';
  const dsel=sel&&sel.c,csel=sel&&!sel.c;q('drsub').hidden=!dsel;q('cbsub').hidden=!csel;
@@ -1834,8 +1849,9 @@ function drui(){const q=(id)=>document.getElementById(id);if(!q('drc'))return;co
   if(c.t==='swing')h+=b('o:in','往房內開',c.o===sel.side)+b('o:out','往外開',c.o!==sel.side)+b('h','門軸換邊',0);
   if(c.t==='slide')h+=b('p','收到另一邊',0)+b('f','門片換到另一面',0)+b('g:0','木門',!c.g)+b('g:1','玻璃門',!!c.g);
   if(c.t!=='none')h+=b('x',sel.open?'關門':'開門',0);if(sel.bump)h+='<button disabled style="color:#ffb4a8;border-color:#ffb4a8">⚠ 開門會碰到家具</button>';q('drs').innerHTML=h}
- if(csel){const b=(a,t,on)=>`<button data-ca="${a}" class="${on?'on':''}">${t}</button>`;q('cbs').innerHTML=b('swing','平開門片',sel.ty==='swing')+b('slide','推拉門片',sel.ty==='slide')+b('x',sel.open?'關櫃門':'開櫃門',0)}}
+ if(csel){const b=(a,t,on)=>`<button data-ca="${a}" class="${on?'on':''}">${t}</button>`;q('cbs').innerHTML=sel.ty==='lift'?b('x',sel.open?'放下床墊':'掀起床墊',0):b('swing','平開門片',sel.ty==='swing')+b('slide','推拉門片',sel.ty==='slide')+b('x',sel.open?'關櫃門':'開櫃門',0)}}
 {const sp=document.getElementById('stylep');sp.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const all=RDOORS.concat(CABS),sel=all.find(x=>x.key===DSEL);
+ if(b.dataset.st){const k=b.dataset.st;STOR.has(k)?STOR.delete(k):STOR.add(k);try{localStorage.setItem('qiaolian-stor',[...STOR].join(','))}catch(_){}rebuildKeep();return}
  if(b.dataset.dk){DSEL=DSEL===b.dataset.dk?null:b.dataset.dk;drui();return}
  if(b.dataset.dall){const[g,v]=[b.dataset.dall[0],b.dataset.dall[1]==='1'];for(const x of(g==='d'?RDOORS:CABS)){x.open=v;DST[x.key]=v}drui();return}
  if(b.dataset.da&&sel&&sel.c){const[a,v]=b.dataset.da.split(':'),c=sel.c,o=DCFG[sel.key]=Object.assign({},DCFG[sel.key]||{});
@@ -2050,7 +2066,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0745', NOTE = "房門與櫃門可開關、可換平開/推拉與開向；書房桌椅合理化", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0749', NOTE = "加強收納：掀床、電視旁高櫃、床上方吊櫃", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
