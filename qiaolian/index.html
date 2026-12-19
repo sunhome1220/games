@@ -229,7 +229,11 @@ function facade(o){ // o: cols, rows, bg, glass, rail, lit
     g.fillStyle=gr;g.fillRect(x+o.pad,y+4,cw-o.pad*2,ch-11);
     if(o.rail){g.fillStyle=o.rail;g.fillRect(x+1,y+ch-8,cw-2,3)}
     g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x+cw/2-1,y+4,2,ch-11);
-    if(Math.random()<o.lit){ge.fillStyle=Math.random()<.8?'#ffd49a':'#e9f1ff';ge.globalAlpha=.55+Math.random()*.45;ge.fillRect(x+o.pad,y+4,cw-o.pad*2,ch-11);ge.globalAlpha=1}
+    if(Math.random()<o.lit){   // 夜間窗光：暖色為主、亮度不一、上亮下暗，部分拉窗簾只透微光
+      const wx=x+o.pad,wy=y+4,ww=cw-o.pad*2,wh=ch-11,r=Math.random(),col=r<.55?[255,196,120]:r<.85?[255,222,170]:r<.95?[255,176,96]:[214,228,255],a=(o.dim?.3:.3)+Math.random()*(o.dim?.6:.7),cur=Math.random()<.3;
+      const lg=ge.createLinearGradient(0,wy,0,wy+wh);lg.addColorStop(0,`rgba(${col},${a*(cur?.45:1)})`);lg.addColorStop(1,`rgba(${col},${a*(cur?.3:.55)})`);ge.fillStyle=lg;ge.fillRect(wx,wy,ww,wh);
+      if(!cur&&Math.random()<.5){const rg=ge.createRadialGradient(wx+ww*(.3+Math.random()*.4),wy+wh*.35,0,wx+ww/2,wy+wh*.35,ww*.6);rg.addColorStop(0,`rgba(255,235,200,${a*.8})`);rg.addColorStop(1,'rgba(255,235,200,0)');ge.fillStyle=rg;ge.fillRect(wx,wy,ww,wh)}
+      if(cur){ge.fillStyle=`rgba(0,0,0,.35)`;for(let i=0;i<ww;i+=4)ge.fillRect(wx+i,wy,1,wh)}}
   }
   return {map:tex(c),emi:tex(e),cols:o.cols,rows:o.rows};
 }
@@ -249,7 +253,7 @@ function boxF(F,w,h,d,bw,fh,key,top,extra){
   const g=new T.BoxGeometry(w,h,d);
   return new T.Mesh(g,[fx,fx,top,top,fz,fz]);
 }
-const TOWER = facade({cols:8,rows:16,bg:'#222326',glass:['#2c3036','#4f5760'],rail:'#6e6c68',pad:3,lit:.6});
+const TOWER = facade({cols:8,rows:32,bg:'#222326',glass:['#2c3036','#4f5760'],rail:'#6e6c68',pad:3,lit:.58,dim:1});
 const BLD = [
   facade({cols:6,rows:12,bg:'#d9d6cf',glass:['#5d6c7a','#9fb3c4'],rail:'#bdbab3',pad:6,lit:.45}),
   facade({cols:6,rows:12,bg:'#bfb5a6',glass:['#4c5864','#8b9cab'],rail:null,pad:7,lit:.45}),
@@ -492,6 +496,18 @@ LM.floor.map.needsUpdate=true;LM.floor.map.repeat.set(3,2.5);LM.marble.map.repea
    flower(0,CORE_TOP+3.8,z*13.9,2.3);
    for(const s of[-1,1]){tAdd(frame(9,9,2.2,.9),M.stone,s*16.5,WING_TOP-4,z*10.6-(z>0?0:1.3));for(let x=-2.8;x<=2.8;x+=.7)tAdd(new T.BoxGeometry(.15,5,.3),fin,s*16.5+x,WING_TOP+.6,z*10.8)}
  }
+ // 夜間照明：飾柱由上往下的暖色洗牆、頂冠格柵背光、尖頂點光（只在夜景顯示）
+ {const g=new T.Group();g.visible=false;tower.add(g);window.TNL=g;
+  const grad=(stops)=>{const[c,x]=cvs(8,256);const lg=x.createLinearGradient(0,0,0,256);stops.forEach(([o,a])=>lg.addColorStop(o,`rgba(255,214,150,${a})`));x.fillStyle=lg;x.fillRect(0,0,8,256);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t};
+  const add=(w,h,x,y,z,ry,mat)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry;m.renderOrder=3;g.add(m);return m};
+  const wash=new T.MeshBasicMaterial({map:grad([[0,.95],[.12,.55],[.35,.12],[.8,.05],[.94,.2],[1,.45]]),transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+  const pils=[];for(const z of[12.4,-12.4])for(const sd of[-1,1])pils.push([sd*11,z,CORE_TOP+12,2],[sd*5.5,z,CORE_TOP+8,.9],[sd*22,z*.86,WING_TOP+5,1.8],[sd*16.5,z*.86,WING_TOP+3,.9]);
+  for(const[x,z,top,wd]of pils){const h=top-PH,fz=z+Math.sign(z)*.93;add(wd*.96,h,x,PH+h/2,fz,z>0?0:Math.PI,wash)}
+  const back=new T.MeshBasicMaterial({map:grad([[0,.15],[.3,.85],[.75,.9],[1,.25]]),transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+  for(const z of[1,-1]){add(9.8,9,0,CORE_TOP+1.2,z*12.3,0,back);for(const sd of[-1,1])add(6,5,sd*16.5,WING_TOP+.6,z*10.5,0,back)}
+  const tipM=new T.MeshBasicMaterial({color:0xffe3b0}),tg=new T.SphereGeometry(.35,10,8);
+  for(const sd of[-1,1])for(const z of[12.4,-12.4]){const a=new T.Mesh(tg,tipM);a.position.set(sd*11,CORE_TOP+19.1,z);g.add(a);const b=new T.Mesh(tg,tipM);b.scale.setScalar(.7);b.position.set(sd*22,WING_TOP+9.1,z*.86);g.add(b)}
+  const pl=new T.PointLight(0xffd9a0,1.2,40,2);pl.position.set(0,CORE_TOP+6,0);g.add(pl)}
  // 屋突 R1–R3（電梯機房、水箱、樓梯間；非公設）：位在電梯核心上方，被前後的切角頂冠包住
  {const RY=CORE_TOP+1.4,rh=3*FH;tAdd(new T.BoxGeometry(10.5,rh,3.9),M.stone,0,RY+rh/2,-1.25);
   for(let i=0;i<3;i++){tAdd(new T.BoxGeometry(10.7,.25,4.05),M.stone,0,RY+i*FH+FH-.1,-1.25);
@@ -1522,7 +1538,7 @@ let night=false;
 document.getElementById('v-night').addEventListener('click',e=>{night=!night;setTimeout(saveV);e.currentTarget.classList.toggle('on',night);
   S.background.set(night?NIGHT.sky:DAY.sky);S.fog.color.set(night?NIGHT.fog:DAY.fog);view.style.background=night?'#0b1424':'#9cc7ea';
   sun.intensity=night?.12:1.35;hemi.intensity=night?.22:.75;
-  nightMats.forEach(m=>m.emissiveIntensity=night?.75:0);M.stone.emissiveIntensity=night?.07:0;M.gold.emissiveIntensity=night?.8:0;
+  nightMats.forEach(m=>m.emissiveIntensity=night?.75:0);M.stone.emissiveIntensity=night?.025:0;TNL.visible=night;M.gold.emissiveIntensity=night?.8:0;
   M.water.color.set(night?0x1b3448:0x2e7194).convertSRGBToLinear();lamps.visible=night;R.toneMappingExposure=night?1.15:1;NL.visible=night;if(!night){NB.cab.material.color.set(0xf4f4f4);FW.on=false;fwBtn.classList.remove('on')}});
 const fwBtn=document.getElementById('v-fw');
 {let m=0;const b=document.getElementById('v-lbl'),names=['標籤：全部','標籤：地標','標籤：關'];b.addEventListener('click',()=>{m=(m+1)%3;b.textContent=names[m];hud.classList.toggle('m1',m===1);hud.classList.toggle('m2',m===2);b.classList.toggle('on',m>0)})}
@@ -1613,7 +1629,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1854', NOTE = "頂樓依官方 RF 公設圖修正：空中電動車道佔滿前半部、屋頂平台在兩側翼後半；頂樓各觀景視角改站在戶外平台欄杆邊，並自動避開頂冠遮擋", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1914', NOTE = "夜景燈光重做：飾柱暖色洗牆、頂冠格柵背光、尖頂點光；窗光改暖色、明暗不一、部分拉窗簾，不再整片死白", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
