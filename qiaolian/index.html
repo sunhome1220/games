@@ -129,7 +129,7 @@ body.deco #v-style{display:none!important}
       <div class="ug" role="group" aria-label="戶號"><button data-u="A1">A1</button><button data-u="A2">A2</button><button data-u="A3">A3</button><button data-u="A5">A5</button><i>｜</i><button data-u="A9">A9</button><button data-u="A8">A8</button><button data-u="A7" class="on">A7</button><button data-u="A6">A6</button></div></div>
       <p id="ufc"></p>
     </div>
-    <div id="stylep" hidden role="group" aria-label="裝潢選項"><div class="row" id="famrow"><span>配置</span><div class="chips"><button data-p="fam">我家（兩大一小）</button><button data-p="show">樣品屋</button></div></div><div class="row"><span>風格</span><div class="chips" id="stylec"></div></div><div class="row"><span>餐廳</span><div class="chips"><button data-d="table">四人餐桌</button><button data-d="bar">中島吧台</button></div></div><div class="row" id="barrow"><span>吧台</span><div class="chips"><button data-bh="flat">平檯 97cm</button><button data-bh="step">高低檯 105cm</button></div></div><div class="row" id="frdrow"><span>冰箱櫃</span><div class="chips"><button data-fr="std">標準深度</button><button data-fr="deep">加深 10cm</button></div></div><div class="row" id="r3row"><span>第三房</span><div class="chips"><button data-r="bed">臥室</button><button data-r="music">琴房</button><button data-r="study">書房</button><button data-r="guest">客房</button><button id="v-slide">開拉門</button></div></div><div class="row" id="insrow"><span>樂器</span><div class="chips"><button data-i="piano">鋼琴</button><button data-i="yq">揚琴</button><button data-i="ep">電子琴</button></div></div><div class="row"><span>大門</span><div class="chips"><button id="v-udoor">開大門</button></div></div></div>
+    <div id="stylep" hidden role="group" aria-label="裝潢選項"><div class="row" id="famrow"><span>配置</span><div class="chips"><button data-p="fam">我家（兩大一小）</button><button data-p="show">樣品屋</button></div></div><div class="row"><span>風格</span><div class="chips" id="stylec"></div></div><div class="row"><span>餐廳</span><div class="chips"><button data-d="table">四人餐桌</button><button data-d="bar">中島吧台</button></div></div><div class="row"><span>時段</span><div class="chips"><button data-tm="day">☀️ 白天</button><button data-tm="night">🌙 晚上</button></div></div><div class="row"><span>室內燈</span><div class="chips"><button data-lt="on">全開</button><button data-lt="amb">氛圍燈</button><button data-lt="off">關燈</button></div></div><div class="row" id="barrow"><span>吧台</span><div class="chips"><button data-bh="flat">平檯 97cm</button><button data-bh="step">高低檯 105cm</button></div></div><div class="row" id="frdrow"><span>冰箱櫃</span><div class="chips"><button data-fr="std">標準深度</button><button data-fr="deep">加深 10cm</button></div></div><div class="row" id="r3row"><span>第三房</span><div class="chips"><button data-r="bed">臥室</button><button data-r="music">琴房</button><button data-r="study">書房</button><button data-r="guest">客房</button><button id="v-slide">開拉門</button></div></div><div class="row" id="insrow"><span>樂器</span><div class="chips"><button data-i="piano">鋼琴</button><button data-i="yq">揚琴</button><button data-i="ep">電子琴</button></div></div><div class="row"><span>大門</span><div class="chips"><button id="v-udoor">開大門</button></div></div></div>
     <div id="tabs" role="tablist">
       <button data-tab="ext" class="on">外觀</button><button data-tab="nbh">周邊</button><button data-tab="fac">公設</button><button data-tab="vw">景觀</button><button data-tab="a7">室內格局</button><button id="bmin" aria-label="收合控制列" title="收合／展開">▾</button>
     </div>
@@ -1706,7 +1706,7 @@ const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.
 let anim=null;
 function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1:new T.Vector3(...v.p),t1:new T.Vector3(...v.t)};
   document.querySelectorAll('#views button:not(#v-door):not(#v-udoor):not(#v-style):not(#v-din)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();DIM.visible=k==='width';IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
-  document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;if(IN.sbar)IN.sbar.visible=dh;hud.classList.toggle('dh',dh)}ufc()}
+  document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;if(IN.sbar)IN.sbar.visible=dh;hud.classList.toggle('dh',dh)}ufc();if(typeof applyLit==='function')applyLit()}
 let curK='hero';const isI=k=>/^i(plan|\d)$/.test(k);
 function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`;const o=document.getElementById('unitp').classList.contains('open');document.getElementById('usum').textContent=`${UF}F ${UU}・${UNITS[UU][3].split('，')[0]} ${o?'▴':'▾'}`}
 function uopen(o){const u=document.getElementById('unitp');u.classList.toggle('open',o);document.getElementById('usum').setAttribute('aria-expanded',o);ufc()}
@@ -1779,6 +1779,19 @@ document.getElementById('v-night').addEventListener('click',e=>{night=!night;set
   nightMats.forEach(m=>m.emissiveIntensity=night?.75:0);M.stone.emissiveIntensity=night?.025:0;TNL.visible=night;M.gold.emissiveIntensity=night?.8:0;
   M.water.color.set(night?0x1b3448:0x2e7194).convertSRGBToLinear();lamps.visible=night;R.toneMappingExposure=night?1.15:1;NL.visible=night;if(!night){NB.cab.material.color.set(0xf4f4f4);FW.on=false;fwBtn.classList.remove('on')}});
 const fwBtn=document.getElementById('v-fw');
+// 室內燈光：時段（沿用夜景開關）＋室內燈 全開／氛圍燈（間接照明、暖色低亮）／關燈（只剩窗外天光或夜色）
+let LIT=(()=>{try{return localStorage.getItem('qiaolian-lit')||'on'}catch(_){return'on'}})();
+function applyLit(){const L=LIT,base=night?[1.9,1.5,1.4]:[.8,.6,.55],f=L==='on'?1:L==='amb'?.3:0;
+ ILT.forEach((l,i)=>{l.intensity=base[i]*f;l.color.set(L==='amb'?0xffc48a:night?0xffe8cc:0xfff8f0)});
+ IM.mLed.color.set(L==='off'?0x4a4844:L==='amb'?0xffcf94:0xfff1d2);IM.mShade.emissiveIntensity=L==='off'?0:L==='amb'?1:.6;
+ if(night)hemi.intensity=IG.visible?(L==='off'?.04:L==='amb'?.08:.14):.22;
+ document.querySelectorAll('#stylep button[data-lt]').forEach(b=>b.classList.toggle('on',b.dataset.lt===L));
+ document.querySelectorAll('#stylep button[data-tm]').forEach(b=>b.classList.toggle('on',(b.dataset.tm==='night')===night))}
+document.getElementById('v-night').addEventListener('click',()=>applyLit());
+document.getElementById('stylep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.lt){LIT=b.dataset.lt;try{localStorage.setItem('qiaolian-lit',LIT)}catch(_){}applyLit()}
+ if(b.dataset.tm&&(b.dataset.tm==='night')!==night)document.getElementById('v-night').click()});
+applyLit();
 {let m=0;const b=document.getElementById('v-lbl'),names=['標籤：全部','標籤：地標','標籤：關'];b.addEventListener('click',()=>{m=(m+1)%3;b.textContent=names[m];hud.classList.toggle('m1',m===1);hud.classList.toggle('m2',m===2);b.classList.toggle('on',m>0)})}
 document.getElementById('v-yb').addEventListener('click',e=>{YB.visible=!YB.visible;e.currentTarget.classList.toggle('on',YB.visible)});
 fwBtn.addEventListener('click',()=>{FW.on=!FW.on;FW.t101=0;fwBtn.classList.toggle('on',FW.on);if(FW.on&&!night)document.getElementById('v-night').click()});
@@ -1867,7 +1880,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0610', NOTE = "下方資訊改成可收折卡片；室內格局分頁下方直接是裝潢設計面板", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0614', NOTE = "裝潢面板新增時段（白天/晚上）與室內燈（全開/氛圍燈/關燈）切換", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
