@@ -575,8 +575,9 @@ const PLANS={
  R(262,222,405,226,1.1,mGlass);R(262,222,266,345,1.1,mGlass);R(820,148,1008,152,1.1,mGlass);R(818,146,1010,154,.05,H.M.mFrame,1.1);
  // 天花板（俯視格局時隱藏）
  // 廚房：L 型白色烤漆廚具＋深色石英檯面、電器櫃、餐桌與金色吊燈
- counter(535,135,805,195);R(670,145,735,185,.02,mDark,.92);counter(535,195,595,300);R(540,220,590,290,.02,mDark,.92);
- R(533,315,600,382,1.85,H.M.mSteel);R(535,135,805,165,.7,mWhite,1.65);R(660,137,745,175,.1,H.M.mSteel,1.54);
+ // 窗下是水槽（窗前不做吊櫃，免得擋窗）；爐台與抽油煙機放在側邊那段牆
+ counter(535,135,805,195);R(670,145,735,185,.02,H.M.mSteel,.9);counter(535,195,595,300);R(540,220,590,290,.02,mDark,.92);
+ R(533,315,600,382,1.85,H.M.mSteel);R(535,215,585,295,.1,H.M.mSteel,1.55);R(536,238,560,272,WH-1.65,H.M.mSteel,1.65);
  table(690,325,800,382);R(735,345,745,355,.12,mPlant,.76);
  // 客廳：深藍絨布沙發、圓形大理石茶几、單椅、電視主牆、地毯
  rug(555,540,795,800);sofa(538,565,605,772,'l');H.ctab(640,615,715,695);
@@ -1385,7 +1386,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1029', NOTE = "頂樓修正：35F 以上是 RF 公設（星空酒吧、空中電動車道），其上加 R1–R3 屋突（機房・水箱）；側翼補到 35F", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1330', NOTE = "A2/A3/A7/A8 廚房：拿掉擋住窗戶的吊櫃，窗下改水槽，爐台與抽油煙機移到側邊", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
