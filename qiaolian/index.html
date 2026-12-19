@@ -60,7 +60,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 #unitp .ug button.on{background:#b8955a;border-color:#b8955a;color:#1a1408}
 #unitp p{margin:4px 2px 0;font-size:11.5px;color:#d8d2c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bmin{margin-left:auto;font-size:16px!important;padding:0 10px!important}
-#bar.min #unitp,#bar.min #views{display:none!important}
+#bar.min #unitp,#bar.min #views,#bar.min #stylep{display:none!important}
+#stylep{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px;padding:6px;border-radius:12px;background:rgba(16,20,26,.82);backdrop-filter:blur(8px)}
+#stylep[hidden]{display:none}#stylep::-webkit-scrollbar{display:none}
+#stylep button{flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 6px;border-radius:17px;border:1px solid rgba(255,255,255,.35);background:none;color:#fff;font:600 13px "Noto Sans TC",sans-serif;cursor:pointer}
+#stylep button.on{background:#b8955a;border-color:#b8955a;color:#1a1408}
+#stylep b{display:inline-flex;width:22px;height:22px;border-radius:11px;overflow:hidden;border:1px solid rgba(255,255,255,.6)}#stylep b i{flex:1}
 @media (max-width:700px){#unitp input{display:none}}
 #hud.m1 .lbl:not(.far):not(.main){display:none!important}
 #hud.m2{display:none}
@@ -99,6 +104,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
       <div class="ug" role="group" aria-label="戶號"><button data-u="A1">A1</button><button data-u="A2">A2</button><button data-u="A3">A3</button><button data-u="A5">A5</button><i>｜</i><button data-u="A9">A9</button><button data-u="A8">A8</button><button data-u="A7" class="on">A7</button><button data-u="A6">A6</button></div></div>
       <p id="ufc"></p>
     </div>
+    <div id="stylep" hidden role="group" aria-label="室內設計風格"></div>
     <div id="tabs" role="tablist">
       <button data-tab="ext" class="on">外觀</button><button data-tab="nbh">周邊</button><button data-tab="fac">公設</button><button data-tab="vw">景觀</button><button data-tab="a7">室內格局</button><button id="bmin" aria-label="收合控制列" title="收合／展開">▾</button>
     </div>
@@ -118,6 +124,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
       <button id="v-rooftop" data-g="fac">頂樓配置</button>
       <button id="v-iplan" data-g="a7">格局俯視</button>
       <button id="v-udoor" data-g="a7">開大門</button>
+      <button id="v-style" data-g="a7">風格：樣品屋 ▴</button>
       <button id="v-i0" data-g="a7"></button>
       <button id="v-i1" data-g="a7"></button>
       <button id="v-i2" data-g="a7"></button>
@@ -1363,7 +1370,7 @@ const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.
 };
 let anim=null;
 function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1:new T.Vector3(...v.p),t1:new T.Vector3(...v.t)};
-  document.querySelectorAll('#views button:not(#v-door):not(#v-udoor)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
+  document.querySelectorAll('#views button:not(#v-door):not(#v-udoor):not(#v-style)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
   document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;hud.classList.toggle('dh',dh)}ufc()}
 let curK='hero';const isI=k=>/^i(plan|\d)$/.test(k);
 function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`}
@@ -1392,6 +1399,27 @@ let doorOpen=false,doorA=0;const doorBtn=document.getElementById('v-door');
 function setDoor(o){doorOpen=o;doorBtn.textContent=o?'關門':'開門';doorBtn.classList.toggle('on',o)}
 doorBtn.addEventListener('click',()=>setDoor(!doorOpen));
 document.getElementById('v-udoor').addEventListener('click',()=>setUD(!(UD&&UD.open)));
+// 室內設計風格：換材質顏色（共用材質，切換即時生效，換樓層戶號也保留）
+const STY=[
+ {k:'show',n:'樣品屋',sw:['#22305c','#ece7df','#c9a35d'],m:{}},
+ {k:'nordic',n:'北歐',sw:['#b7b4ad','#f3e6d2','#2a2a2a'],m:{mLeath2:[0xd9cfc0,{roughness:.95}],mThrow:[0xa9a49b],mWall:[0xf7f5f0],mWood:[0xfff4e2],mWoodD:[0xd8c3a5],mVel:[0xb7b4ad,{roughness:1}],mVel2:[0xd8d2c6],mGold:[0x2a2a2a,{metalness:.2,roughness:.6,emissive:0}],mWal:[0xffffff,{map:'mOak'}],mPanel:[0xeeeae3],mWool:[0xd9d4cb],mUph:[0xe6e1d8],mLeath:[0xc49a6c],mPink:[0xc7cfd6],mMarble:[0xf4f4f2]}},
+ {k:'muji',n:'日式無印',sw:['#cbbb9f','#f5dfc0','#c9a77c'],m:{mLeath2:[0xd2c09f,{roughness:.9}],mThrow:[0xb7a88d],mWall:[0xf1eadf],mWood:[0xf7e2c4],mWoodD:[0xc9a77c],mVel:[0xcbbb9f,{roughness:1}],mVel2:[0xbfae92],mGold:[0xc9a77c,{metalness:0,roughness:.6,emissive:0}],mWal:[0xffe9cc,{map:'mOak'}],mPanel:[0xe5d8c2],mWool:[0xd8cbb3],mUph:[0xd9ccb4],mLeath:[0xb08a5f],mPink:[0xa9b59a],mMarble:[0xf0e6d6],mCurt:[0xe9e1d1],mCurtD:[0xe6dccb]}},
+ {k:'mono',n:'現代黑白',sw:['#3b3c40','#f4f4f4','#c0c4c8'],m:{mLeath2:[0x2b2b2d,{roughness:.35}],mThrow:[0x9a9a9a],mWall:[0xf6f6f5],mWood:[0xcfcfcf],mWoodD:[0x3a3a3a],mVel:[0x3b3c40],mVel2:[0x6b6c70],mGold:[0xc0c4c8,{metalness:.7,roughness:.25,emissive:0}],mWal:[0x5a5a5a],mPanel:[0xdcdcdc],mWool:[0x7a7e83],mUph:[0xe8e8e8],mLeath:[0x2a2a2a],mPink:[0x9aa0a6],mMarble:[0xf6f6f6],mLac:[0xf2f2f2],mQuartz:[0x1f1f22]}},
+ {k:'ind',n:'工業風',sw:['#7a4a2a','#b9b5af','#1e1e1e'],m:{mLeath2:[0x6b4226,{roughness:.45}],mThrow:[0x6e665c],mWall:[0xbab6b0,{emissive:0x1e1d1b}],mWood:[0x9c7652],mWoodD:[0x4a3a2c],mVel:[0x7a4a2a,{roughness:.5}],mVel2:[0x5a3a22],mGold:[0x1e1e1e,{metalness:.5,roughness:.5,emissive:0}],mPanel:[0x6b6762],mWool:[0x8a7c6a],mUph:[0x8d8a84],mLeath:[0x6b4226],mPink:[0xb5651d],mMarble:[0xb3b0ab,{roughness:.5}],mTileG:[0xa8a6a2],mLac:[0x4a4a4a],mCeil:[0xd9d6d1]}},
+ {k:'lux',n:'奢華深色',sw:['#1f4a3d','#6b5440','#d4ad62'],m:{mLeath2:[0xb08d57,{roughness:.5}],mWall:[0xe5ddd2],mWood:[0xa07d5c],mVel:[0x1f4a3d],mVel2:[0x2f5f50],mPanel:[0x6b5440],mWool:[0x6b625a],mUph:[0xd8c8b0],mPink:[0xb08d57],mMarble:[0xebe4da],mGold:[0xd4ad62,{metalness:.8,roughness:.22}]}}];
+const S0={};for(const[k,m]of Object.entries(IM))if(m&&m.isMaterial&&m.color){const lin=!!m.__lin,c=m.color.clone(),e=m.emissive?m.emissive.clone():null;if(lin){c.convertLinearToSRGB();e&&e.convertLinearToSRGB()}S0[k]={c:c.getHex(),e:e&&e.getHex(),map:m.map,mt:m.metalness,ro:m.roughness}}
+let STYK='show';
+function applyStyle(k){const st=STY.find(x=>x.k===k)||STY[0];STYK=st.k;
+ for(const[n,o]of Object.entries(S0)){const m=IM[n],[c,x={}]=st.m[n]||[];m.color.set(c!=null?c:o.c).convertSRGBToLinear();if(m.emissive)m.emissive.set(x.emissive!=null?x.emissive:o.e).convertSRGBToLinear();m.__lin=1;
+  m.metalness=x.metalness!=null?x.metalness:o.mt;m.roughness=x.roughness!=null?x.roughness:o.ro;const mp=x.map?IM[x.map].map:o.map;if(m.map!==mp){m.map=mp;m.needsUpdate=true}}
+ document.getElementById('v-style').textContent='風格：'+st.n+' ▴';document.querySelectorAll('#stylep button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}}
+{const sp=document.getElementById('stylep'),sb=document.getElementById('v-style');
+ sp.innerHTML=STY.map(x=>`<button data-s="${x.k}"><b>${x.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</b>${x.n}</button>`).join('');
+ sp.addEventListener('click',e=>{const b=e.target.closest('button');if(b)applyStyle(b.dataset.s)});
+ sb.addEventListener('click',()=>{sp.hidden=!sp.hidden;sb.classList.toggle('on',!sp.hidden)});
+ document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab!=='a7'){sp.hidden=true;sb.classList.remove('on')}}));
+ let s0='show';try{s0=localStorage.getItem('qiaolian-style')||'show'}catch(_){}applyStyle(s0)}
+
 {const ray=new T.Raycaster(),m=new T.Vector2();let d0=null;
  R.domElement.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
  R.domElement.addEventListener('pointerup',e=>{if(!d0||Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>6)return;const r=R.domElement.getBoundingClientRect();m.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(m,cam);
@@ -1492,7 +1520,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1633', NOTE = "室內植栽縮小成桌邊小盆栽，鏡頭旁的植栽拿掉，不再擋住客廳等視角", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1639', NOTE = "室內格局新增「風格」切換：樣品屋、北歐、日式無印、現代黑白、工業風、奢華深色，換樓層戶號會保留", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
