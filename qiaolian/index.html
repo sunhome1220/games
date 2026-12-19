@@ -110,7 +110,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
       <div class="ug" role="group" aria-label="戶號"><button data-u="A1">A1</button><button data-u="A2">A2</button><button data-u="A3">A3</button><button data-u="A5">A5</button><i>｜</i><button data-u="A9">A9</button><button data-u="A8">A8</button><button data-u="A7" class="on">A7</button><button data-u="A6">A6</button></div></div>
       <p id="ufc"></p>
     </div>
-    <div id="stylep" hidden role="group" aria-label="裝潢選項"><div class="row" id="famrow"><span>配置</span><div class="chips"><button data-p="fam">我家（兩大一小）</button><button data-p="show">樣品屋</button></div></div><div class="row"><span>風格</span><div class="chips" id="stylec"></div></div><div class="row"><span>餐廳</span><div class="chips"><button data-d="table">四人餐桌</button><button data-d="bar">中島吧台</button></div></div><div class="row" id="r3row"><span>第三房</span><div class="chips"><button data-r="bed">臥室</button><button data-r="music">琴房</button><button data-r="study">書房</button><button data-r="guest">客房</button><button id="v-slide">開拉門</button></div></div><div class="row" id="insrow"><span>樂器</span><div class="chips"><button data-i="piano">鋼琴</button><button data-i="yq">揚琴</button><button data-i="ep">電子琴</button></div></div><div class="row"><span>大門</span><div class="chips"><button id="v-udoor">開大門</button></div></div></div>
+    <div id="stylep" hidden role="group" aria-label="裝潢選項"><div class="row" id="famrow"><span>配置</span><div class="chips"><button data-p="fam">我家（兩大一小）</button><button data-p="show">樣品屋</button></div></div><div class="row"><span>風格</span><div class="chips" id="stylec"></div></div><div class="row"><span>餐廳</span><div class="chips"><button data-d="table">四人餐桌</button><button data-d="bar">中島吧台</button></div></div><div class="row" id="barrow"><span>吧台</span><div class="chips"><button data-bh="flat">平檯 97cm</button><button data-bh="step">高低檯 105cm</button></div></div><div class="row" id="frdrow"><span>冰箱櫃</span><div class="chips"><button data-fr="std">標準深度</button><button data-fr="deep">加深 10cm</button></div></div><div class="row" id="r3row"><span>第三房</span><div class="chips"><button data-r="bed">臥室</button><button data-r="music">琴房</button><button data-r="study">書房</button><button data-r="guest">客房</button><button id="v-slide">開拉門</button></div></div><div class="row" id="insrow"><span>樂器</span><div class="chips"><button data-i="piano">鋼琴</button><button data-i="yq">揚琴</button><button data-i="ep">電子琴</button></div></div><div class="row"><span>大門</span><div class="chips"><button id="v-udoor">開大門</button></div></div></div>
     <div id="tabs" role="tablist">
       <button data-tab="ext" class="on">外觀</button><button data-tab="nbh">周邊</button><button data-tab="fac">公設</button><button data-tab="vw">景觀</button><button data-tab="a7">室內格局</button><button id="bmin" aria-label="收合控制列" title="收合／展開">▾</button>
     </div>
@@ -668,7 +668,7 @@ const PLANS={
  // 廚房：L 型白色烤漆廚具＋深色石英檯面、電器櫃、餐桌與金色吊燈
  // 窗下是水槽（窗前不做吊櫃，免得擋窗）；爐台與抽油煙機放在側邊那段牆
  counter(535,135,805,195);H.sink(670,145,735,185);counter(535,195,595,300);H.ih(540,220,590,290);
- H.fridge(533,315,600,382);
+ H.fridge(533,315,FRD==='deep'?611:600,382);   // 加深：冰箱櫃再外凸約 10 cm，從客廳看會擋住 IH 爐
  table(690,325,800,382);R(735,345,745,355,.12,mPlant,.76);
  // 客廳：深藍絨布沙發、圓形大理石茶几、單椅、電視主牆、地毯
  rug(555,540,795,800);sofa(538,565,605,772,'l');H.ctab(640,615,715,695);
@@ -894,7 +894,7 @@ const PLANS={
 // 戶號→平面圖與座標換算
 // 各戶大門（鉸鏈端 u,v → 另一端 u,v），依家配圖的入口開口
 Object.entries({A2:[705,955,805,955],A1:[1204,748,1204,812],A9:[1185,240,1185,302],A5:[466,765,466,832],A6:[489,225,489,292]}).forEach(([k,d])=>PLANS[k].door=d);
-let UD=null;let R3=(()=>{try{return localStorage.getItem('qiaolian-r3')||'bed'}catch(_){return'bed'}})(),INS=(()=>{try{return localStorage.getItem('qiaolian-ins')||'piano'}catch(_){return'piano'}})(),SLD=null,slOpen=false;if(['piano','yq','ep'].includes(R3)){INS=R3;R3='music'}let DIN=(()=>{try{return localStorage.getItem('qiaolian-dining')||((localStorage.getItem('qiaolian-plan')||'fam')==='fam'?'bar':'table')}catch(_){return'table'}})();let FAM=(()=>{try{return localStorage.getItem('qiaolian-plan')||'fam'}catch(_){return'fam'}})()==='fam';
+let UD=null;let R3=(()=>{try{return localStorage.getItem('qiaolian-r3')||'bed'}catch(_){return'bed'}})(),INS=(()=>{try{return localStorage.getItem('qiaolian-ins')||'piano'}catch(_){return'piano'}})(),SLD=null,slOpen=false;if(['piano','yq','ep'].includes(R3)){INS=R3;R3='music'}let DIN=(()=>{try{return localStorage.getItem('qiaolian-dining')||((localStorage.getItem('qiaolian-plan')||'fam')==='fam'?'bar':'table')}catch(_){return'table'}})();let BARH=(()=>{try{return localStorage.getItem('qiaolian-barh')||'flat'}catch(_){return'flat'}})(),FRD=(()=>{try{return localStorage.getItem('qiaolian-frd')||'std'}catch(_){return'std'}})();let FAM=(()=>{try{return localStorage.getItem('qiaolian-plan')||'fam'}catch(_){return'fam'}})()==='fam';
 const UPLAN=(()=>{const s=.0098,X=u=>-8.3+(u-262)*s,Z=v=>-12.4+(v-128)*s,K=(p,ua,va,xa,za)=>{const s=PLANS[p].s;return(u,v)=>[xa-(u-ua)*s,za-(v-va)*s]};
  return{A7:['A2',(u,v)=>[X(u),Z(v)]],A8:['A2',(u,v)=>[-X(u),Z(v)]],A2:['A2',(u,v)=>[-X(u),-Z(v)]],A3:['A2',(u,v)=>[X(u),-Z(v)]],
   A1:['A1',K('A1',354,225,22.1,12.5)],A5:['A5',K('A5',1402,292,-22.1,12.5)],A9:['A9',K('A9',269,814,22.1,-12.5)],A6:['A6',K('A6',1378,829,-22.1,-12.5)]}})();
@@ -986,12 +986,16 @@ function buildInterior(F,U){
    if(DIN==='bar'){LATE.push(()=>{const sd=backOf(u0,v0,u1,v1,al?['t','b']:['l','r']),Lm=Math.max(1.2,Math.min(1.6,(al?u1-u0:v1-v0)*s)),F=FR(...(al?[cu-Lm*h,v0,cu+Lm*h,v1]:[u0,cv-Lm*h,u1,cv+Lm*h]),sd),a0=F.a0,a1=F.a1,ac=F.ac;
      // 中島吧台：靠牆側是收納櫃，另一側檯面外伸 30 cm 放三張高腳椅；大理石瀑布檯面
      F.B(a0+.03*k,a1-.03*k,0,.4,.1,M.mDark,0);F.B(a0+.03*k,a1-.03*k,0,.4,.8,M.mWhite,.1);
-     for(const a of[a0,a1-.03*k])F.B(a,a+.03*k,0,.65,.92,M.mMarbleW,0);F.B(a0,a1,0,.65,.05,M.mMarbleW,.92);F.B(a0+.03*k,a1-.03*k,.4,.405,.85,M.mWal,.05);
-     F.B(a0+.04*k,a1-.04*k,.62,.64,.02,M.mGold,.22);
-     const n=Lm<1.4?2:3;for(let i=0;i<n;i++){const a=a0+(a1-a0)*(i+.5)/n,[x,z]=PT(...F.pt(a,.78));{const[pu,pv]=F.pt(a,.78);OB.push([pu-.2*k,pv-.2*k,pu+.2*k,pv+.2*k])}
-       cyl(.19,.18,.07,M.mLinen,x,.68,z);cyl(.2,.2,.012,M.mGold,x,.64,z);cyl(.022,.03,.63,M.mGold,x,.32,z);cyl(.2,.22,.02,M.mGold,x,.01,z);
-       const ring=new T.Mesh(new T.TorusGeometry(.15,.008,6,24),M.mGold);ring.rotation.x=-Math.PI/2;ring.position.set(x,FY+.25,z);IG.add(ring);
-       const bk=F.B(a-.16*k,a+.16*k,.92,.96,.22,M.mLinen,.74,.03)}
+     const st=BARH==='step',Dt=st?.68:.65,sy=st?.07:0,sp=st?.03:0;   // 高低檯：廚房側 92 cm 工作檯，客廳側加 105 cm 擋板檯面（擋住檯面上的碗盤與水槽方向的視線）
+     if(!st){for(const a of[a0,a1-.03*k])F.B(a,a+.03*k,0,.65,.92,M.mMarbleW,0);F.B(a0,a1,0,.65,.05,M.mMarbleW,.92)}
+     else{for(const a of[a0,a1-.03*k]){F.B(a,a+.03*k,0,.4,.92,M.mMarbleW,0);F.B(a,a+.03*k,.4,Dt,1.05,M.mMarbleW,0)}
+      F.B(a0,a1,0,.4,.05,M.mMarbleW,.92);F.B(a0,a1,.4,.45,.13,M.mMarbleW,.92);F.B(a0,a1,.4,Dt,.04,M.mMarbleW,1.01)}
+     F.B(a0+.03*k,a1-.03*k,.4,.405,.85,M.mWal,.05);
+     F.B(a0+.04*k,a1-.04*k,Dt-.03,Dt-.01,.02,M.mGold,.22);
+     const n=Lm<1.4?2:3;for(let i=0;i<n;i++){const a=a0+(a1-a0)*(i+.5)/n,[x,z]=PT(...F.pt(a,.78+sp));{const[pu,pv]=F.pt(a,.78+sp);OB.push([pu-.2*k,pv-.2*k,pu+.2*k,pv+.2*k])}
+       cyl(.19,.18,.07,M.mLinen,x,.68+sy,z);cyl(.2,.2,.012,M.mGold,x,.64+sy,z);cyl(.022,.03,.63+sy,M.mGold,x,.32+sy/2,z);cyl(.2,.22,.02,M.mGold,x,.01,z);
+       const ring=new T.Mesh(new T.TorusGeometry(.15,.008,6,24),M.mGold);ring.rotation.x=-Math.PI/2;ring.position.set(x,FY+.25+sy,z);IG.add(ring);
+       const bk=F.B(a-.16*k,a+.16*k,.92+sp,.96+sp,.22,M.mLinen,.74+sy,.03)}
      for(const e of[-.4,.4]){const[pu,pv]=F.pt(ac+e*Lm*k*.6,.33);pend(pu,pv,false)}});return}
    // 四人餐桌：約 140×80 cm，長邊兩側各兩張椅
    const Lm=Math.max(1.2,Math.min(1.5,(al?u1-u0:v1-v0)*s)),Dm=Math.max(.6,Math.min(.85,(al?v1-v0:u1-u0)*s)),a0=(al?cu:cv)-Lm*h,a1=(al?cu:cv)+Lm*h,b0=(al?cv:cu)-Dm*h,b1=(al?cv:cu)+Dm*h;
@@ -1710,7 +1714,7 @@ document.getElementById('fup').addEventListener('click',()=>{UF=Math.min(35,UF+1
 document.querySelectorAll('#unitp .ug button').forEach(b=>b.addEventListener('click',()=>{UU=b.dataset.u;setUnit();uopen(false)}));
 function setDin(d,init){DIN=d;try{localStorage.setItem('qiaolian-dining',d)}catch(_){}document.querySelectorAll('#stylep button[data-d]').forEach(b=>b.classList.toggle('on',b.dataset.d===d));if(!init){setUnit(true);if(isI(curK))go(curK)}}
 setDin(DIN,1);
-function r3ui(){document.querySelectorAll('#stylep button[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===R3));const sb=document.getElementById('v-slide');sb.hidden=!(R3==='music'||R3==='study'||FAM);document.querySelectorAll('#stylep button[data-i]').forEach(b=>b.classList.toggle('on',b.dataset.i===INS));document.getElementById('insrow').hidden=!(IN.P&&IN.P.r3&&(R3==='music'||FAM));sb.textContent=slOpen?'關拉門':'開拉門';sb.classList.toggle('on',slOpen);document.getElementById('r3row').hidden=!(IN.P&&IN.P.r3)||FAM;document.querySelectorAll('#stylep button[data-p]').forEach(b=>b.classList.toggle('on',(b.dataset.p==='fam')===FAM));document.getElementById('famrow').hidden=!(IN.P&&IN.P.r3)}
+function r3ui(){document.querySelectorAll('#stylep button[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===R3));const sb=document.getElementById('v-slide');sb.hidden=!(R3==='music'||R3==='study'||FAM);document.querySelectorAll('#stylep button[data-i]').forEach(b=>b.classList.toggle('on',b.dataset.i===INS));document.getElementById('insrow').hidden=!(IN.P&&IN.P.r3&&(R3==='music'||FAM));sb.textContent=slOpen?'關拉門':'開拉門';sb.classList.toggle('on',slOpen);document.getElementById('r3row').hidden=!(IN.P&&IN.P.r3)||FAM;document.querySelectorAll('#stylep button[data-p]').forEach(b=>b.classList.toggle('on',(b.dataset.p==='fam')===FAM));document.getElementById('famrow').hidden=!(IN.P&&IN.P.r3);document.getElementById('frdrow').hidden=!(IN.P&&IN.P.r3);document.getElementById('barrow').hidden=DIN!=='bar';document.querySelectorAll('#stylep button[data-bh]').forEach(b=>b.classList.toggle('on',b.dataset.bh===BARH));document.querySelectorAll('#stylep button[data-fr]').forEach(b=>b.classList.toggle('on',b.dataset.fr===FRD))}
 r3ui();
 function setFam(f){FAM=f;try{localStorage.setItem('qiaolian-plan',f?'fam':'show')}catch(_){}if(f){applyStyle('nordic');setDin('bar',1)}setUnit(true);if(isI(curK))go(curK);ibtn()}
 function setR3(r){R3=r;try{localStorage.setItem('qiaolian-r3',r)}catch(_){}setUnit(true);if(isI(curK))go(curK)}
@@ -1739,7 +1743,7 @@ function applyStyle(k){const st=STY.find(x=>x.k===k)||STY[0];STYK=st.k;
  document.querySelectorAll('#stylec button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}}
 {const sp=document.getElementById('stylep'),sb=document.getElementById('v-style');
  document.getElementById('stylec').innerHTML=STY.map(x=>`<button data-s="${x.k}"><b>${x.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</b>${x.n}</button>`).join('');
- sp.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.s)applyStyle(b.dataset.s);if(b&&b.dataset.d)setDin(b.dataset.d);if(b&&b.dataset.r)setR3(b.dataset.r);if(b&&b.dataset.p)setFam(b.dataset.p==='fam');if(b&&b.dataset.i){INS=b.dataset.i;try{localStorage.setItem('qiaolian-ins',INS)}catch(_){}if(FAM){setUnit(true);if(isI(curK))go(curK)}else setR3('music')}if(b&&b.id==='v-slide'){slOpen=!slOpen;r3ui()}});
+ sp.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.s)applyStyle(b.dataset.s);if(b&&b.dataset.d)setDin(b.dataset.d);if(b&&b.dataset.r)setR3(b.dataset.r);if(b&&b.dataset.p)setFam(b.dataset.p==='fam');if(b&&b.dataset.bh){BARH=b.dataset.bh;try{localStorage.setItem('qiaolian-barh',BARH)}catch(_){}setUnit(true);if(isI(curK))go(curK)}if(b&&b.dataset.fr){FRD=b.dataset.fr;try{localStorage.setItem('qiaolian-frd',FRD)}catch(_){}setUnit(true);if(isI(curK))go(curK)}if(b&&b.dataset.i){INS=b.dataset.i;try{localStorage.setItem('qiaolian-ins',INS)}catch(_){}if(FAM){setUnit(true);if(isI(curK))go(curK)}else setR3('music')}if(b&&b.id==='v-slide'){slOpen=!slOpen;r3ui()}});
  sb.addEventListener('click',()=>{sp.hidden=!sp.hidden;sb.classList.toggle('on',!sp.hidden)});
  document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab!=='a7'){sp.hidden=true;sb.classList.remove('on')}}));
  let s0='show';try{s0=localStorage.getItem('qiaolian-style')||(FAM?'nordic':'show')}catch(_){}applyStyle(s0)}
@@ -1844,7 +1848,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.2252', NOTE = "第三房門洞與玄關鞋櫃分開，不再打架", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0606', NOTE = "裝潢面板新增吧台高低檯、冰箱櫃加深切換", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
