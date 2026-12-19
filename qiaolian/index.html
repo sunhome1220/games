@@ -116,6 +116,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
       <button id="v-aerial" data-g="nbh">周邊鳥瞰</button>
       <button id="v-river" data-g="nbh">河岸遠眺</button>
       <button id="v-street" data-g="nbh">人行步道</button>
+      <button id="v-width" data-g="nbh">路寬與退縮</button>
       <button id="v-plan" data-g="nbh">平面區位</button>
       <button id="v-ybv" data-g="nbh">YouBike 站</button>
       <button id="v-lobby" data-g="fac">大廳內部</button>
@@ -972,6 +973,32 @@ strip(-46,46,12.6,13,new T.MeshStandardMaterial({color:0x9a958c}),0.12); // 路�
 // 植栽槽與矮籬
 for(let du=-40;du<=40;du+=10){if(Math.abs(du)<=10)continue;const[x,z]=SW(du,15);add(new T.BoxGeometry(2.2,.5,2.2),M.stone,x,.3,z,{ry:-Math.atan2(RD[1],RD[0])})}
 for(const du0 of[-44,14]){const[x,z]=SW(du0+15,20.6);add(new T.BoxGeometry(26,.8,.8),new T.MeshStandardMaterial({color:0x4e7a3c,roughness:1}),x,.45,z,{ry:-Math.atan2(RD[1],RD[0])})}
+// 文化路標線：雙黃線、車道虛線、機慢車道線、路口斑馬線（路寬感）
+const RDY=-Math.atan2(RD[1],RD[0]);
+{const duOf=q=>(q[0]-SITE.x)*RD[0]+(q[1]-SITE.z)*RD[1],d0=duOf(P(268,780))+6,d1=Math.min(duOf(P(506,485))-6,260);
+ const wM=new T.MeshBasicMaterial({color:0xf2f2ee}),yM=new T.MeshBasicMaterial({color:0xe8b730}),gs=new Map();
+ const mk=(du,v,L,w,m)=>{const k=L+'|'+w;if(!gs.has(k)){const g=new T.PlaneGeometry(L,w);g.rotateX(-Math.PI/2);gs.set(k,g)}const[x,z]=SW(du,v);const o=new T.Mesh(gs.get(k),m);o.position.set(x,.068,z);o.rotation.y=RDY;S.add(o)};
+ const gap=du=>du>-47&&du<-35;   // 548 巷口
+ for(let du=d0;du<d1;du+=2){if(gap(du))continue;mk(du+1,-.18,2,.15,yM);mk(du+1,.18,2,.15,yM);for(const v of[-12.3,12.3,-7,7])mk(du+1,v,2,.15,wM)}   // 雙黃線、路邊線、機慢車道線
+ for(let du=d0;du<d1;du+=10){if(gap(du)||gap(du+4))continue;for(const v of[-3.5,3.5])mk(du+2,v,4,.15,wM)}                                           // 車道虛線
+ for(let v=-12;v<=12;v+=1.2)mk(-41,v+.3,3.8,.6,wM);                                                                                                // 548 巷口斑馬線
+ for(const v of[-9.7,9.7]){const[x,z]=SW(-30,v);const c=cvs(128,64),g=c[1];g.fillStyle='#f2f2ee';g.font='bold 40px sans-serif';g.textAlign='center';g.fillText('機車',64,48);
+   const o=new T.Mesh(new T.PlaneGeometry(2.4,1.2),new T.MeshBasicMaterial({map:tex(c[0]),transparent:true}));o.rotation.x=-Math.PI/2;o.rotation.z=-Math.atan2(RD[1],RD[0])+(v<0?Math.PI/2:-Math.PI/2);o.position.set(x,.07,z);S.add(o)}}
+// 退縮步道與人行道的分界：銅色收邊線
+strip(-46,46,16.95,17.1,new T.MeshStandardMaterial({color:0x9c7a45,metalness:.4,roughness:.5}),0.1);
+strip(-46,46,20.85,21,new T.MeshStandardMaterial({color:0x9c7a45,metalness:.4,roughness:.5}),0.1);
+// 路人（比例尺）
+{const skin=new T.MeshStandardMaterial({color:0xd9b08c}),cols=[0x2f3a4a,0x8a3b3b,0xd8d2c4,0x3c5a3a,0x5a4a7a,0x1f1f22,0xc49a5c],bg=new T.CylinderGeometry(.24,.2,1.05,10),lg=new T.CylinderGeometry(.16,.12,.6,8),hg=new T.SphereGeometry(.12,10,8),legM=new T.MeshStandardMaterial({color:0x2b2b30});
+ [[-28,14.8],[-22,18.6],[-16,15.6],[-9,19.4],[-4,14.6],[3,18.2],[9,15.2],[16,19],[24,14.9],[31,18.4],[-26,-15],[-12,-16],[5,-15.4],[19,-16.2],[-35,15.5],[36,15.8]].forEach(([du,v],i)=>{const[x,z]=SW(du,v);const h=.92+((i*37)%11)/100;
+   const b=add(bg,new T.MeshStandardMaterial({color:cols[i%7],roughness:.9}),x,(0.6+.52)*h,z);b.scale.setScalar(h);const l=add(lg,legM,x,.3*h,z);l.scale.setScalar(h);add(hg,skin,x,1.72*h,z).scale.setScalar(h)})}
+// 尺寸標示（「路寬與退縮」視角才顯示）
+const DIM=new T.Group();DIM.visible=false;S.add(DIM);
+{const lm=new T.MeshBasicMaterial({color:0xffd27a,depthTest:false}),dl=(du,v0,v1,y,txt,sz=1)=>{const[x0,z0]=SW(du,v0),[x1,z1]=SW(du,v1),L=Math.hypot(x1-x0,z1-z0);
+   const bar=new T.Mesh(new T.BoxGeometry(L,.12,.12),lm);bar.position.set((x0+x1)/2,y,(z0+z1)/2);bar.rotation.y=-Math.atan2(z1-z0,x1-x0);bar.renderOrder=9;DIM.add(bar);
+   for(const[x,z]of[[x0,z0],[x1,z1]]){const t=new T.Mesh(new T.BoxGeometry(.12,y+.6,.12),lm);t.position.set(x,(y+.6)/2,z);t.renderOrder=9;DIM.add(t)}
+   const[c,g]=cvs(512,128);g.fillStyle='rgba(20,22,28,.82)';g.beginPath();g.roundRect?g.roundRect(4,8,504,112,56):g.rect(4,8,504,112);g.fill();g.fillStyle='#ffe2a6';g.font='bold 54px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,66);
+   const sp=new T.Sprite(new T.SpriteMaterial({map:tex(c),depthTest:false,transparent:true}));sp.scale.set(13*sz,3.25*sz,1);sp.position.set((x0+x1)/2,y+2.4*sz,(z0+z1)/2);sp.renderOrder=10;DIM.add(sp)};
+ dl(-12,-13,13,.4,'文化路 車道約 26 m',1.1);dl(-16,13,17,.4,'人行道 4 m',1);dl(-8,17,21,.4,'退縮步道 4 m',1);dl(-24,-21,21,9,'兩側建築相距約 42 m',1)}
 // 長椅
 for(const du of[-30,-20,20,30]){const[x,z]=SW(du,18.3);add(new T.BoxGeometry(3,.45,.6),new T.MeshStandardMaterial({color:0x8a6a48,roughness:.8}),x,.45,z,{ry:-Math.atan2(RD[1],RD[0])})}
 /* ---- 對面：資訊公園（文化路西北側三角公園） ---- */
@@ -1360,6 +1387,7 @@ const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.
  offi:{p:LW(-40,26,165),t:LW(0,58,0),zoom:1.12},
  hero:{p:[...((p)=>[p[0],2.5,p[1]])(SW(-30,-58))],t:[sx,72,sz]},
  garden:{p:[...((p)=>[p[0],62,p[1]])(SW(-22,108))],t:[...((p)=>[p[0],0,p[1]])(SW(-2,52))]},
+ width:{p:[...((p)=>[p[0],30,p[1]])(SW(-12,-40))],t:[...((p)=>[p[0],0,p[1]])(SW(-12,8))]},
  street:{p:[...((p)=>[p[0],9,p[1]])(SW(-50,2))],t:[...((p)=>[p[0],6,p[1]])(SW(8,20))]},
  aerial:{p:[sx-620,520,sz+760],t:[sx+120,0,sz-40]},
  river:{p:[P(900,300)[0],90,P(900,300)[1]],t:[sx,50,sz]},
@@ -1370,7 +1398,7 @@ const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.
 };
 let anim=null;
 function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1:new T.Vector3(...v.p),t1:new T.Vector3(...v.t)};
-  document.querySelectorAll('#views button:not(#v-door):not(#v-udoor):not(#v-style)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
+  document.querySelectorAll('#views button:not(#v-door):not(#v-udoor):not(#v-style)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();DIM.visible=k==='width';IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
   document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;hud.classList.toggle('dh',dh)}ufc()}
 let curK='hero';const isI=k=>/^i(plan|\d)$/.test(k);
 function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`}
@@ -1520,7 +1548,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1639', NOTE = "室內格局新增「風格」切換：樣品屋、北歐、日式無印、現代黑白、工業風、奢華深色，換樓層戶號會保留", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1756', NOTE = "文化路加上車道標線、斑馬線與路人比例尺，人行道和退縮步道之間加分界線；周邊新增「路寬與退縮」視角標出車道 26 m、人行道 4 m、退縮 4 m", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
