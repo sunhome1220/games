@@ -322,7 +322,7 @@ road('華翠大橋',[[560,950,0],[640,930,8],[760,905,14],[1000,850,14],[1150,83
 /* ---------- 主角：僑蓮雄鋒 ---------- */
 const tower=new T.Group();S.add(tower);
 function tAdd(geo,mat,x,y,z){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;tower.add(m);return m}
-const PH=16, FH=3.3, CORE_TOP=PH+32*FH, WING_TOP=CORE_TOP-6.6;
+const PH=16, FH=3.3, CORE_TOP=PH+31*FH, WING_TOP=CORE_TOP;   // CORE_TOP＝35F 樓頂（RF 樓板）；8 戶都到 35F
 // podium（基座四層石材＋挑高 9 米迎賓大廳）
 const LOBBY={w:16,d:12,h:9,z0:2,z1:14};
 function cv(w,h,f){const[c,g]=cvs(w,h);f(g,w,h);const t=tex(c);return t}
@@ -455,6 +455,11 @@ LM.floor.map.needsUpdate=true;LM.floor.map.repeat.set(3,2.5);LM.marble.map.repea
    flower(0,CORE_TOP+3.8,z*13.9,2.3);
    for(const s of[-1,1]){tAdd(frame(9,9,2.2,.9),M.stone,s*16.5,WING_TOP-4,z*10.6-(z>0?0:1.3));for(let x=-2.8;x<=2.8;x+=.7)tAdd(new T.BoxGeometry(.15,5,.3),fin,s*16.5+x,WING_TOP+.6,z*10.8)}
  }
+ // 屋突 R1–R3（電梯機房、水箱、樓梯間；非公設）：位在電梯核心上方，被前後的切角頂冠包住
+ {const RY=CORE_TOP+1.4,rh=3*FH;tAdd(new T.BoxGeometry(10.5,rh,3.9),M.stone,0,RY+rh/2,-1.25);
+  for(let i=0;i<3;i++){tAdd(new T.BoxGeometry(10.7,.25,4.05),M.stone,0,RY+i*FH+FH-.1,-1.25);
+   tAdd(new T.BoxGeometry(6,1.2,.08),M.dark,0,RY+i*FH+1.7,.75)}
+  tAdd(new T.BoxGeometry(11,.5,4.4),M.stone,0,RY+rh+.25,-1.25);tAdd(new T.BoxGeometry(3,2.2,2.4),M.stone,-2.5,RY+rh+1.6,-1.25)}   // 水箱
  // 頂樓公設：星空酒吧（玻璃屋）＋觀景露台
  {const RY=CORE_TOP+1.4,deck=new T.MeshStandardMaterial({color:0x8a6a4c,roughness:.8}),
    glassW=new T.MeshStandardMaterial({color:0x9fc4d6,roughness:.05,metalness:.5,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}),
@@ -1227,6 +1232,7 @@ const L=[
  ['台北雙星 C1（280 m）','far',[TW_C1[0],284,TW_C1[1]],20000],
  ...YBS.map(([n,la,lo,c,d],i)=>{const[x,z]=YBP[i];return['🚲 '+n+'（'+c+' 柱'+(d>='2025'?'，'+d+' 新設':'')+'）','yb',[x,6,z],1500]}),
  ['RF 星空酒吧','',[...((p)=>[p[0],p[1]+6,p[2]])(LW(0,CORE_TOP+4.6,-7.25))],260],
+ ['R1–R3 屋突（機房・水箱）','',[...((p)=>[p[0],p[1]+3,p[2]])(LW(0,CORE_TOP+1.4+3*FH,-1.5))],260],
  ['RF 空中電動車道','',[...((p)=>[p[0],p[1]+3,p[2]])(LW(0,CORE_TOP+1.4,6.2))],260],
  ['2F 健身房・保齡球・兒童遊戲區','',[...LW(9,PH-6,-14)],160],
  ['3F Sport Club・歡唱室・湯姆熊','',[...LW(-9,PH-1.5,-14)],160]
@@ -1266,7 +1272,7 @@ function IVIEWS(){const o={},big=IN.P.rad>7,sx=-Math.sign(IN.cx),sz=-Math.sign(I
  o.iplan={p:LW(IN.cx+sx*(big?3:2),IN.FY+(big?20:16),IN.cz+sz*(big?11:9)),t:LW(IN.cx+sx*(big?1.2:.8),IN.FY,IN.cz+sz*(big?4.5:3.5))};
  for(let i=0;i<8;i++){const w=IN.P.views[i];o['i'+i]=w?IV(w[1],w[2],w[3],w[4]):o.iplan}return o}
 const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.3)})(),tp:(()=>{const[x,z]=GEO(25.045,121.52);return RE(x,90,z,1.5)})(),xz:(()=>{const[x,z]=GEO(25.061,121.452);return RE(x,110,z,1.3)})(),mtn:(()=>{const q=TER.peak(25.1766,121.5222);return RE(q[0],500,q[2],1.4)})(),fwv:(()=>{const[dx,dz]=GEO(25.0594,121.5067);return RE(dx,190,dz,1.6)})(),tk:RE(TK.c.x,230,TK.c.z,2.4),rooftop:{p:LW(-14,CORE_TOP+30,-30),t:LW(0,CORE_TOP,0)},drive:{p:[...((p)=>[p[0],9,p[1]])(__GLOCAL(-9,-46))],t:[...((p)=>[p[0],1,p[1]])(__GLOCAL(-13,-15))]},
- roof:(()=>{const l=tower.worldToLocal(new T.Vector3(T101[0],0,T101[1]));const a=Math.atan2(l.x,l.z),r=Math.min(10.6/Math.abs(Math.sin(a)||1e-6),11.6/Math.abs(Math.cos(a)||1e-6))-3.2;return Object.assign(FP(LW(Math.sin(a)*r,CORE_TOP+3.1,Math.cos(a)*r),[T101[0],150,T101[1]]),{zoom:2.2})})(),
+ roof:(()=>{const l=tower.worldToLocal(new T.Vector3(T101[0],0,T101[1]));const a=Math.atan2(l.x,l.z),r=Math.min(10.6/Math.abs(Math.sin(a)||1e-6),11.6/Math.abs(Math.cos(a)||1e-6))-3.2;return Object.assign(FP(LW(-19,CORE_TOP+2.7,-4),[T101[0],150,T101[1]]),{zoom:2.2})})(),   // 站在側翼屋頂平台（民治街側），避開頂冠，朝 101
  unit:null,
  offi:{p:LW(-40,26,165),t:LW(0,58,0),zoom:1.12},
  hero:{p:[...((p)=>[p[0],2.5,p[1]])(SW(-30,-58))],t:[sx,72,sz]},
@@ -1379,7 +1385,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1006', NOTE = "文化路二段依實際線形重畫（大樓與周邊一起微移）；YouBike 站改放在人行道上、柱列順著道路", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1029', NOTE = "頂樓修正：35F 以上是 RF 公設（星空酒吧、空中電動車道），其上加 R1–R3 屋突（機房・水箱）；側翼補到 35F", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
