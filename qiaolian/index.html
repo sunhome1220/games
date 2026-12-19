@@ -928,9 +928,11 @@ const GEO=(lat,lon)=>[(lon-121.4766518)*100890,-(lat-25.0342874)*111320];
 }
 /* ---------- 周邊地標建築（高度依維基百科新北市／臺北市高樓列表；位置依地址與地圖概略換算） ---------- */
 const LMK=[];
-{const mat=(c,m=.6,r=.25)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:0xffd9a0,emissiveIntensity:0}),G={blue:mat(0x5f87a6),teal:mat(0x6f9aa0),dark:mat(0x3d4652,.5,.35),light:mat(0xd9d6cf,.2,.6),gold:mat(0x9b8358,.7,.3),white:mat(0xf2f0ea,.1,.6),red:mat(0xa8423a,.1,.7),green:mat(0x3f7a5a,.2,.5),blueR:mat(0x2f5fa0,.3,.4)};
+{const mat=(c,m=.6,r=.25)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:0xffd9a0,emissiveIntensity:0}),G={blue:mat(0x5f87a6),teal:mat(0x6f9aa0),dark:mat(0x3d4652,.5,.35),light:mat(0xd9d6cf,.2,.6),gold:mat(0x9b8358,.7,.3),white:mat(0xf2f0ea,.1,.6),red:mat(0xa8423a,.1,.7),green:mat(0x3f7a5a,.2,.5),blueR:mat(0x2f5fa0,.3,.4),yellow:mat(0xd9a23c,.25,.45),redC:mat(0xb3352c,.1,.7),cream:mat(0xeadfc6,.1,.7),blueT:mat(0x1d4d9c,.15,.55),goldT:mat(0xd6b04a,.8,.3)};
  Object.values(G).forEach(m=>nightMats.push(m));
  const B=(x,z,w,d,h,m,y=0,ry=0)=>{const o=add(new T.BoxGeometry(w,h,d),m,x,y+h/2,z);o.rotation.y=ry;return o};
+ // 截頭方錐（屋頂、斜牆）：底 w0×d0、頂 w1×d1
+ const FR=(x,y,z,w0,d0,w1,d1,h,m)=>{const g=new T.BoxGeometry(1,1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getY(i)>0;p.setXYZ(i,p.getX(i)*(t?w1:w0),(p.getY(i)+.5)*h,p.getZ(i)*(t?d1:d0))}g.computeVertexNormals();return add(g,m,x,y,z)};
  const L=(name,lat,lon,f)=>{const[x,z]=GEO(lat,lon);const top=f(x,z);LMK.push({name,x,z,top})};
  // 板橋
  L('百揚大樓（220.6 m）',25.0130,121.4663,(x,z)=>{B(x,z,40,40,190,G.blue);B(x,z,30,30,23,G.blue,190);add(new T.CylinderGeometry(.6,2,20,8),G.light,x,223,z);return 222});
@@ -951,8 +953,23 @@ const LMK=[];
  // 臺北市
  L('新光摩天大樓（244 m）',25.0458,121.5150,(x,z)=>{B(x,z,74,36,236,G.gold);B(x,z,60,26,8,G.dark,236);return 246});
  L('總統府',25.0401,121.5119,(x,z)=>{B(x,z,140,30,22,G.red);for(const s of[-1,1])B(x+s*62,z+30,16,50,22,G.red);B(x,z,14,14,60,G.red);B(x,z,10,10,6,G.white,60);return 66});
- L('中正紀念堂',25.0347,121.5217,(x,z)=>{const o=add(new T.CylinderGeometry(34,40,15,8),G.white,x,7.5,z);o.rotation.y=Math.PI/8;add(new T.CylinderGeometry(26,30,32,8),G.white,x,31,z).rotation.y=Math.PI/8;add(new T.ConeGeometry(30,22,8),G.blueR,x,58,z).rotation.y=Math.PI/8;return 72});
- L('圓山大飯店',25.0789,121.5262,(x,z)=>{const y=40;B(x,z,110,24,62,G.red,y);add(new T.ConeGeometry(68,14,4),G.green,x,y+69,z).rotation.y=Math.PI/4;B(x,z,34,24,22,G.red,y+62);add(new T.ConeGeometry(26,10,4),G.green,x,y+89,z).rotation.y=Math.PI/4;B(x,z+60,30,90,y,G.green);return y+96});
+ L('中正紀念堂（70 m）',25.0347,121.5217,(x,z)=>{   // 白色三層台基、斜牆方形主體、藍色琉璃八角攢尖雙層頂、正面朝西的大階梯
+  B(x,z,84,84,4,G.white);B(x,z,74,74,4,G.white,4);B(x,z,66,66,4,G.white,8);
+  for(let i=0;i<12;i++)B(x-33-i*1.6-.8,z,1.6,24,12-i,G.white);                         // 西側 89 階大階梯（示意）
+  FR(x,12,z,50,50,44,44,28,G.white);B(x-23.4,z,1.4,9,13,G.dark,12);B(x-24.2,z,.8,11,1.2,G.goldT,25);
+  B(x,z,52,52,2.2,G.white,40);B(x,z,52.5,52.5,.8,G.goldT,42.2);
+  {const r=add(new T.CylinderGeometry(21,37,7,8),G.blueT,x,46.5,z);r.rotation.y=Math.PI/8}
+  {const d=add(new T.CylinderGeometry(19,19,4.5,8),G.white,x,52.25,z);d.rotation.y=Math.PI/8;const b=add(new T.CylinderGeometry(19.3,19.3,.6,8),G.goldT,x,54.6,z);b.rotation.y=Math.PI/8}
+  {const r=add(new T.ConeGeometry(27,14,8),G.blueT,x,61.9,z);r.rotation.y=Math.PI/8}
+  add(new T.CylinderGeometry(.8,1.6,3,8),G.goldT,x,70,z);add(new T.SphereGeometry(1.4,10,8),G.goldT,x,72.2,z);return 74});
+ L('圓山大飯店（87 m）',25.0789,121.5262,(x,z)=>{const y=40;   // 山坡上的宮殿式建築：紅柱紅牆、黃色琉璃重簷歇山頂，正面朝南
+  FR(x,0,z+6,200,110,140,48,y+.2,G.green);B(x,z,128,32,8,G.redC,y);B(x,z,116,24,46,G.redC,y+8);
+  for(let i=1;i<12;i++)B(x,z,117,25,.7,G.cream,y+8+i*3.8);                                // 各層白色欄杆
+  for(let c=-5;c<=5;c++)B(x+c*10.6,z+12.6,1.6,1.4,46,G.redC,y+8);                          // 正面紅柱
+  for(const s of[-1,1])B(x+s*48,z+12,18,6,46,G.redC,y+8);                                   // 兩翼凸出
+  FR(x,y+54,z,130,38,114,26,5,G.yellow);B(x,z,106,20,6,G.redC,y+59);B(x,z,107,21,.8,G.cream,y+64.2);
+  FR(x,y+65,z,120,32,82,3,15,G.yellow);B(x,z,84,2.4,1.8,G.yellow,y+80);for(const s of[-1,1])add(new T.ConeGeometry(1.2,4,6),G.goldT,x+s*42,y+83,z);
+  return y+86});
  L('臺北大巨蛋',25.0436,121.5604,(x,z)=>{const d=add(new T.SphereGeometry(1,32,12,0,Math.PI*2,0,Math.PI/2),G.white,x,0,z);d.scale.set(130,60,115);return 64});
  L('美麗華摩天輪（100 m）',25.0834,121.5575,(x,z)=>{B(x,z,60,40,30,G.light);const w=add(new T.TorusGeometry(35,1.4,8,40),G.red,x,65,z);for(let i=0;i<12;i++){const s=add(new T.BoxGeometry(.6,70,.6),G.light,x,65,z);s.rotation.z=i*Math.PI/12}return 102});
  L('南山廣場（272 m）',25.0340,121.5656,(x,z)=>{add(new T.CylinderGeometry(20,32,272,4),G.teal,x,136,z).rotation.y=Math.PI/4;return 274});
@@ -1213,7 +1230,8 @@ const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.
 };
 let anim=null;
 function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1:new T.Vector3(...v.p),t1:new T.Vector3(...v.t)};
-  document.querySelectorAll('#views button:not(#v-door)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;hud.classList.toggle('dh',dh)}ufc()}
+  document.querySelectorAll('#views button:not(#v-door)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
+  document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;hud.classList.toggle('dh',dh)}ufc()}
 let curK='hero';const isI=k=>/^i(plan|\d)$/.test(k);
 function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`}
 function ibtn(){IN.P.views.forEach((w,i)=>{document.getElementById('v-i'+i).textContent=w[0]});for(let i=0;i<8;i++)document.getElementById('v-i'+i).classList.toggle('nx',!IN.P.views[i])}
@@ -1283,17 +1301,24 @@ requestAnimationFrame(loop);
  setTimeout(()=>{tab(t);go(k);if(sv&&sv.n&&!night)document.getElementById('v-night').click()},700)}
 }
 </script>
-<button id="newver" hidden style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;background:#b8955a;color:#fff;border:0;border-radius:20px;padding:8px 18px;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer">🔔 有新版本，點此重新整理</button>
+<div id="newver" hidden style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;max-width:92vw;background:#b8955a;color:#1a1408;border-radius:16px;padding:9px 16px;font:600 14px/1.45 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;text-align:center"></div>
 <script>
-// 版本更新提示：定期抓 version.js 比對，有新版就顯示按鈕（sync.sh 產生）
+// 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.0935', btn = document.getElementById('newver');
-  btn.onclick = () => location.replace(location.pathname + '?v=' + Date.now());
+  const VERSION = '2026-12-19.0942', NOTE = "修正外觀上突出的白色方塊；中正紀念堂、圓山大飯店外形重做；記住上次視角", box = document.getElementById('newver');
+  const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
+  const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
+  try {
+    const seen = localStorage.getItem('qiaolian-seen-ver');
+    if (seen && seen !== VERSION && NOTE) { show('✅ 已更新：' + esc(NOTE), () => { box.hidden = true; }); setTimeout(() => { box.hidden = true; }, 9000); }
+    localStorage.setItem('qiaolian-seen-ver', VERSION);
+  } catch (_) {}
   async function check() {
     try {
       const t = await (await fetch('version.js?check=' + Date.now(), { cache: 'no-store' })).text();
       const v = (t.match(/const VERSION = '([^']+)'/) || [])[1];
-      btn.hidden = !v || v === VERSION;
+      let n = ''; try { n = JSON.parse((t.match(/const NOTE = (.*);/) || [, '""'])[1]); } catch (_) {}
+      if (v && v !== VERSION) show('🔔 有新版本' + (n ? '：' + esc(n) : '') + '<br><u>點此重新整理</u>', () => location.replace(location.pathname + '?v=' + Date.now()));
     } catch (_) {}
   }
   if (location.protocol.startsWith('http')) {
