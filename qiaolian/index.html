@@ -1213,7 +1213,7 @@ const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.
 };
 let anim=null;
 function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1:new T.Vector3(...v.p),t1:new T.Vector3(...v.t)};
-  document.querySelectorAll('#views button:not(#v-door)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;hud.classList.toggle('dh',dh)}ufc()}
+  document.querySelectorAll('#views button:not(#v-door)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;hud.classList.toggle('dh',dh)}ufc()}
 let curK='hero';const isI=k=>/^i(plan|\d)$/.test(k);
 function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`}
 function ibtn(){IN.P.views.forEach((w,i)=>{document.getElementById('v-i'+i).textContent=w[0]});for(let i=0;i<8;i++)document.getElementById('v-i'+i).classList.toggle('nx',!IN.P.views[i])}
@@ -1221,9 +1221,9 @@ const UNITS={A1:[15.2,1,.45,'3房 36.43坪，正面＋側面，朝西北看文�
  A9:[15.2,-1,.45,'4房 46.65坪，背面＋側面，朝東南與西南'],A8:[5,-1,0,'小3房 27.14坪，背面朝東南，看台北市'],A7:[-4.6,-1,0,'小3房 27.14坪，背面朝東南，看台北市、101 方向'],A6:[-15.2,-1,-.45,'3房 40.61坪，背面＋側面，朝東南與東北（新店溪、台北）']};
 let UF=24,UU='A7';
 function unitView(F,U){const[,sd,sx]=UNITS[U],fy=PH+(F-5)*FH,[x,z]=IN.win,dn=Math.hypot(sx,1);const p=LW(x,fy+1.5,z),t=LW(x+sx/dn*300,fy-28,z+sd/dn*300);return FP(p,t)}
-function setUnit(){buildInterior(UF,UU);Object.assign(V,IVIEWS());roomLabels();ibtn();V.unit=unitView(UF,UU);document.getElementById('flsel').value=UF;document.getElementById('fl').value=UF;
+function setUnit(noGo){buildInterior(UF,UU);Object.assign(V,IVIEWS());roomLabels();ibtn();V.unit=unitView(UF,UU);document.getElementById('flsel').value=UF;document.getElementById('fl').value=UF;
  document.querySelectorAll('#unitp .ug button').forEach(b=>{b.classList.toggle('on',b.dataset.u===UU);if(b.dataset.u===UU){const g=b.parentElement;g.scrollLeft=Math.max(0,b.offsetLeft-g.offsetLeft-g.clientWidth/2+b.offsetWidth/2)}});
- ufc();go(isI(curK)?(curK!=='iplan'&&!IN.P.views[+curK.slice(1)]?'iplan':curK):'unit')}
+ ufc();if(!noGo)go(isI(curK)?(curK!=='iplan'&&!IN.P.views[+curK.slice(1)]?'iplan':curK):'unit')}
 V.unit=unitView(UF,UU);ibtn();
 document.getElementById('fl').addEventListener('input',e=>{UF=+e.target.value;setUnit()});
 document.getElementById('flsel').addEventListener('change',e=>{UF=+e.target.value;setUnit()});
@@ -1232,7 +1232,8 @@ document.getElementById('bmin').addEventListener('click',e=>{const m=document.ge
 document.getElementById('fdn').addEventListener('click',()=>{UF=Math.max(5,UF-1);setUnit()});
 document.getElementById('fup').addEventListener('click',()=>{UF=Math.min(35,UF+1);setUnit()});
 document.querySelectorAll('#unitp .ug button').forEach(b=>b.addEventListener('click',()=>{UU=b.dataset.u;setUnit()}));
-function tab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('hide',!b.dataset.g.split(' ').includes(t)));document.getElementById('views').scrollLeft=0}
+let curT='ext';function saveV(){try{localStorage.setItem('qiaolian-view',JSON.stringify({k:curK,t:curT,F:UF,U:UU,n:night}))}catch(_){}}
+function tab(t){curT=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('hide',!b.dataset.g.split(' ').includes(t)));document.getElementById('views').scrollLeft=0}
 document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));tab('ext');
 Object.keys(V).forEach(k=>document.getElementById('v-'+k).addEventListener('click',()=>{go(k);if(k==='lobby')setDoor(true)}));
 let doorOpen=false,doorA=0;const doorBtn=document.getElementById('v-door');
@@ -1243,7 +1244,7 @@ doorBtn.addEventListener('click',()=>setDoor(!doorOpen));
  R.domElement.addEventListener('pointerup',e=>{if(!d0||Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>6)return;const r=R.domElement.getBoundingClientRect();m.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(m,cam);
   if(ray.intersectObjects(DOORS.map(d=>d.piv),true).length)setDoor(!doorOpen)})}
 let night=false;
-document.getElementById('v-night').addEventListener('click',e=>{night=!night;e.currentTarget.classList.toggle('on',night);
+document.getElementById('v-night').addEventListener('click',e=>{night=!night;setTimeout(saveV);e.currentTarget.classList.toggle('on',night);
   S.background.set(night?NIGHT.sky:DAY.sky);S.fog.color.set(night?NIGHT.fog:DAY.fog);view.style.background=night?'#0b1424':'#9cc7ea';
   sun.intensity=night?.12:1.35;hemi.intensity=night?.22:.75;
   nightMats.forEach(m=>m.emissiveIntensity=night?.75:0);M.stone.emissiveIntensity=night?.07:0;M.gold.emissiveIntensity=night?.8:0;
@@ -1276,14 +1277,17 @@ function loop(now){
   ctl.update();if(cam.position.y<1.5)cam.position.y=1.5;{const d=cam.position.distanceTo(ctl.target);S.fog.near=Math.max(d*.8+500,cam.position.y*40);S.fog.far=S.fog.near+3000+cam.position.y*150}R.render(S,cam);labels();compass();requestAnimationFrame(loop)}
 document.getElementById('load').remove();
 requestAnimationFrame(loop);
-setTimeout(()=>go('hero'),700);
+{let sv=null;try{sv=JSON.parse(localStorage.getItem('qiaolian-view')||'null')}catch(_){}
+ if(sv&&UNITS[sv.U]&&sv.F>=5&&sv.F<=35){UF=sv.F;UU=sv.U;setUnit(true)}
+ const k=sv&&V[sv.k]?sv.k:'hero',t=sv&&document.querySelector(`#tabs button[data-tab="${sv.t}"]`)?sv.t:'ext';
+ setTimeout(()=>{tab(t);go(k);if(sv&&sv.n&&!night)document.getElementById('v-night').click()},700)}
 }
 </script>
 <button id="newver" hidden style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;background:#b8955a;color:#fff;border:0;border-radius:20px;padding:8px 18px;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer">🔔 有新版本，點此重新整理</button>
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示按鈕（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.0929', btn = document.getElementById('newver');
+  const VERSION = '2026-12-19.0935', btn = document.getElementById('newver');
   btn.onclick = () => location.replace(location.pathname + '?v=' + Date.now());
   async function check() {
     try {
