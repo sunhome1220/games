@@ -635,7 +635,7 @@ const IN={R:[],V:[]};
 // 各戶型平面圖：s＝每 px 公尺數；views＝[名稱,眼睛u,v,看向u,v]；win＝住戶視野站點；c＝格局中心
 const PLANS={
  A2:{r3:1,s:.0098,bb:[262,128,1020,955],c:[641,560],win:[700,240],rad:6.5,lt:[[670,600],[400,560],[910,600]],
-  views:[['客廳',770,900,600,180],['餐廚',760,470,560,180],['主臥',490,700,280,480],['次臥',480,760,300,900],['第三房',840,440,1000,690],['工作陽台',880,395,930,120],['廚房',760,400,560,200],['浴室',828,880,1000,770],['玄關',755,930,680,560]],
+  views:[['客廳',770,900,600,180],['餐廚',760,470,560,180],['主臥',490,700,280,480],['第三房',470,885,290,780],['次臥',840,440,1000,690],['工作陽台',880,395,930,120],['廚房',760,400,560,200],['浴室',828,880,1000,770],['玄關',755,930,680,560]],
   build(H){const{R,floor,wall,glass,box,PT,M7,lab,WH,bed,sofa,ward,desk,table,tv,counter,rug}=H;const{mWall,mWood,mWoodD,mMarble,mTileG,mTileB,mWhite,mFab,mFabG,mDark,mRug,mGlass,mPlant,mPink}=H.M;
  // 地坪
  floor(530,128,812,955,mMarble);floor(275,345,520,720,mWood);floor(275,725,520,950,mWood);floor(812,405,1008,710,mWood);floor(812,710,1008,910,mTileB);floor(812,150,1008,400,mTileG);floor(262,222,405,345,mTileG);
@@ -648,10 +648,10 @@ const PLANS={
  wall(1015,400,1015,955,T1);
  wall(275,345,520,345,T2,[[285,400,0,2.2]]);glass(285,345,400,345,0,2.2);                           // 主臥→陽台落地門
  wall(520,345,520,720,T2,[[410,495,0,2.1]]);wall(275,720,520,720,T2);
- wall(520,725,520,950,T2,[[860,945,0,2.1]]);
+ if(H.R3==='music'||H.R3==='study')wall(520,725,520,950,T2,[[822,947,0,2.4]]);else wall(520,725,520,950,T2,[[860,945,0,2.1]]);
  wall(812,150,812,400,T2,[[205,285,0,2.1]]);glass(812,205,812,285,0,2.1);                           // 廚房→工作陽台
  wall(812,400,1015,400,T2,[[830,900,1.0,2.1]]);glass(830,400,900,400,1.0,2.1);
- if(H.R3==='music'||H.R3==='study')wall(812,400,812,710,T2,[[418,592,0,2.4]]);else wall(812,400,812,710,T2,[[415,495,0,2.1]]);wall(812,710,1015,710,T2);
+ wall(812,400,812,710,T2,[[415,495,0,2.1]]);wall(812,710,1015,710,T2);
  wall(812,710,812,910,T2,[[820,900,0,2.1]]);wall(812,910,1015,910,T2);
  // 陽台與工作陽台欄杆
  R(262,222,405,226,1.1,mGlass);R(262,222,266,345,1.1,mGlass);R(820,148,1008,152,1.1,mGlass);R(818,146,1010,154,.05,H.M.mFrame,1.1);
@@ -668,22 +668,25 @@ const PLANS={
  // 玄關鞋櫃（家配圖未畫，依常見規劃放在大門左側牆面，中段留展示層板＋燈）
  H.cab(540,912,700,952,2.1,0,1);
  // 主臥：繃布床頭主牆、床頭櫃、書桌、衣櫃
- bed(278,485,462,636,'l');for(const v of[468,652])H.nst(280,v-14,312,v+14);
- desk(280,350,520,402);R(345,405,380,440,.82,mFab);ward(280,670,518,718);
- // 次臥
- bed(278,735,378,915,'t');desk(380,740,462,790);R(400,795,430,825,.82,mFab);ward(465,735,518,815);
- // 第三房
+ // 動線：床往書桌側移，床尾到衣櫃留約 70 cm 讓衣櫃門能開；書桌椅收在桌下
+ bed(270,450,454,601,'l');for(const v of[433,618])H.nst(270,v-14,302,v+14);   // 床頭貼牆，床尾到牆留 60 cm
+ desk(280,350,520,394);R(345,382,380,410,.82,mFab);ward(280,670,518,718,1);   // 主臥衣櫃改推拉門（床尾空間不夠開門片）
+ // 第三房（無窗，左下）：衣櫃固定；家具依「第三房」選項
+ ward(465,735,518,815,1);if(H.R3==='bed'){bed(278,735,378,915,'t');H.nst(280,918,315,946)}   // 書桌原本擋住衣櫃門，拿掉
+ // 次臥（右側，窗戶朝工作陽台）
+ bed(818,562,1002,706,'r');ward(945,410,1000,520);
+ // 第三房選項（琴房／書房時，靠客廳那面牆改玻璃拉門）
  if(H.R3==='music'||H.R3==='study'){
   // 琴房：客廳側兩片玻璃拉門（電視牆那段保留）（胡桃木框、金色把手，可開關）＋直立式鋼琴、琴椅、書櫃
-  const ms=[],tk=v=>v*(1/H.s);R(812-T2/2-tk(.13),412,812-T2/2,596,.03,H.M.mGold,2.37);
-  for(let i=0;i<2;i++){const w=(592-418)/2,v0=418+i*w-2,v1=418+(i+1)*w+2,uc=812-T2/2-tk(.04+i*.045),t=tk(.02);
+  const ms=[],tk=v=>v*(1/H.s);R(520+T2/2,816,520+T2/2+tk(.13),952,.03,H.M.mGold,2.37);
+  for(let i=0;i<2;i++){const w=(947-822)/2,v0=822+i*w-2,v1=822+(i+1)*w+2,uc=520+T2/2+tk(.04+i*.045),t=tk(.02);
    const add=o=>{ms.push(o);return o};
    add(R(uc-t*.3,v0+tk(.04),uc+t*.3,v1-tk(.04),2.24,mGlass,.08));
    for(const[a,b]of[[v0,v0+tk(.04)],[v1-tk(.04),v1]])add(R(uc-t,a,uc+t,b,2.36,H.M.mWal,0));
    for(const y of[0,2.28])add(R(uc-t,v0,uc+t,v1,.08,H.M.mWal,y));add(R(uc-t,v0,uc+t,v1,.02,H.M.mWal,1.05));
-   add(R(uc-t-tk(.02),v1-tk(.1),uc-t,v1-tk(.08),.5,H.M.mGold,.85))
-   H.slide(ms,i*w)}}
- if(H.R3==='music'){
+   add(R(uc+t,v0+tk(.08),uc+t+tk(.02),v0+tk(.1),.5,H.M.mGold,.85))
+   H.slide(ms,-(1-i)*w)}}
+ if(H.R3==='music'){const DU=-552,DV=243,R=(a,b,c,d,...r)=>H.R(a+DU,b+DV,c+DU,d+DV,...r),PT0=H.PT,H2=Object.assign({},H,{RR:(a,b,c,d,...r)=>H.RR(a+DU,b+DV,c+DU,d+DV,...r),PT:(a,b)=>PT0(a+DU,b+DV)});{const H=H2;
   const mP=H.mm('mPiano',0x0a0a0c,{roughness:.12,metalness:.25}),gap=H.M.mGap||mDark;
   // 琴鍵：u0–u1 寬、vf 前緣、vb 後緣、y 高度（白鍵分隔線＋黑鍵）
   const kb=(u0,u1,vf,vb,y)=>{R(u0,vf,u1,vb,.02,mWhite,y);const n=Math.round((u1-u0)/3.4),w=(u1-u0)/n,vm=vf+(vb-vf)*.45;
@@ -708,23 +711,23 @@ const PLANS={
    for(const[u,v]of[[878,655],[958,655],[850,698],[986,698]])R(u-2,v-2,u+2,v+2,.78,mY);R(860,672,976,676,.03,mY,.3);
    for(const dv of[0,6]){R(900,630+dv,940,631.5+dv,.012,mY2,.9)}
    H.RR(890,585,945,612,.05,mY,.44,.015);for(const[u,v]of[[892,587],[940,587],[892,607],[940,607]])R(u,v,u+3,v+3,.44,mY)}
-  H.rug(830,520,1000,700);H.cab(965,540,1008,640,2.1,H.M.mWal);H.plant(985,520);
-  H.chair(828,525,880,585,'l');
+  }H.rug(285,770,455,940);H.cab(269,735,300,805,2.1,H.M.mWal);
  }else if(H.R3==='study'){
-  // 書房：右牆整面開放書牆（胡桃木＋書）、靠浴室牆的書桌與人體工學椅、閱讀單椅＋落地燈
+  // 書房：靠分戶牆整面開放書牆、靠外牆書桌＋辦公椅、閱讀單椅與落地燈
   const mB=H.M.mWal,bc=['mBk1',0x7a2e2e,'mBk2',0x2f4a6b,'mBk3',0xc9b48a,'mBk4',0x3d5a45,'mBk5',0xe8e2d6,'mBk6',0x1f1f22];const BK=[];for(let i=0;i<12;i+=2)BK.push(H.mm(bc[i],bc[i+1],{roughness:.8}));
-  const u0=966,u1=1008,v0=528,v1=706;R(u1-3,v0,u1,v1,2.3,mB);R(u0,v0,u1,v0+3,2.3,mB);R(u0,v1-3,u1,v1,2.3,mB);R(u0,v0,u1,v1,.1,mB);
+  const u0=269,u1=310,v0=727,v1=890;R(u0,v0,u0+3,v1,2.3,mB);R(u0,v0,u1,v0+3,2.3,mB);R(u0,v1-3,u1,v1,2.3,mB);R(u0,v0,u1,v1,.1,mB);
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  for(let y=.45,j=0;y<2.3;y+=.38,j++){R(u0,v0,u1,v1,.025,mB,y-.025);let v=v0+4;while(v<v1-8){const t=2.5+rnd()*3.5,h=.22+rnd()*.1;if(rnd()<.12){v+=8;continue}R(u0+5+rnd()*4,v,u1-4,v+t,h,BK[(rnd()*6)|0],y);v+=t+.3}}
-  R(838,652,962,705,.04,mB,.74);R(840,700,960,705,.74,mB);for(const u of[840,957])R(u,652,u+3,705,.74,mB);R(845,690,955,700,.35,mB,.04);
-  {const[x,z]=H.PT(900,640);H.cyl(.3,.3,.012,H.M.mDark,x,.47,z);H.cyl(.02,.02,.4,H.M.mSteel||H.M.mGold,x,.27,z);H.cyl(.22,.25,.02,H.M.mDark,x,.03,z)}
-  R(880,618,920,630,.08,H.M.mDark,.47);R(878,610,922,620,.45,H.M.mDark,.62);H.lamp(855,560,880,640);
-  R(890,668,925,690,.18,H.M.mDark,.78);R(870,692,945,697,.33,H.M.mDark,.85);R(935,670,950,690,.005,H.M.mWhite,.78);
-  H.rug(830,520,960,700);H.chair(828,440,890,500,'l');H.plant(940,430);
+  for(let y=.45;y<2.3;y+=.38){R(u0,v0,u1,v1,.025,mB,y-.025);let v=v0+4;while(v<v1-8){const t=2.5+rnd()*3.5,h=.22+rnd()*.1;if(rnd()<.12){v+=8;continue}R(u0+4,v,u1-5-rnd()*4,v+t,h,BK[(rnd()*6)|0],y);v+=t+.3}}
+  R(320,895,460,948,.04,mB,.74);R(320,943,460,948,.74,mB);for(const u of[320,457])R(u,895,u+3,948,.74,mB);
+  {const[x,z]=H.PT(390,870);H.cyl(.3,.3,.012,H.M.mDark,x,.47,z);H.cyl(.02,.02,.4,H.M.mSteel||H.M.mGold,x,.27,z);H.cyl(.22,.25,.02,H.M.mDark,x,.03,z)}
+  R(370,850,410,862,.45,H.M.mDark,.62);R(372,862,408,878,.08,H.M.mDark,.47);
+  R(375,905,410,935,.18,H.M.mDark,.78);R(372,938,445,943,.33,H.M.mDark,.85);R(415,905,440,925,.005,H.M.mWhite,.78);
+  H.rug(320,760,460,890);H.lamp(330,760,400,850);
  }else if(H.R3==='guest'){
-  // 客房：雙人床（150 cm）、床頭櫃、行李架、小書桌
-  bed(830,585,990,706,'b');H.nst(990,672,1008,704);desk(830,420,900,470);R(840,480,880,520,.45,mFab);R(905,540,955,570,.45,H.M.mWal);R(910,545,950,565,.25,H.M.mDark,.45);H.plant(990,560);
- }else bed(818,562,1002,706,'r');ward(945,410,1000,520);
+  // 客房：雙人床床頭靠分戶牆、床頭櫃
+  bed(270,814,462,947,'l');H.nst(270,780,300,810);   // 4.5 尺雙人床，避開衣櫃門前
+ }
+
  // 浴室：馬桶、淋浴、洗手台
  H.toilet(855,782);
  H.vanity(945,820,1008,904,'r');
@@ -735,7 +738,7 @@ const PLANS={
  R(912,168,1000,200,.6,mWhite);R(938,212,1000,275,.85,mWhite);{const[x,z]=PT(970,325);box(.45,.7,.45,mWhite,x,1.5,z)}
  // 陽台植栽、主臥陽台
  H.plant(300,260);
- lab('客廳',670,660);lab('餐廳',745,355);lab('廚房',660,230);lab('主臥',390,560);lab('次臥',330,850);lab('第三房',900,620);lab('浴室',910,800);lab('工作陽台',910,260);lab('花台',330,285);lab('玄關',755,900);
+ lab('客廳',670,660);lab('餐廳',745,355);lab('廚房',660,230);lab('主臥',390,560);lab('第三房',330,850);lab('次臥',900,620);lab('浴室',910,800);lab('工作陽台',910,260);lab('花台',330,285);lab('玄關',755,900);
   }},
  A1:{s:.0135,bb:[354,225,1204,896],c:[780,560],win:[800,318],rad:9,lt:[[840,450],[500,420],[800,800]],
   views:[['客廳',850,720,850,330],['餐廚',900,560,720,870],['主臥',560,505,420,330],['次臥',720,500,600,310],['第三房',620,620,420,760],['陽台',880,282,880,-300],['玄關',1180,780,800,600]],
@@ -756,7 +759,7 @@ const PLANS={
    bed(598,305,730,410,'l');desk(598,435,640,485);ward(683,425,738,517);
    sofa(827,311,935,350,'t');sofa(895,350,935,496,'r');rug(773,327,893,508);ctab(815,395,860,440);tv(746,365,766,475);H.chair(823,470,882,540,'b');H.lamp(912,505,837,417);plant(915,560);
    table(765,645,888,688);counter(645,850,808,894);fridge(811,840,866,894);H.ih(652,858,705,888);H.sink(760,858,805,888);
-   H.cab(877,873,1020,894,.9);H.cab(1027,827,1062,894,2.1);
+   H.cab(877,873,990,894,.9);H.cab(1027,827,1062,894,2.1);
    tub(356,535,408,635);toilet(450,605);H.vanity(470,600,520,638);
    H.vanity(660,600,710,640);toilet(686,682);R(712,700,762,704,2,mGlass);
    bed(413,654,511,773,'l');desk(515,738,588,775);ward(611,692,650,775);
@@ -782,10 +785,10 @@ const PLANS={
    bed(508,237,596,329,'t');desk(508,340,532,410);ward(586,340,621,418);
    toilet(660,330);H.vanity(632,372,680,416);R(630,237,655,290,WH,H.M.mWall);
    counter(602,127,780,160);H.ih(610,132,650,156);H.sink(725,132,770,156);H.cab(780,127,815,160,.9);fridge(818,171,854,225);
-   H.cab(1127,175,1173,229,2.1);H.cab(860,170,890,229,2.1);H.cab(970,170,1000,229,2.1);
-   table(778,310,822,418);if(DIN!=='bar')R(738,318,765,410,.45,mWood);H.cab(880,318,898,456,2.1);
+   H.cab(1127,175,1173,229,2.1,0,0,'t');H.cab(860,170,890,229,2.1,0,0,'t');H.cab(970,170,1000,229,2.1,0,0,'t');
+   table(778,310,822,418,-1);   // 動線：拿掉長凳、椅子放左側，右側留走道到客廳H.cab(880,318,898,456,2.1);
    sofa(708,533,745,687,'l');sofa(745,652,800,687,'b');ctab(782,585,818,620);rug(722,512,880,700);tv(883,548,898,640,'r');H.chair(752,478,813,537,'t');H.lamp(716,512,800,602);plant(885,505);
-   bed(373,572,485,675,'l');H.nst(371,545,395,568);H.nst(371,680,395,700);ward(523,490,562,700);
+   bed(373,572,485,675,'l');H.nst(371,545,395,568);H.nst(371,680,395,700);ward(523,490,562,700,1);
    bed(577,602,696,698,'r');desk(670,490,700,570);ward(566,490,600,595);
    tub(271,591,361,639);toilet(300,560);H.vanity(271,500,300,540);
    washer(392,180,430,222);R(500,128,560,145,.6,mWhite);plant(745,790);plant(890,790);
@@ -808,10 +811,10 @@ const PLANS={
    wall(922,660,922,840,T2,[[690,735,0,2.1]]);wall(922,660,1016,660,T2);wall(1016,660,1016,840,T2);wall(1016,660,1152,660,T2,[[1058,1100,0,2.1]]);wall(1152,664,1152,836,T2);wall(1152,664,1200,664,T2,[[1155,1198,0,2.1]]);wall(922,840,1016,840,T2);
    R(750,292,902,297,1.1,mGlass);R(745,292,750,364,1.1,mGlass);
    sofa(858,376,942,410,'t');sofa(902,410,942,544,'r');ctab(818,452,874,524);rug(786,396,938,568);tv(750,428,768,516);H.chair(830,548,890,607,'b');H.lamp(930,555,846,488);plant(925,578);
-   table(838,672,890,776);if(DIN!=='bar')R(802,672,826,776,.45,mWood);counter(830,784,918,824);H.cab(750,610,763,756,2.1);
+   table(830,672,880,776,1);   // 動線：拿掉左側長凳，留 90 cm 走道從玄關進客廳counter(830,784,918,824);H.cab(750,610,763,756,2.1);
    counter(765,904,922,962);fridge(706,904,762,962);H.ih(862,912,910,952);H.sink(770,912,818,952);H.cab(474,840,574,885,1.0);
    bed(952,370,1066,464,'l');desk(952,470,980,588);ward(1062,492,1100,596);
-   bed(1178,400,1296,500,'r');H.nst(1270,378,1298,398);H.nst(1270,502,1298,522);ward(1108,376,1146,596);desk(1214,604,1298,622);ward(1214,624,1298,662);
+   bed(1178,400,1296,500,'r');H.nst(1270,378,1298,398);H.nst(1270,502,1298,522);ward(1108,376,1146,596,1);desk(1214,604,1298,622);ward(1214,624,1298,662);
    tub(1306,432,1398,488);toilet(1362,520);H.vanity(1352,560,1398,600);
    H.vanity(974,664,1012,700);toilet(990,750);
    bed(1022,744,1130,834,'r');desk(1118,668,1148,732);ward(1020,668,1052,740);
@@ -820,7 +823,7 @@ const PLANS={
    lab('客廳',840,470);lab('餐廳',860,700);lab('廚房',800,880);lab('主臥',1180,550);lab('次臥',1020,520);lab('第三房',1080,790);lab('第四房',1230,780);lab('主浴',1350,600);lab('浴室',965,790);lab('工作陽台',1040,900);lab('玄關',560,795);lab('陽台',830,330);
   }},
  A6:{s:.0135,bb:[489,125,1378,829],c:[930,480],win:[865,690],rad:9,lt:[[860,600],[1230,600],[950,250]],
-  views:[['客廳',880,320,870,690],['餐廚',880,470,960,140],['主臥',1170,510,1290,690],['次臥',1100,520,1030,690],['第三房',1100,400,1300,270],['陽台',865,760,865,1300],['玄關',510,258,900,420]],
+  views:[['客廳',880,320,870,690],['餐廚',880,470,960,140],['主臥',1170,510,1290,690],['次臥',1050,520,1030,690],['第三房',1100,400,1300,270],['陽台',865,760,865,1300],['玄關',510,258,900,420]],
   build(H){const{R,floor,wall,glass,G,lab,WH,bed,sofa,ward,desk,table,tv,ctab,toilet,tub,counter,fridge,washer,rug,plant,col,T1,T2}=H;const{mWood,mWoodD,mMarble,mTileG,mTileB,mWhite,mFab,mGlass,mDark}=H.M;
    floor(489,222,851,295,mMarble);floor(489,152,570,222,mMarble);floor(851,133,1066,248,mMarble);floor(851,248,970,295,mMarble);floor(778,295,970,495,mMarble);floor(970,430,1209,495,mMarble);floor(782,495,982,702,mMarble);
    floor(1066,148,1300,248,mTileB);floor(970,248,1076,430,mTileG);floor(1076,248,1332,385,mWood);floor(1076,385,1150,430,mWood);floor(1209,387,1378,489,mTileG);
@@ -837,13 +840,13 @@ const PLANS={
    H.cab(493,156,566,215,2.1);H.cab(662,195,847,214,.9);
    fridge(855,137,912,180);counter(912,137,1062,180);H.sink(924,142,970,175);H.ih(1000,142,1055,175);H.cab(928,250,962,283,.9);
    R(1080,152,1140,170,.6,mWhite);washer(1250,200,1295,244);
-   table(851,337,962,392);if(DIN!=='bar')R(851,402,960,420,.45,mWood);
+   table(851,337,962,392,1);   // 動線：拿掉長凳、椅子放下側，上側留空間開電器櫃
    sofa(935,541,978,700,'r');sofa(900,656,935,695,'b');ctab(858,572,916,633);rug(843,522,939,687);tv(784,564,796,656);H.chair(867,475,928,535,'t');H.lamp(945,515,887,602);
    bed(1228,252,1328,379,'t');desk(1124,256,1228,283);ward(1080,252,1116,333);
    toilet(1025,335);H.vanity(1030,372,1070,420);
    tub(1316,391,1374,483);toilet(1288,412);H.vanity(1220,391,1268,425);
-   bed(1200,560,1328,668,'r');ward(1210,497,1328,522);H.nst(1300,538,1328,558);H.nst(1300,670,1328,690);desk(1135,560,1160,650);
-   bed(993,598,1120,698,'l');ward(988,500,1026,585);desk(1092,500,1124,590);
+   bed(1200,560,1328,668,'r');ward(1210,497,1328,522,1);H.nst(1300,538,1328,558);H.nst(1300,670,1328,690);desk(1135,560,1160,650);
+   bed(993,598,1120,698,'l');ward(988,500,1026,585);desk(1095,548,1128,596);   // 動線：書桌原本堵在房門口，移到右牆下段
    plant(790,800);plant(835,805);
    lab('客廳',860,620);lab('餐廳',900,380);lab('廚房',960,220);lab('主臥',1230,600);lab('次臥',1050,560);lab('第三房',1170,320);lab('浴室',1020,300);lab('主浴',1290,450);lab('工作陽台',1180,200);lab('玄關',560,260);lab('陽台',860,760);
   }}
@@ -857,14 +860,14 @@ const UPLAN=(()=>{const s=.0098,X=u=>-8.3+(u-262)*s,Z=v=>-12.4+(v-128)*s,K=(p,ua
   A1:['A1',K('A1',354,225,22.1,12.5)],A5:['A5',K('A5',1402,292,-22.1,12.5)],A9:['A9',K('A9',269,814,22.1,-12.5)],A6:['A6',K('A6',1378,829,-22.1,-12.5)]}})();
 function buildInterior(F,U){
  for(const o of [...IG.children]){if(o.isLight)continue;IG.remove(o);o.traverse(q=>{if(q.geometry&&!q.geometry.userData.keep)q.geometry.dispose()})}
- SLD=null;const CG=new T.Group();IG.add(CG);   // 天花板（降板、間照、嵌燈、吊燈），俯視時隱藏
+ SLD=null;const OB=window.__OB=[];const CG=new T.Group();IG.add(CG);   // 天花板（降板、間照、嵌燈、吊燈），俯視時隱藏
  const[pk,PT]=UPLAN[U],P=PLANS[pk],s=P.s,k=1/s,FY=PH+(F-5)*FH,WH=2.8,M=IM,R0=[];
  const box=(w,h,d,m,x,y,z)=>{w=Math.max(w,.01);d=Math.max(d,.01);const g=new T.BoxGeometry(w,h,d),t=m.userData&&m.userData.tile;
    if(t){const uv=g.attributes.uv,F=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]],ox=Math.random(),oy=Math.random();for(let i=0;i<uv.count;i++){const[a,b]=F[(i/4)|0];uv.setXY(i,uv.getX(i)*a/t+ox,uv.getY(i)*b/t+oy)}}
    const o=new T.Mesh(g,m);o.position.set(x,FY+y,z);IG.add(o);return o};
  const rb=(w,h,d,m,x,y,z,r,g=IG)=>{const o=new T.Mesh(rgeo(w,h,d,r),m);o.position.set(x,FY+y,z);g.add(o);return o};
  const R1=(u0,v0,u1,v1,h,m,y=0)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1);return box(Math.abs(x1-x0),h,Math.abs(z1-z0),m,(x0+x1)/2,y+h/2,(z0+z1)/2)};
- const RR=(u0,v0,u1,v1,h,m,y=0,r=.04)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1);return rb(Math.abs(x1-x0),h,Math.abs(z1-z0),m,(x0+x1)/2,y+h/2,(z0+z1)/2,r)};
+ const RR=(u0,v0,u1,v1,h,m,y=0,r=.04)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1);if(y<1&&y+h>.3)OB.push([u0,v0,u1,v1,null,m,h,y]);return rb(Math.abs(x1-x0),h,Math.abs(z1-z0),m,(x0+x1)/2,y+h/2,(z0+z1)/2,r)};
  const cbox=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,FY+y,z);CG.add(o);return o};
  const cyl=(r0,r1,h,m,x,y,z,g=IG)=>{const o=new T.Mesh(new T.CylinderGeometry(r0,r1,h,20),m);o.position.set(x,FY+y,z);g.add(o);return o};
  const deco=(u0,v0,u1,v1,room)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),xa=Math.min(x0,x1),xb=Math.max(x0,x1),za=Math.min(z0,z1),zb=Math.max(z0,z1),w=xb-xa,d=zb-za;if(w<.7||d<.7)return;
@@ -913,7 +916,7 @@ function buildInterior(F,U){
    const n=Math.max(2,Math.floor(((B-A)*s)/.75));
    for(let i=0;i<n;i++){const p=A+(B-A)*i/n+.01*k,q=A+(B-A)*(i+1)/n-.01*k,r=S(.2,.98);if(lr)RR(r[0],p,r[2],q,.13,M.mVel,.33,.06);else RR(p,r[1],q,r[3],.13,M.mVel,.33,.06);
      const h=.2*k,mm=(p+q)/2,rr=S(.24,.4);if(lr)RR(rr[0],mm-h,rr[2],mm+h,.36,i%2?M.mPink:M.mLinen,.45,.08);else RR(mm-h,rr[1],mm+h,rr[3],.36,i%2?M.mPink:M.mLinen,.45,.08)}};
- const chair=(u0,v0,u1,v1,bk)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),x=(x0+x1)/2,z=(z0+z1)/2,[bx,bz]=PT(...(bk==='t'?[(u0+u1)/2,v0]:bk==='b'?[(u0+u1)/2,v1]:bk==='l'?[u0,(v0+v1)/2]:[u1,(v0+v1)/2]));
+ const chair=(u0,v0,u1,v1,bk)=>{OB.push([u0,v0,u1,v1,null,'chair']);const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),x=(x0+x1)/2,z=(z0+z1)/2,[bx,bz]=PT(...(bk==='t'?[(u0+u1)/2,v0]:bk==='b'?[(u0+u1)/2,v1]:bk==='l'?[u0,(v0+v1)/2]:[u1,(v0+v1)/2]));
    // 單椅：皮革扶手單椅（座墊、傾斜靠背與靠墊、兩側扶手、金屬細腳），背面朝 bk 那側
    const a=Math.atan2(bx-x,bz-z),g=new T.Group();g.position.set(x,FY,z);g.rotation.y=a;IG.add(g);
    const pc=(w,h,d,m,px,py,pz,r=.03,rx=0)=>{const o=new T.Mesh(rgeo(w,h,d,r),m);o.position.set(px,py,pz);o.rotation.x=rx;g.add(o);return o};
@@ -928,33 +931,34 @@ function buildInterior(F,U){
  const ctab=(u0,v0,u1,v1)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),r=Math.min(Math.abs(x1-x0),Math.abs(z1-z0))/2,x=(x0+x1)/2,z=(z0+z1)/2;
    cyl(r,r,.035,M.mMarbleW,x,.42,z);cyl(r*.98,r*.98,.012,M.mGold,x,.4,z);cyl(.05,.14,.38,M.mGold,x,.2,z);
    cyl(r*.5,r*.5,.012,M.mGlass2,x+r*.8,.52,z+r*.35);cyl(r*.52,r*.52,.012,M.mGold,x+r*.8,.51,z+r*.35);cyl(.012,.012,.5,M.mGold,x+r*.8,.25,z+r*.35)};
- const ward=(u0,v0,u1,v1)=>{R(u0,v0,u1,v1,2.35,M.mOak);R(u0,v0,u1,v1,.03,M.mGold,2.35);LATE.push(()=>{const F=FR(u0,v0,u1,v1,backOf(u0,v0,u1,v1));doors(F,.02,2.35,.5)})};
+ const ward=(u0,v0,u1,v1,sl)=>{R(u0,v0,u1,v1,2.35,M.mOak);R(u0,v0,u1,v1,.03,M.mGold,2.35);LATE.push(()=>{const F=FR(u0,v0,u1,v1,backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r']));doors(F,.02,2.35,sl?.8:.5,!sl);if(sl)F.B(F.a0,F.a1,F.dep,F.dep+.03,.03,M.mGold,2.3);fz(F,sl?.12:.5,'衣櫃門')})};   // sl＝推拉門
  const desk=(u0,v0,u1,v1)=>{RR(u0,v0,u1,v1,.035,M.mWal,.72,.012);const c=.03*k;for(const[u,v]of[[u0+c,v0+c],[u1-c,v0+c],[u0+c,v1-c],[u1-c,v1-c]]){const[x,z]=PT(u,v);cyl(.012,.012,.72,M.mGold,x,.36,z)}};
  const pend=(u,v,big)=>{const[x,z]=PT(u,v);const hy=big?2.25:2.3,rr=big?.3:.24;cyl(.008,.008,WH-hy,M.mGold,x,(WH+hy)/2,z,CG);cyl(.06,.06,.06,M.mGold,x,hy,z,CG);
    for(let i=0;i<14;i++){const a=i*2.39996,e=Math.asin(1-2*(i+.5)/14),dx=Math.cos(e)*Math.cos(a),dy=Math.sin(e),dz=Math.cos(e)*Math.sin(a);
      const rod=new T.Mesh(new T.CylinderGeometry(.006,.006,rr,5),M.mGold);rod.position.set(x+dx*rr/2,FY+hy+dy*rr/2,z+dz*rr/2);rod.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx,dy,dz));CG.add(rod);
      const b=new T.Mesh(new T.SphereGeometry(.02,8,6),M.mLed);b.position.set(x+dx*rr,FY+hy+dy*rr,z+dz*rr);CG.add(b)}};
  // 餐廳：四人餐桌 或 中島吧台（右下「餐桌」按鈕切換，DIN）
- const dchair=(m,c,al,sd)=>{const w=.44*k,bt=.06*k,o=.3*k;   // 沿 al 軸位置 m、桌邊座標 c、sd=-1/1 在哪一側
+ const dchair=(m,c,al,sd)=>{const w=.44*k,bt=.06*k,o=.22*k;   // 沿 al 軸位置 m、桌邊座標 c、sd=-1/1 在哪一側
    const p=c+sd*o,pb=sd<0?p-w/2:p+w/2-bt;
    if(al){RR(m-w/2,p-w/2,m+w/2,p+w/2,.1,M.mLinen,.38,.04);RR(m-w/2,pb,m+w/2,pb+bt,.46,M.mLinen,.5,.03);R(m-.02*k,p-.02*k,m+.02*k,p+.02*k,.38,M.mGold)}
    else{RR(p-w/2,m-w/2,p+w/2,m+w/2,.1,M.mLinen,.38,.04);RR(pb,m-w/2,pb+bt,m+w/2,.46,M.mLinen,.5,.03);R(p-.02*k,m-.02*k,p+.02*k,m+.02*k,.38,M.mGold)}};
- const table=(u0,v0,u1,v1)=>{const al=(u1-u0)>=(v1-v0),cu=(u0+u1)/2,cv=(v0+v1)/2,h=k/2;
-   if(DIN==='bar'){LATE.push(()=>{const sd=backOf(u0,v0,u1,v1,al?['t','b']:['l','r']),Lm=Math.max(1.5,(al?u1-u0:v1-v0)*s),F=FR(...(al?[cu-Lm*h,v0,cu+Lm*h,v1]:[u0,cv-Lm*h,u1,cv+Lm*h]),sd),a0=F.a0,a1=F.a1,ac=F.ac;
+ const table=(u0,v0,u1,v1,only)=>{const al=(u1-u0)>=(v1-v0),cu=(u0+u1)/2,cv=(v0+v1)/2,h=k/2;
+   if(DIN==='bar'){LATE.push(()=>{const sd=backOf(u0,v0,u1,v1,al?['t','b']:['l','r']),Lm=Math.max(1.2,Math.min(1.6,(al?u1-u0:v1-v0)*s)),F=FR(...(al?[cu-Lm*h,v0,cu+Lm*h,v1]:[u0,cv-Lm*h,u1,cv+Lm*h]),sd),a0=F.a0,a1=F.a1,ac=F.ac;
      // 中島吧台：靠牆側是收納櫃，另一側檯面外伸 30 cm 放三張高腳椅；大理石瀑布檯面
      F.B(a0+.03*k,a1-.03*k,0,.4,.1,M.mDark,0);F.B(a0+.03*k,a1-.03*k,0,.4,.8,M.mWhite,.1);
      for(const a of[a0,a1-.03*k])F.B(a,a+.03*k,0,.65,.92,M.mMarbleW,0);F.B(a0,a1,0,.65,.05,M.mMarbleW,.92);F.B(a0+.03*k,a1-.03*k,.4,.405,.85,M.mWal,.05);
      F.B(a0+.04*k,a1-.04*k,.62,.64,.02,M.mGold,.22);
-     const n=3;for(let i=0;i<n;i++){const a=a0+(a1-a0)*(i+.5)/n,[x,z]=PT(...F.pt(a,.78));
+     const n=Lm<1.4?2:3;for(let i=0;i<n;i++){const a=a0+(a1-a0)*(i+.5)/n,[x,z]=PT(...F.pt(a,.78));{const[pu,pv]=F.pt(a,.78);OB.push([pu-.2*k,pv-.2*k,pu+.2*k,pv+.2*k])}
        cyl(.19,.18,.07,M.mLinen,x,.68,z);cyl(.2,.2,.012,M.mGold,x,.64,z);cyl(.022,.03,.63,M.mGold,x,.32,z);cyl(.2,.22,.02,M.mGold,x,.01,z);
        const ring=new T.Mesh(new T.TorusGeometry(.15,.008,6,24),M.mGold);ring.rotation.x=-Math.PI/2;ring.position.set(x,FY+.25,z);IG.add(ring);
        const bk=F.B(a-.16*k,a+.16*k,.92,.96,.22,M.mLinen,.74,.03)}
      for(const e of[-.4,.4]){const[pu,pv]=F.pt(ac+e*Lm*k*.6,.33);pend(pu,pv,false)}});return}
    // 四人餐桌：約 140×80 cm，長邊兩側各兩張椅
-   const Lm=Math.max(1.3,Math.min(1.5,(al?u1-u0:v1-v0)*s)),Dm=.8,a0=(al?cu:cv)-Lm*h,a1=(al?cu:cv)+Lm*h,b0=(al?cv:cu)-Dm*h,b1=(al?cv:cu)+Dm*h;
+   const Lm=Math.max(1.2,Math.min(1.5,(al?u1-u0:v1-v0)*s)),Dm=Math.max(.6,Math.min(.85,(al?v1-v0:u1-u0)*s)),a0=(al?cu:cv)-Lm*h,a1=(al?cu:cv)+Lm*h,b0=(al?cv:cu)-Dm*h,b1=(al?cv:cu)+Dm*h;
    if(al)RR(a0,b0,a1,b1,.04,M.mMarbleW,.72,.018);else RR(b0,a0,b1,a1,.04,M.mMarbleW,.72,.018);
    const c=.05*k;for(const[a,b]of[[a0+c,b0+c],[a1-2*c,b0+c],[a0+c,b1-2*c],[a1-2*c,b1-2*c]])al?R(a,b,a+c,b+c,.72,M.mGold):R(b,a,b+c,a+c,.72,M.mGold);
-   for(const f of[.27,.73])for(const sdd of[-1,1])dchair(a0+(a1-a0)*f,sdd<0?b0:b1,al,sdd);
+   // 餐椅：半收進桌下；會撞牆或撞到其他家具的位置就不放（例如靠牆、旁邊已有長凳）
+   const n0=OB.length;LATE.push(()=>{for(const f of[.27,.73])for(const sdd of[-1,1]){if(only&&sdd!==only)continue;const m=a0+(a1-a0)*f,c2=(sdd<0?b0:b1)+sdd*.22*k,w=.24*k,q=al?[m-w,c2-w,m+w,c2+w]:[c2-w,m-w,c2+w,m+w];if(!blocked(q,OB.slice(0,n0-5)))dchair(m,sdd<0?b0:b1,al,sdd)}});
    pend(cu,cv,true)};
  // 電視只有大面是螢幕，四邊與上下是黑色邊框（避免整台都在發光）
  const tvFace=o=>{const g=o.geometry.parameters,D=M.mDark,S=SCR.mat;o.material=g.width<g.depth?[S,S,D,D,D,D]:[D,D,D,D,S,S]};
@@ -962,13 +966,18 @@ function buildInterior(F,U){
    if(vert){const w=side==='l'?u0:u1-d,wp=side==='l'?u0-.06*k:u1+.02*k;tvFace(R(w,c-h,w+d,c+h,.72,M.mDark,.95));R(wp,c-L2,wp+.04*k,c+L2,2.4,M.mPanel);for(const e of[-1,1])R(wp+(side==='l'?.03*k:-.01*k),c+e*L2-.015*k,wp+(side==='l'?.05*k:.01*k),c+e*L2+.015*k,2.4,M.mGold)}
    else{const w=side==='t'?v0:v1-d,wp=side==='t'?v0-.06*k:v1+.02*k;tvFace(R(c-h,w,c+h,w+d,.72,M.mDark,.95));R(c-L2,wp,c+L2,wp+.04*k,2.4,M.mPanel)}};
  // ── 廚衛設備（依建案公開配備：Bosch 烤箱／洗碗機、Savgo IH 爐、櫻花倒 T 抽油煙機、V&B 衛浴、Panasonic 免治馬桶座；冰箱選 Panasonic NR-F552YT 65cm 六門）
- const WL=[],LATE=[],CNT=[];
+ const WL=[],LATE=[],CNT=[],FZ=window.__FZ=[];
+ const ovl=(a,b)=>Math.min(a[2],b[2])-Math.max(a[0],b[0])>1&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>1,nrm=o=>[Math.min(o[0],o[2]),Math.min(o[1],o[3]),Math.max(o[0],o[2]),Math.max(o[1],o[3])];
+ const blocked=(q,obs)=>obs.some(o=>ovl(q,nrm(o)))||WL.some(([o,p,b0,b1,t])=>{const tt=Math.max(t/2,1);return o==='h'?ovl(q,[b0,p-tt,b1,p+tt]):ovl(q,[p-tt,b0,p+tt,b1])});
+ // 櫃門／冰箱門前方的開門空間（給動線檢查用）
+ const fz=(F,dep,lab)=>{const a=F.pt(F.a0,F.dep+.02),b=F.pt(F.a1,F.dep+dep);FZ.push([...nrm([a[0],a[1],b[0],b[1]]),lab])};
  const mm=(n,c,o)=>M[n]||(M[n]=IM.M7(c,o));
  const mIH=mm('mIH',0x0c0c0e,{roughness:.08,metalness:.35}),mIHr=mm('mIHr3',0xb8bcc2,{roughness:.4,emissive:0x3a3a3a,side:T.DoubleSide}),mLedC=mm('mLedC',0x9fd3ff,{emissive:0x5fb0ff,side:T.DoubleSide}),mSinkIn=mm('mSinkIn',0x9a9ea3,{metalness:.55,roughness:.35}),
    mOven=mm('mOven',0x151518,{roughness:.12,metalness:.3}),mFrg=mm('mFrg',0xd9d2c5,{roughness:.5,metalness:.25}),mGap=mm('mGap',0x2a2826,{roughness:.9}),mLedB=mm('mLedB',0x9fd3ff,{emissive:0x5fb0ff}),
    mWhiteDS=M.mWhiteDS||(M.mWhiteDS=Object.assign(M.mWhite.clone(),{side:T.DoubleSide}));
- const wall=(u0,v0,u1,v1,t,ops)=>{WL.push(v0===v1?['h',v0,Math.min(u0,u1),Math.max(u0,u1),t]:['v',u0,Math.min(v0,v1),Math.max(v0,v1),t]);return wall0(u0,v0,u1,v1,t,ops)};
- const R=(u0,v0,u1,v1,h,m,y=0)=>{if(m===M.mWall&&h>=WH-.01){WL.push(['h',v0,u0,u1,0],['h',v1,u0,u1,0],['v',u0,v0,v1,0],['v',u1,v0,v1,0])}return R1(u0,v0,u1,v1,h,m,y)};
+ const wall=(u0,v0,u1,v1,t,ops)=>{if(ops){const lo=v0===v1?Math.min(u0,u1):Math.min(v0,v1),hi=v0===v1?Math.max(u0,u1):Math.max(v0,v1),need=.8*k;ops=ops.map(o=>{if(o[2]>0||o[3]>2.2||o[1]-o[0]>=need)return o;const c=(o[0]+o[1])/2;let a=c-need/2,b=c+need/2;if(a<lo+2){b+=lo+2-a;a=lo+2}if(b>hi-2){a-=b-(hi-2);b=hi-2}return[Math.max(lo+2,a),b,o[2],o[3]]})}   // 室內門淨寬至少 80 cm
+ WL.push(v0===v1?['h',v0,Math.min(u0,u1),Math.max(u0,u1),t]:['v',u0,Math.min(v0,v1),Math.max(v0,v1),t]);return wall0(u0,v0,u1,v1,t,ops)};
+ const R=(u0,v0,u1,v1,h,m,y=0)=>{const ob=y<1&&y+h>.3;if(m===M.mWall&&h>=WH-.01){WL.push(['h',v0,u0,u1,0],['h',v1,u0,u1,0],['v',u0,v0,v1,0],['v',u1,v0,v1,0])}{const o=R1(u0,v0,u1,v1,h,m,y);if(ob)OB.push([u0,v0,u1,v1,o,m,h,y]);return o}};
  // 找矩形哪一邊最靠牆（＝背面）
  const backOf=(u0,v0,u1,v1,only)=>{let best='t',bd=1e9;const ov=(a0,a1,b0,b1)=>Math.min(a1,b1)-Math.max(a0,b0);
    for(const[sd,ax,c,a0,a1]of[['t','h',v0,u0,u1],['b','h',v1,u0,u1],['l','v',u0,v0,v1],['r','v',u1,v0,v1]]){if(only&&!only.includes(sd))continue;
@@ -1010,12 +1019,12 @@ function buildInterior(F,U){
    if(c){const D=F.dep;F.B(ac-.3*k,ac+.3*k,D,D+.01,.6,mOven,.16);F.B(ac-.29*k,ac+.29*k,D+.01,D+.014,.06,M.mSteel,.7);F.B(ac-.05*k,ac+.05*k,D+.014,D+.016,.025,mLedB,.715);
      F.B(ac-.24*k,ac+.24*k,D+.03,D+.05,.02,M.mSteel,.62);for(const e of[-.2,.2])F.B(ac+e*k-.01*k,ac+e*k+.01*k,D+.01,D+.04,.015,M.mSteel,.622)}})};
  // 冰箱＋冰箱高櫃（側板、上方吊櫃與廚具同材質）：Panasonic NR-F552YT 寬 65、高 185、深 70 cm
- const fridge=(u0,v0,u1,v1)=>LATE.push(()=>{const sd=backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd),W=Math.abs(F.a1-F.a0)*s,cw=Math.max(W,.71),ac=F.ac,h=cw/2*k,D=Math.max(F.dep,.62);
+ const fridge=(u0,v0,u1,v1)=>LATE.push(()=>{const sd=backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd);fz(F,.6,'冰箱門');const W=Math.abs(F.a1-F.a0)*s,cw=Math.max(W,.71),ac=F.ac,h=cw/2*k,D=Math.max(F.dep,.62);
    F.B(ac-h,ac-h+.025*k,0,D+.02,WH-.02,M.mWhite);F.B(ac+h-.025*k,ac+h,0,D+.02,WH-.02,M.mWhite);F.B(ac-h,ac+h,0,D+.02,WH-1.92,M.mWhite,1.92);F.B(ac-.002*k,ac+.002*k,D+.02,D+.024,WH-1.96,mGap,1.94);
    F.B(ac-h,ac+h,D+.02,D+.032,.012,M.mGold,1.925);
    const fw=.65/2*k,fd=Math.min(.68,D),y0=.04;F.B(ac-fw,ac+fw,.02,fd,1.85,mFrg,y0,.01);
-   const fz=fd+.002;for(const[a0,a1,b0,b1]of[[-1,1,.83,.836],[-1,1,.43,.436],[-1,1,1.14,1.146],[-.003,.003,1.146,1.85],[-.003,.003,.836,1.14]])F.B(ac+a0*fw,ac+a1*fw,fz-.01,fz,b1-b0,mGap,y0+b0);
-   F.B(ac-.06*k,ac+.06*k,fz-.01,fz+.002,.014,mLedB,y0+1.4)});
+   const fz2=fd+.002;for(const[a0,a1,b0,b1]of[[-1,1,.83,.836],[-1,1,.43,.436],[-1,1,1.14,1.146],[-.003,.003,1.146,1.85],[-.003,.003,.836,1.14]])F.B(ac+a0*fw,ac+a1*fw,fz2-.01,fz2,b1-b0,mGap,y0+b0);
+   F.B(ac-.06*k,ac+.06*k,fz2-.01,fz2+.002,.014,mLedB,y0+1.4)});
  const vanity=(u0,v0,u1,v1,sd0)=>{R(u0,v0,u1,v1,.012,M.mDark,.14);LATE.push(()=>{const sd=sd0||backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd),D=F.dep,ac=F.ac,W=Math.abs(F.a1-F.a0)*s;
    // V&B 風格：懸吊木作浴櫃＋白色檯面＋檯上圓形盆＋龍頭＋鏡櫃
    F.B(F.a0,F.a1,0,D,.6,M.mOak,.16);F.B(F.a0,F.a1,0,D+.01,.05,M.mWhite,.76);F.B(ac-.002*k,ac+.002*k,D,D+.004,.56,mGap,.18);
@@ -1033,7 +1042,7 @@ function buildInterior(F,U){
  const doors=(F,y0,y1,dw=.45,hand=1)=>{const L=Math.abs(F.a1-F.a0)*s,n=Math.max(1,Math.round(L/dw)),D=F.dep,lo=Math.min(F.a0,F.a1),hi=Math.max(F.a0,F.a1);
    for(let i=1;i<n;i++){const a=lo+(hi-lo)*i/n;F.B(a-.002*k,a+.002*k,D,D+.004,y1-y0-.02,mGap,y0+.01)}
    if(hand)for(let i=0;i<n;i++){const a=lo+(hi-lo)*(i+(i%2?.12:.88))/n,hy=y1-y0>1.2?Math.min(1.25,y0+.9):y1-.12;F.B(a-.008*k,a+.008*k,D,D+.025,y1-y0>1.2?.35:.012,M.mGold,y1-y0>1.2?hy-.17:hy)}};
- const cab=(u0,v0,u1,v1,h,m,niche)=>LATE.push(()=>{const sd=backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd),D=F.dep,mm2=m||M.mLac;
+ const cab=(u0,v0,u1,v1,h,m,niche,sd0)=>LATE.push(()=>{const sd=sd0||backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r']),F=FR(u0,v0,u1,v1,sd),D=F.dep,mm2=m||M.mLac;fz(F,.45,'櫃門');
    F.B(F.a0,F.a1,0,D-.03,.08,M.mDark,0);F.B(F.a0,F.a1,0,D,h-.08,mm2,.08);F.B(F.a0,F.a1,D,D+.004,.004,mGap,h-.01);
    if(niche&&h>1.6){F.B(F.a0+.02*k,F.a1-.02*k,D-.33,D+.002,.3,M.mWal,.95);F.B(F.a0+.02*k,F.a1-.02*k,D-.32,D+.003,.01,mLedB,1.235);doors(F,.08,.95);doors(F,1.25,h)}
    else doors(F,.08,h)});
@@ -1787,7 +1796,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.2136', NOTE = "第三房可切換臥室／琴房／書房／客房", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.2155', NOTE = "次臥/第三房位置更正；依動線檢查調整各戶家具（門寬、櫃門、餐椅、推拉衣櫃）", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
