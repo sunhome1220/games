@@ -61,8 +61,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 #unitp p{margin:4px 2px 0;font-size:11.5px;color:#d8d2c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bmin{margin-left:auto;font-size:16px!important;padding:0 10px!important}
 #bar.min #unitp,#bar.min #views,#bar.min #stylep{display:none!important}
-#stylep{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px;padding:6px;border-radius:12px;background:rgba(16,20,26,.82);backdrop-filter:blur(8px)}
-#stylep[hidden]{display:none}#stylep::-webkit-scrollbar{display:none}
+#stylep{display:flex;flex-direction:column;gap:6px;margin:0 0 6px;padding:6px 6px 6px 8px;border-radius:12px;background:rgba(16,20,26,.82);backdrop-filter:blur(8px)}
+#stylep[hidden]{display:none}#stylep .row{display:flex;align-items:center;gap:6px}#stylep .row>span{flex:none;width:30px;color:#cbb58a;font:600 12px "Noto Sans TC",sans-serif}#stylep .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0}#stylep .chips::-webkit-scrollbar{display:none}
 #stylep button{flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 6px;border-radius:17px;border:1px solid rgba(255,255,255,.35);background:none;color:#fff;font:600 13px "Noto Sans TC",sans-serif;cursor:pointer}
 #stylep button.on{background:#b8955a;border-color:#b8955a;color:#1a1408}
 #stylep b{display:inline-flex;width:22px;height:22px;border-radius:11px;overflow:hidden;border:1px solid rgba(255,255,255,.6)}#stylep b i{flex:1}
@@ -104,7 +104,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
       <div class="ug" role="group" aria-label="戶號"><button data-u="A1">A1</button><button data-u="A2">A2</button><button data-u="A3">A3</button><button data-u="A5">A5</button><i>｜</i><button data-u="A9">A9</button><button data-u="A8">A8</button><button data-u="A7" class="on">A7</button><button data-u="A6">A6</button></div></div>
       <p id="ufc"></p>
     </div>
-    <div id="stylep" hidden role="group" aria-label="室內設計風格"></div>
+    <div id="stylep" hidden role="group" aria-label="裝潢選項"><div class="row"><span>風格</span><div class="chips" id="stylec"></div></div><div class="row"><span>餐廳</span><div class="chips"><button data-d="table">四人餐桌</button><button data-d="bar">中島吧台</button></div></div><div class="row"><span>大門</span><div class="chips"><button id="v-udoor">開大門</button></div></div></div>
     <div id="tabs" role="tablist">
       <button data-tab="ext" class="on">外觀</button><button data-tab="nbh">周邊</button><button data-tab="fac">公設</button><button data-tab="vw">景觀</button><button data-tab="a7">室內格局</button><button id="bmin" aria-label="收合控制列" title="收合／展開">▾</button>
     </div>
@@ -124,8 +124,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
       <button id="v-drive" data-g="fac">車道出入口</button>
       <button id="v-rooftop" data-g="fac">頂樓配置</button>
       <button id="v-iplan" data-g="a7">格局俯視</button>
-      <button id="v-udoor" data-g="a7">開大門</button>
-      <button id="v-style" data-g="a7">風格：樣品屋 ▴</button>
+      <button id="v-style" data-g="a7">裝潢 ▴</button>
       <button id="v-i0" data-g="a7"></button>
       <button id="v-i1" data-g="a7"></button>
       <button id="v-i2" data-g="a7"></button>
@@ -731,7 +730,7 @@ const PLANS={
    toilet(660,330);H.vanity(632,372,680,416);R(630,237,655,290,WH,H.M.mWall);
    counter(602,127,780,160);H.ih(610,132,650,156);H.sink(725,132,770,156);R(780,127,815,160,.9,mWood);fridge(818,171,854,225);
    R(1127,175,1173,229,2.1,mWood);R(860,170,890,229,2.1,mWood);R(970,170,1000,229,2.1,mWood);
-   table(778,310,822,418);R(738,318,765,410,.45,mWood);R(880,318,898,456,2.1,mWood);
+   table(778,310,822,418);if(DIN!=='bar')R(738,318,765,410,.45,mWood);R(880,318,898,456,2.1,mWood);
    sofa(708,533,745,687,'l');sofa(745,652,800,687,'b');ctab(782,585,818,620);rug(722,512,880,700);tv(883,548,898,640,'r');H.chair(752,478,813,537,'t');H.lamp(716,512,800,602);plant(885,505);
    bed(373,572,485,675,'l');H.nst(371,545,395,568);H.nst(371,680,395,700);ward(523,490,562,700);
    bed(577,602,696,698,'r');desk(670,490,700,570);ward(566,490,600,595);
@@ -756,7 +755,7 @@ const PLANS={
    wall(922,660,922,840,T2,[[690,735,0,2.1]]);wall(922,660,1016,660,T2);wall(1016,660,1016,840,T2);wall(1016,660,1152,660,T2,[[1058,1100,0,2.1]]);wall(1152,664,1152,836,T2);wall(1152,664,1200,664,T2,[[1155,1198,0,2.1]]);wall(922,840,1016,840,T2);
    R(750,292,902,297,1.1,mGlass);R(745,292,750,364,1.1,mGlass);
    sofa(858,376,942,410,'t');sofa(902,410,942,544,'r');ctab(818,452,874,524);rug(786,396,938,568);tv(750,428,768,516);H.chair(830,548,890,607,'b');H.lamp(930,555,846,488);plant(925,578);
-   table(838,672,890,776);R(802,672,826,776,.45,mWood);counter(830,784,918,824);R(750,610,763,756,2.1,mWood);
+   table(838,672,890,776);if(DIN!=='bar')R(802,672,826,776,.45,mWood);counter(830,784,918,824);R(750,610,763,756,2.1,mWood);
    counter(765,904,922,962);fridge(706,904,762,962);H.ih(862,912,910,952);H.sink(770,912,818,952);R(474,840,574,885,1.0,mWood);
    bed(952,370,1066,464,'l');desk(952,470,980,588);ward(1062,492,1100,596);
    bed(1178,400,1296,500,'r');H.nst(1270,378,1298,398);H.nst(1270,502,1298,522);ward(1108,376,1146,596);desk(1214,604,1298,622);ward(1214,624,1298,662);
@@ -785,7 +784,7 @@ const PLANS={
    R(493,156,566,215,2.1,mWood);R(662,195,847,214,.9,mWood);
    fridge(855,137,912,180);counter(912,137,1062,180);H.sink(924,142,970,175);H.ih(1000,142,1055,175);R(928,250,962,283,.9,mWood);
    R(1080,152,1140,170,.6,mWhite);washer(1250,200,1295,244);
-   table(851,337,962,392);R(851,402,960,420,.45,mWood);
+   table(851,337,962,392);if(DIN!=='bar')R(851,402,960,420,.45,mWood);
    sofa(935,541,978,700,'r');sofa(900,656,935,695,'b');ctab(858,572,916,633);rug(843,522,939,687);tv(784,564,796,656);H.chair(867,475,928,535,'t');H.lamp(945,515,887,602);
    bed(1228,252,1328,379,'t');desk(1124,256,1228,283);ward(1080,252,1116,333);
    toilet(1025,335);H.vanity(1030,372,1070,420);
@@ -799,7 +798,7 @@ const PLANS={
 // 戶號→平面圖與座標換算
 // 各戶大門（鉸鏈端 u,v → 另一端 u,v），依家配圖的入口開口
 Object.entries({A2:[705,955,805,955],A1:[1204,748,1204,812],A9:[1185,240,1185,302],A5:[466,765,466,832],A6:[489,225,489,292]}).forEach(([k,d])=>PLANS[k].door=d);
-let UD=null;
+let UD=null;let DIN=(()=>{try{return localStorage.getItem('qiaolian-dining')||'table'}catch(_){return'table'}})();
 const UPLAN=(()=>{const s=.0098,X=u=>-8.3+(u-262)*s,Z=v=>-12.4+(v-128)*s,K=(p,ua,va,xa,za)=>{const s=PLANS[p].s;return(u,v)=>[xa-(u-ua)*s,za-(v-va)*s]};
  return{A7:['A2',(u,v)=>[X(u),Z(v)]],A8:['A2',(u,v)=>[-X(u),Z(v)]],A2:['A2',(u,v)=>[-X(u),-Z(v)]],A3:['A2',(u,v)=>[X(u),-Z(v)]],
   A1:['A1',K('A1',354,225,22.1,12.5)],A5:['A5',K('A5',1402,292,-22.1,12.5)],A9:['A9',K('A9',269,814,22.1,-12.5)],A6:['A6',K('A6',1378,829,-22.1,-12.5)]}})();
@@ -882,11 +881,28 @@ function buildInterior(F,U){
    for(let i=0;i<14;i++){const a=i*2.39996,e=Math.asin(1-2*(i+.5)/14),dx=Math.cos(e)*Math.cos(a),dy=Math.sin(e),dz=Math.cos(e)*Math.sin(a);
      const rod=new T.Mesh(new T.CylinderGeometry(.006,.006,rr,5),M.mGold);rod.position.set(x+dx*rr/2,FY+hy+dy*rr/2,z+dz*rr/2);rod.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx,dy,dz));CG.add(rod);
      const b=new T.Mesh(new T.SphereGeometry(.02,8,6),M.mLed);b.position.set(x+dx*rr,FY+hy+dy*rr,z+dz*rr);CG.add(b)}};
- const table=(u0,v0,u1,v1)=>{RR(u0,v0,u1,v1,.04,M.mMarbleW,.72,.018);const c=.05*k;for(const[u,v]of[[u0+c,v0+c],[u1-2*c,v0+c],[u0+c,v1-2*c],[u1-2*c,v1-2*c]])R(u,v,u+c,v+c,.72,M.mGold);
-   const along=(u1-u0)>=(v1-v0),L=along?u1-u0:v1-v0,n=Math.max(1,Math.floor(L*s/.6)),w=.44*k,bt=.06*k;
-   for(let i=0;i<n;i++){const m=(along?u0:v0)+L*(i+.5)/n;for(const sd of[-1,1]){if(along){const v=sd<0?v0-.28*k:v1+.28*k,vb=sd<0?v-w/2:v+w/2-bt;RR(m-w/2,v-w/2,m+w/2,v+w/2,.1,M.mLinen,.38,.04);RR(m-w/2,vb,m+w/2,vb+bt,.46,M.mLinen,.5,.03);R(m-.02*k,v-.02*k,m+.02*k,v+.02*k,.38,M.mGold)}
-     else{const u=sd<0?u0-.28*k:u1+.28*k,ub=sd<0?u-w/2:u+w/2-bt;RR(u-w/2,m-w/2,u+w/2,m+w/2,.1,M.mLinen,.38,.04);RR(ub,m-w/2,ub+bt,m+w/2,.46,M.mLinen,.5,.03);R(u-.02*k,m-.02*k,u+.02*k,m+.02*k,.38,M.mGold)}}}
-   pend((u0+u1)/2,(v0+v1)/2,L*s>1.1)};
+ // 餐廳：四人餐桌 或 中島吧台（右下「餐桌」按鈕切換，DIN）
+ const dchair=(m,c,al,sd)=>{const w=.44*k,bt=.06*k,o=.3*k;   // 沿 al 軸位置 m、桌邊座標 c、sd=-1/1 在哪一側
+   const p=c+sd*o,pb=sd<0?p-w/2:p+w/2-bt;
+   if(al){RR(m-w/2,p-w/2,m+w/2,p+w/2,.1,M.mLinen,.38,.04);RR(m-w/2,pb,m+w/2,pb+bt,.46,M.mLinen,.5,.03);R(m-.02*k,p-.02*k,m+.02*k,p+.02*k,.38,M.mGold)}
+   else{RR(p-w/2,m-w/2,p+w/2,m+w/2,.1,M.mLinen,.38,.04);RR(pb,m-w/2,pb+bt,m+w/2,.46,M.mLinen,.5,.03);R(p-.02*k,m-.02*k,p+.02*k,m+.02*k,.38,M.mGold)}};
+ const table=(u0,v0,u1,v1)=>{const al=(u1-u0)>=(v1-v0),cu=(u0+u1)/2,cv=(v0+v1)/2,h=k/2;
+   if(DIN==='bar'){LATE.push(()=>{const sd=backOf(u0,v0,u1,v1,al?['t','b']:['l','r']),Lm=Math.max(1.5,(al?u1-u0:v1-v0)*s),F=FR(...(al?[cu-Lm*h,v0,cu+Lm*h,v1]:[u0,cv-Lm*h,u1,cv+Lm*h]),sd),a0=F.a0,a1=F.a1,ac=F.ac;
+     // 中島吧台：靠牆側是收納櫃，另一側檯面外伸 30 cm 放三張高腳椅；大理石瀑布檯面
+     F.B(a0+.03*k,a1-.03*k,0,.4,.1,M.mDark,0);F.B(a0+.03*k,a1-.03*k,0,.4,.8,M.mWhite,.1);
+     for(const a of[a0,a1-.03*k])F.B(a,a+.03*k,0,.65,.92,M.mMarbleW,0);F.B(a0,a1,0,.65,.05,M.mMarbleW,.92);F.B(a0+.03*k,a1-.03*k,.4,.405,.85,M.mWal,.05);
+     F.B(a0+.04*k,a1-.04*k,.62,.64,.02,M.mGold,.22);
+     const n=3;for(let i=0;i<n;i++){const a=a0+(a1-a0)*(i+.5)/n,[x,z]=PT(...F.pt(a,.78));
+       cyl(.19,.18,.07,M.mLinen,x,.68,z);cyl(.2,.2,.012,M.mGold,x,.64,z);cyl(.022,.03,.63,M.mGold,x,.32,z);cyl(.2,.22,.02,M.mGold,x,.01,z);
+       const ring=new T.Mesh(new T.TorusGeometry(.15,.008,6,24),M.mGold);ring.rotation.x=-Math.PI/2;ring.position.set(x,FY+.25,z);IG.add(ring);
+       const bk=F.B(a-.16*k,a+.16*k,.92,.96,.22,M.mLinen,.74,.03)}
+     for(const e of[-.4,.4]){const[pu,pv]=F.pt(ac+e*Lm*k*.6,.33);pend(pu,pv,false)}});return}
+   // 四人餐桌：約 140×80 cm，長邊兩側各兩張椅
+   const Lm=Math.max(1.3,Math.min(1.5,(al?u1-u0:v1-v0)*s)),Dm=.8,a0=(al?cu:cv)-Lm*h,a1=(al?cu:cv)+Lm*h,b0=(al?cv:cu)-Dm*h,b1=(al?cv:cu)+Dm*h;
+   if(al)RR(a0,b0,a1,b1,.04,M.mMarbleW,.72,.018);else RR(b0,a0,b1,a1,.04,M.mMarbleW,.72,.018);
+   const c=.05*k;for(const[a,b]of[[a0+c,b0+c],[a1-2*c,b0+c],[a0+c,b1-2*c],[a1-2*c,b1-2*c]])al?R(a,b,a+c,b+c,.72,M.mGold):R(b,a,b+c,a+c,.72,M.mGold);
+   for(const f of[.27,.73])for(const sdd of[-1,1])dchair(a0+(a1-a0)*f,sdd<0?b0:b1,al,sdd);
+   pend(cu,cv,true)};
  // 電視只有大面是螢幕，四邊與上下是黑色邊框（避免整台都在發光）
  const tvFace=o=>{const g=o.geometry.parameters,D=M.mDark,S=SCR.mat;o.material=g.width<g.depth?[S,S,D,D,D,D]:[D,D,D,D,S,S]};
  const tv=(u0,v0,u1,v1,side='l')=>{const vert=(v1-v0)>(u1-u0),c=vert?(v0+v1)/2:(u0+u1)/2,h=.65*k,d=.04*k,P2=.45*k,L2=(vert?v1-v0:u1-u0)/2+.4*k;RR(u0,v0,u1,v1,.32,M.mWal,.14,.02);
@@ -1555,7 +1571,7 @@ const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.
 };
 let anim=null;
 function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1:new T.Vector3(...v.p),t1:new T.Vector3(...v.t)};
-  document.querySelectorAll('#views button:not(#v-door):not(#v-udoor):not(#v-style)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();DIM.visible=k==='width';IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
+  document.querySelectorAll('#views button:not(#v-door):not(#v-udoor):not(#v-style):not(#v-din)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();DIM.visible=k==='width';IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
   document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;hud.classList.toggle('dh',dh)}ufc()}
 let curK='hero';const isI=k=>/^i(plan|\d)$/.test(k);
 function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`}
@@ -1575,6 +1591,8 @@ document.getElementById('bmin').addEventListener('click',e=>{const m=document.ge
 document.getElementById('fdn').addEventListener('click',()=>{UF=Math.max(5,UF-1);setUnit()});
 document.getElementById('fup').addEventListener('click',()=>{UF=Math.min(35,UF+1);setUnit()});
 document.querySelectorAll('#unitp .ug button').forEach(b=>b.addEventListener('click',()=>{UU=b.dataset.u;setUnit()}));
+function setDin(d,init){DIN=d;try{localStorage.setItem('qiaolian-dining',d)}catch(_){}document.querySelectorAll('#stylep button[data-d]').forEach(b=>b.classList.toggle('on',b.dataset.d===d));if(!init){setUnit(true);if(isI(curK))go(curK)}}
+setDin(DIN,1);
 let curT='ext';function saveV(){try{localStorage.setItem('qiaolian-view',JSON.stringify({k:curK,t:curT,F:UF,U:UU,n:night}))}catch(_){}}
 function tab(t){curT=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('hide',!b.dataset.g.split(' ').includes(t)));document.getElementById('views').scrollLeft=0}
 document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));tab('ext');
@@ -1597,10 +1615,10 @@ let STYK='show';
 function applyStyle(k){const st=STY.find(x=>x.k===k)||STY[0];STYK=st.k;
  for(const[n,o]of Object.entries(S0)){const m=IM[n],[c,x={}]=st.m[n]||[];m.color.set(c!=null?c:o.c).convertSRGBToLinear();if(m.emissive)m.emissive.set(x.emissive!=null?x.emissive:o.e).convertSRGBToLinear();m.__lin=1;
   m.metalness=x.metalness!=null?x.metalness:o.mt;m.roughness=x.roughness!=null?x.roughness:o.ro;const mp=x.map?IM[x.map].map:o.map;if(m.map!==mp){m.map=mp;m.needsUpdate=true}}
- document.getElementById('v-style').textContent='風格：'+st.n+' ▴';document.querySelectorAll('#stylep button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}}
+ document.querySelectorAll('#stylec button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}}
 {const sp=document.getElementById('stylep'),sb=document.getElementById('v-style');
- sp.innerHTML=STY.map(x=>`<button data-s="${x.k}"><b>${x.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</b>${x.n}</button>`).join('');
- sp.addEventListener('click',e=>{const b=e.target.closest('button');if(b)applyStyle(b.dataset.s)});
+ document.getElementById('stylec').innerHTML=STY.map(x=>`<button data-s="${x.k}"><b>${x.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</b>${x.n}</button>`).join('');
+ sp.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.s)applyStyle(b.dataset.s);if(b&&b.dataset.d)setDin(b.dataset.d)});
  sb.addEventListener('click',()=>{sp.hidden=!sp.hidden;sb.classList.toggle('on',!sp.hidden)});
  document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab!=='a7'){sp.hidden=true;sb.classList.remove('on')}}));
  let s0='show';try{s0=localStorage.getItem('qiaolian-style')||'show'}catch(_){}applyStyle(s0)}
@@ -1705,7 +1723,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.2051', NOTE = "客廳單椅改成皮革扶手單椅（座墊、靠背、扶手、細腳）", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.2103', NOTE = "餐廳可切換四人餐桌／中島吧台；裝潢選項（風格、餐廳、大門）收進「裝潢」面板", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {

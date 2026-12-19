@@ -1,4 +1,4 @@
 // 由 tools/sync.sh 產生，請勿手動修改
-const VERSION = '2026-12-19.2051';
-const HASH = '3ec71cac';
-const NOTE = "客廳單椅改成皮革扶手單椅（座墊、靠背、扶手、細腳）";
+const VERSION = '2026-12-19.2103';
+const HASH = 'd77f8450';
+const NOTE = "餐廳可切換四人餐桌／中島吧台；裝潢選項（風格、餐廳、大門）收進「裝潢」面板";
