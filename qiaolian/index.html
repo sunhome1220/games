@@ -1021,16 +1021,18 @@ const RDY=-Math.atan2(RD[1],RD[0]);
      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();S.add(new T.Mesh(g,new T.MeshStandardMaterial({color:0xb9b3a6,roughness:.9,side:T.DoubleSide})))}};
  island(sA,gapS[0][0]-2);island(gapS[0][1]+2,sMed);
  for(let s=gapS[0][1]+20;s<sMed;s+=36){const q=Q(s,0);add(new T.CylinderGeometry(.09,.13,10,8),poleM,q.x,5,q.z);for(const d of[-1,1]){const a=Q(s,d*1.6),h=Q(s,d*3.1);add(new T.BoxGeometry(.1,.1,3.2),poleM,(q.x+a.x)/2,9.8,(q.z+a.z)/2,{ry:q.ry});add(new T.BoxGeometry(.8,.18,.4),poleM,h.x,9.75,h.z,{ry:q.ry})}}
- for(let s=sA;s<sB;s+=2){if(inGap(s+1))continue;for(const v of[-10.5,10.5])mk(s+1,v,2,.15,wM)}                                                        // 路邊線
- for(let s=sA;s<sB;s+=10){if(inGap(s+2))continue;for(const v of[-3.9,3.9,-7.2,7.2])mk(s+2,v,4,.15,wM)}                                               // 車道虛線
+ for(let s=sA;s<sB;s+=2){if(inGap(s+1))continue;for(const v of[-9.6,9.6,-12.7,12.7])mk(s+1,v,2,.15,wM)}                                              // 機慢車道線、路邊線（依 2025/5 街景：每向 3 車道＋機慢車道）
+ for(let s=sA;s<sB;s+=10){if(inGap(s+2))continue;for(const v of[-3.6,3.6,-6.6,6.6])mk(s+2,v,4,.15,wM)}                                               // 車道虛線
  for(let s=sMed;s<sB;s+=10){if(inGap(s+2))continue;mk(s+2,-.2,4,.15,yM);mk(s+2,.2,4,.15,yM)}                                                          // 分隔島後改雙黃線
- for(let s=sA+3;s<sOf(30);s+=6){const du=Q(s,0).du;if(inGap(s)||du>-58&&du<-24||Math.abs(du-(-6))<9)continue;for(const v of[-11.75,11.75])mk(s,v,.12,2.5,wM)}   // 停車格（大樓入口前不畫）
  {const sc=(gapS[0][0]+gapS[0][1])/2;for(let v=-12;v<=12;v+=1.2)mk(sc,v+.3,4.5,.6,wM);mk(sc-3.6,-6.6,.4,11.4,wM);mk(sc+3.6,6.6,.4,11.4,wM)}         // 斑馬線、停止線
  const word=(s,v,dir)=>{const[c,g]=cvs(64,256);g.fillStyle='#f2c230';g.font='bold 56px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';[...'禁行機車'].forEach((ch,i)=>g.fillText(ch,32,34+i*62));
    const geo=new T.PlaneGeometry(1.4,5.6);geo.rotateX(-Math.PI/2);const o=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex(c),transparent:true,depthWrite:false}));const q=Q(s,v),q2=Q(s+1,v),dx=(q2.x-q.x)*dir,dz=(q2.z-q.z)*dir;o.rotation.y=Math.atan2(-dx,-dz);o.position.set(q.x,.07,q.z);S.add(o)};
- for(const du of[-90,-20,20,70,120]){const s=sOf(du);if(s<sA+8||s>sMed-8)continue;for(const v of[2.25,5.55]){word(s,v,1);word(s+8,-v,-1)}}
+ for(const du of[-90,-20,20,70,120]){const s=sOf(du);if(s<sA+8||s>sMed-8)continue;for(const v of[2.1,5.1]){word(s,v,1);word(s+8,-v,-1)}}
  // 橋下平面道路：引道兩側各一條，接長江路、華江二路2巷、華江一路與文新路
  {const fr=[];for(let t=sB-25;t<=sB+85;t+=4){const q=at(WP,t,0);fr.push([q.x,0,q.z])}for(const o of[-21,21]){ribbon(fr,14,M.road,o,()=>.045);ROADS.push({name:'橋下平面道路',w:14,p:fr.map((q,i)=>{const a=fr[Math.max(0,i-1)],b=fr[Math.min(fr.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[2]-a[2])||1;return[q[0]-(b[2]-a[2])/l*o,0,q[2]+(b[0]-a[0])/l*o]})})}}
+ {const[c,g]=cvs(128,128);g.strokeStyle='#f2f2ee';g.lineWidth=7;g.beginPath();g.arc(30,86,22,0,7);g.stroke();g.beginPath();g.arc(98,86,22,0,7);g.stroke();g.beginPath();g.moveTo(30,86);g.lineTo(56,46);g.lineTo(90,46);g.lineTo(98,86);g.moveTo(56,46);g.lineTo(64,86);g.lineTo(90,46);g.moveTo(48,36);g.lineTo(64,36);g.stroke();
+  const bm=new T.MeshBasicMaterial({map:tex(c),transparent:true,depthWrite:false});for(let t=sA+20;t<sB;t+=45){if(inGap(t))continue;for(const v of[-11.2,11.2]){const q=Q(t,v),q2=Q(t+1,v),geo=new T.PlaneGeometry(1.6,1.6);geo.rotateX(-Math.PI/2);const o=new T.Mesh(geo,bm),d=v>0?1:-1;o.rotation.y=Math.atan2(-(q2.x-q.x)*d,-(q2.z-q.z)*d);o.position.set(q.x,.07,q.z);S.add(o)}}}   // 機慢車道腳踏車圖示
+ {const tr=new T.CylinderGeometry(.14,.2,3.4,7),cr=new T.IcosahedronGeometry(2,0),trM=new T.MeshStandardMaterial({color:0x6b5440,roughness:1});for(let t=sA+6;t<sMed;t+=11){if(inGap(t)||inGap(t+3)||inGap(t-3))continue;const q=Q(t,0);add(tr,trM,q.x,1.9,q.z);const c=add(cr,M.leaf,q.x,4.6+(t%3)*.3,q.z);c.scale.set(1,1.15,1)}}   // 分隔島行道樹
  window.__WPS={WP,Q,sg,sB};}
 // 退縮步道與人行道的分界：銅色收邊線
 strip(-46,46,16.95,17.1,new T.MeshStandardMaterial({color:0x9c7a45,metalness:.4,roughness:.5}),0.1);
@@ -1046,7 +1048,7 @@ const DIM=new T.Group();DIM.visible=false;S.add(DIM);
    for(const[x,z]of[[x0,z0],[x1,z1]]){const t=new T.Mesh(new T.BoxGeometry(.12,y+.6,.12),lm);t.position.set(x,(y+.6)/2,z);t.renderOrder=9;DIM.add(t)}
    const fnt='bold 54px "Noto Sans TC",sans-serif',m0=cvs(8,8)[1];m0.font=fnt;const W=Math.ceil(m0.measureText(txt).width/2)*2+80;const[c,g]=cvs(W,128);g.fillStyle='rgba(20,22,28,.82)';g.beginPath();g.roundRect?g.roundRect(4,8,W-8,112,56):g.rect(4,8,W-8,112);g.fill();g.fillStyle='#ffe2a6';g.font=fnt;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,66);
    const sp=new T.Sprite(new T.SpriteMaterial({map:tex(c),depthTest:false,transparent:true}));sp.scale.set(3.25*sz*W/128,3.25*sz,1);sp.position.set((x0+x1)/2,y+2.4*sz,(z0+z1)/2);sp.renderOrder=10;DIM.add(sp)};
- dl(-12,-13,13,.4,'文化路 約 26 m（雙向 6 車道＋停車格）',.9);dl(-16,13,17,.4,'人行道 4 m',1);dl(-8,17,21,.4,'退縮步道 4 m',1);dl(-24,-21,21,9,'兩側建築相距約 42 m',1)}
+ dl(-12,-13,13,.4,'文化路 約 26 m（雙向 8 車道）',.9);dl(-16,13,17,.4,'人行道 4 m',1);dl(-8,17,21,.4,'退縮步道 4 m',1);dl(-24,-21,21,9,'兩側建築相距約 42 m',1)}
 // 長椅
 for(const du of[-30,-20,20,30]){const[x,z]=SW(du,18.3);add(new T.BoxGeometry(3,.45,.6),new T.MeshStandardMaterial({color:0x8a6a48,roughness:.8}),x,.45,z,{ry:-Math.atan2(RD[1],RD[0])})}
 /* ---- 對面：資訊公園（文化路西北側三角公園） ---- */
@@ -1322,9 +1324,9 @@ const cars=[];
   for(const z of[-half+.3,half-.3]){const h=new T.Mesh(lamp,hM);h.position.set(L,hy,z);g.add(h);const r=new T.Mesh(lamp,rlM);r.position.set(-L,hy,z);g.add(r)}
   return g}
  nightMats.push(hM,rlM);
- for(let i=0;i<64;i++){const pth=PATHS[i<42?0:1],dir=i%2?1:-1,lane=(pth===PATHS[1]?[3.6,7.4,10.8][i%3]*.8:[2.3,5.6,8.9][i%3]),m=car(i);
+ for(let i=0;i<64;i++){const pth=PATHS[i<42?0:1],dir=i%2?1:-1,lane=(pth===PATHS[1]?[3.6,7.4,10.8][i%3]*.8:[2.1,5.1,8.1,11.1][(i>>1)%4]),m=car(i);
   S.add(m);cars.push({m,pth,dir,off:dir*lane,s:rnd()*pth.L,v:(i%11===0?8:10)+rnd()*6})}
- {const{Q,WP}=window.__WPS,sOf=du=>{let lo=0,hi=WP.L/2;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(Q(m,0).du<du)lo=m;else hi=m}return(lo+hi)/2};for(const[j,du,v]of[[1,-100,11.75],[2,-88,11.75],[4,-70,11.75],[5,22,11.75],[7,-110,-11.75],[8,-80,-11.75],[13,-64,-11.75],[14,8,-11.75],[16,20,-11.75]]){const m=car(j),q=Q(sOf(du),v);m.position.set(q.x,.06,q.z);m.rotation.y=q.ry+(v<0?Math.PI:0);S.add(m)}}}   // 路邊停車
+ }
 const lampMat=new T.MeshBasicMaterial({color:0xffe2a8});
 let lamps;
 {const g=new T.SphereGeometry(.7,6,4),im=new T.InstancedMesh(g,lampMat,900),o=new T.Object3D();let i=0;
@@ -1597,7 +1599,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-19.1822', NOTE = "文化路在大樓前改為直線（原本提早往基地彎，壓到人行道），雙向 6 車道完整放下，過長江路口後才彎上華江橋", box = document.getElementById('newver');
+  const VERSION = '2026-12-19.1829', NOTE = "文化路改為雙向 8 車道（每向 3 車道＋機慢車道），依 2025/5 街景：分隔島加行道樹、機慢車道畫腳踏車圖示，拿掉路邊停車格", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
