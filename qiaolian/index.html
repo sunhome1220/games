@@ -128,7 +128,7 @@ body.deco #v-style{display:none!important}
   <div id="hud"></div>
   <div id="top"><h1>僑蓮雄鋒 完工示意</h1><p>板橋江子翠・文化路二段・華江橋頭</p><p id="hint">拖曳旋轉・雙指縮放；室內像 Google 街景：拖曳轉頭、點地板走過去、左上小地圖看位置</p></div>
   <div id="compass" aria-label="指北針"><svg viewBox="-20 -20 40 40"><g id="needle"><path d="M0-16 6 2H-6Z" fill="#e8463a"/><path d="M0 16 6 2H-6Z" fill="#ddd"/><text y="-6" text-anchor="middle" font-size="8" fill="#fff" font-weight="700" dy="-11">N</text></g></svg></div>
-  <div id="tog"><button id="v-night">夜景</button><button id="v-fw">煙火</button><button id="v-yb" class="on">YouBike</button><button id="v-lbl">標籤：全部</button><button id="v-fs" aria-label="全螢幕">⛶ 全螢幕</button></div>
+  <div id="tog"><button id="v-night">夜景</button><button id="v-fw">煙火</button><button id="v-yb" class="on">YouBike</button><button id="v-lbl">標籤：全部</button><button id="v-hq">📷 高畫質</button><button id="v-fs" aria-label="全螢幕">⛶ 全螢幕</button></div>
   <div id="bar">
     <div id="unitp" hidden>
       <button id="usum" aria-expanded="false" aria-label="選擇樓層與戶號"></button>
@@ -221,6 +221,7 @@ body.deco #v-style{display:none!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script>
 {
 const T = THREE, view = document.getElementById('view'), hud = document.getElementById('hud');
@@ -602,7 +603,8 @@ tower.updateMatrixWorld(true);const LW=(x,y,z)=>{const v=tower.localToWorld(new 
    圖面座標 u（往右）、v（往下），換算成大樓座標（x 往 548 巷側、z 往文化路側）。 */
 const IG=new T.Group();IG.position.copy(tower.position);IG.rotation.y=tower.rotation.y;
 // 室內獨立一個場景：戶外的太陽與天光不直接照進室內，室內光線只來自窗戶進光（WLP）、室內燈（ILT）與少量環境反射光（IHEMI）
-const IS=new T.Scene();IS.add(IG);const IHEMI=new T.HemisphereLight(0xf2f6ff,0x9a8f80,.25);IS.add(IHEMI);
+let CSHT=null,CSHM=null;const IS=new T.Scene();IS.add(IG);if(T.RoomEnvironment){const pm=new T.PMREMGenerator(R);IS.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;pm.dispose()}   // 室內反射（大理石、烤漆、金屬才有光澤）
+const IHEMI=new T.HemisphereLight(0xf2f6ff,0x9a8f80,.25);IS.add(IHEMI);
 const WLP=[...Array(10)].map(()=>{const l=new T.PointLight(0xf3f6ff,0,5,1.6);IG.add(l);return l});
 // 材質：比照官方樣品屋（大理石紋地磚、淺色木地板、暖白牆＋香檳灰飾板、金色收邊、深藍絨布沙發、間接照明）
 const IM=(()=>{const M7=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.75,metalness:0},o));
@@ -925,7 +927,7 @@ const UPLAN=(()=>{const s=.0098,X=u=>-8.3+(u-262)*s,Z=v=>-12.4+(v-128)*s,K=(p,ua
   A1:['A1',K('A1',354,225,22.1,12.5)],A5:['A5',K('A5',1402,292,-22.1,12.5)],A9:['A9',K('A9',269,814,22.1,-12.5)],A6:['A6',K('A6',1378,829,-22.1,-12.5)]}})();
 function buildInterior(F,U){
  for(const o of [...IG.children]){if(o.isLight)continue;IG.remove(o);o.traverse(q=>{if(q.geometry&&!q.geometry.userData.keep)q.geometry.dispose()})}
- SLD=null;const OB=window.__OB=[];const CG=new T.Group();IG.add(CG);   // 天花板（降板、間照、嵌燈、吊燈），俯視時隱藏
+ SLD=null;const OB=window.__OB=[];const CG=new T.Group();IG.add(CG);IG.userData.CG=CG;   // 天花板（降板、間照、嵌燈、吊燈），俯視時隱藏
  const[pk,PT]=UPLAN[U],P=PLANS[pk],s=P.s,k=1/s,FY=PH+(F-5)*FH,WH=2.8,M=IM,R0=[];
  const box=(w,h,d,m,x,y,z)=>{w=Math.max(w,.01);d=Math.max(d,.01);const g=new T.BoxGeometry(w,h,d),t=m.userData&&m.userData.tile;
    if(t){const uv=g.attributes.uv,F=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]],ox=Math.random(),oy=Math.random();for(let i=0;i<uv.count;i++){const[a,b]=F[(i/4)|0];uv.setXY(i,uv.getX(i)*a/t+ox,uv.getY(i)*b/t+oy)}}
@@ -1128,6 +1130,11 @@ const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sof
  P.build(H);for(const f of LATE)f();
  // 窗戶進光：每個窗／落地門內側 0.6 m 放一盞點光，強度隨開窗面積
  {const[cx0,cz0]=PT(...P.c);WLP.forEach((l,i)=>{const w=WIN[i];l.userData.a=0;if(!w)return;const[x,z]=PT(w[0],w[1]),d=Math.hypot(cx0-x,cz0-z)||1;l.position.set(x+(cx0-x)/d*.6,FY+Math.min(w[2],1.6),z+(cz0-z)/d*.6);l.userData.a=Math.min(2.2,w[3])})}try{applyLit()}catch(_){}
+ // 家具接地陰影（柔邊）：落地家具底下鋪一層淡淡的暗影，讓家具「坐」在地上
+ {const tex=CSHT||(CSHT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.filter='blur(14px)';g.fillStyle='#000';g.fillRect(28,28,72,72);const t=new T.CanvasTexture(c);return t})());
+  const mt=CSHM||(CSHM=new T.MeshBasicMaterial({color:0x000000,alphaMap:tex,transparent:true,opacity:.42,depthWrite:false}));
+  for(const o of OB){const[u0,v0,u1,v1,,m,h,y]=o;if(y==null||y>.05||m===M.mWall||m===M.mGlass||h>=WH-.05)continue;const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),w=Math.abs(x1-x0),d=Math.abs(z1-z0);if(w<.05||d<.05||w*d>6)continue;
+   const pl=new T.Mesh(new T.PlaneGeometry(w*1.56+.14,d*1.56+.14),mt);pl.rotation.x=-Math.PI/2;pl.position.set((x0+x1)/2,FY+.006,(z0+z1)/2);pl.renderOrder=1;IG.add(pl)}}
  // 比例尺（只在格局俯視顯示）：1 m 黑白相間、共 3 m，浮在牆頂高度，放在戶外走廊側
  {const g=new T.Group(),v0=P.bb[3]+22,u0=P.bb[0]+20,mB=mm('mSbB',0x1a1a1a,{roughness:.8}),mW=mm('mSbW',0xffffff,{roughness:.8});
   for(let i=0;i<6;i++){const o=R1(u0+i*.5*k,v0,u0+(i+1)*.5*k,v0+.12*k,.03,i%2?mW:mB,WH+.05);IG.remove(o);g.add(o)}
@@ -1799,6 +1806,7 @@ let LIT=(()=>{try{return localStorage.getItem('qiaolian-lit')||'on'}catch(_){ret
 function applyLit(){const L=LIT,base=night?[1.9,1.5,1.4]:[.8,.6,.55],f=L==='on'?1:L==='amb'?.3:0;
  ILT.forEach((l,i)=>{l.intensity=base[i]*f;l.color.set(L==='amb'?0xffc48a:night?0xffe8cc:0xfff8f0)});
  IM.mLed.color.set(L==='off'?0x4a4844:L==='amb'?0xffcf94:0xfff1d2);IM.mShade.emissiveIntensity=L==='off'?0:L==='amb'?1:.6;
+ {const ei=L==='off'?(night?.03:.1):L==='amb'?(night?.12:.2):.38;for(const m of Object.values(IM))if(m&&m.isMaterial&&'envMapIntensity'in m)m.envMapIntensity=ei}
  IHEMI.intensity=(L==='off'?(night?.02:.06):L==='amb'?(night?.1:.14):(night?.42:.4));WLP.forEach(l=>l.intensity=(l.userData.a||0)*(night?.06:1.5));   // 全開＝各房間嵌燈都亮，用均勻環境光代表
  document.querySelectorAll('#stylep button[data-lt]').forEach(b=>b.classList.toggle('on',b.dataset.lt===L));
  document.querySelectorAll('#stylep button[data-tm]').forEach(b=>b.classList.toggle('on',(b.dataset.tm==='night')===night))}
@@ -1807,6 +1815,38 @@ document.getElementById('stylep').addEventListener('click',e=>{const b=e.target.
  if(b.dataset.lt){LIT=b.dataset.lt;try{localStorage.setItem('qiaolian-lit',LIT)}catch(_){}applyLit()}
  if(b.dataset.tm&&(b.dataset.tm==='night')!==night)document.getElementById('v-night').click()});
 applyLit();
+// 高畫質渲染：畫面靜止時，連續算 N 張「光源位置與取樣點微抖動」的畫面再平均 → 柔和的窗光／燈光陰影、無鋸齒
+const HQ={on:false,n:0,N:64,rt:null,acc:[null,null],q:null,cam2:null};
+// 天光遮蔽：每張從天空隨機方向打一盞會投影的平行光，平均後就是角落、家具底下自然變暗的效果（取代一部分均勻環境光）
+const AOL=new T.DirectionalLight(0xf4f6ff,0);AOL.castShadow=false;IS.add(AOL);IS.add(AOL.target);Object.assign(AOL.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40});AOL.shadow.mapSize.set(1024,1024);AOL.shadow.bias=-.0015;
+{const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1),geo=new T.PlaneGeometry(2,2);
+ const blend=new T.ShaderMaterial({uniforms:{a:{value:null},b:{value:null},w:{value:1}},vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D a,b;uniform float w;varying vec2 vU;void main(){gl_FragColor=mix(texture2D(a,vU),texture2D(b,vU),w);}',depthTest:false,depthWrite:false});
+ const show=new T.ShaderMaterial({uniforms:{a:{value:null}},vertexShader:blend.vertexShader,fragmentShader:'uniform sampler2D a;varying vec2 vU;void main(){gl_FragColor=texture2D(a,vU);}',depthTest:false,depthWrite:false});
+ const quad=new T.Mesh(geo,blend);quad.frustumCulled=false;qs.add(quad);
+ const btn=document.getElementById('v-hq');let base=[],saved=[];
+ const mk=()=>{const v=R.getDrawingBufferSize(new T.Vector2()),o={minFilter:T.LinearFilter,magFilter:T.LinearFilter,encoding:T.sRGBEncoding};
+  if(!HQ.rt||HQ.rt.width!==v.x||HQ.rt.height!==v.y){[HQ.rt,...HQ.acc].forEach(r=>r&&r.dispose());HQ.rt=new T.WebGLRenderTarget(v.x,v.y,o);HQ.acc=[new T.WebGLRenderTarget(v.x,v.y,o),new T.WebGLRenderTarget(v.x,v.y,o)]}};
+ const lights=()=>[...WLP,...ILT].filter(l=>l.intensity>0);
+ HQ.start=()=>{if(HQ.on)HQ.stop();mk();HQ.on=true;HQ.n=0;btn.classList.add('on');
+  IG.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});
+  base=lights().map(l=>{l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.003;l.shadow.camera.near=.1;l.shadow.camera.far=9;return[l,l.position.clone()]});
+  saved=[sun.position.clone(),IHEMI.intensity];if(IG.visible){IG.userData.CG.traverse(o=>{o.castShadow=false});AOL.castShadow=true;AOL.intensity=IHEMI.intensity*2.4+.5;IHEMI.intensity*=.2;for(const m of Object.values(IM))if(m&&m.isMaterial&&'envMapIntensity'in m){m.userData.ei=m.envMapIntensity;m.envMapIntensity*=.35}AOL.target.position.copy(IN.C)}mmEl.style.visibility='hidden'};
+ HQ.stop=()=>{if(!HQ.on)return;HQ.on=false;btn.classList.remove('on');btn.textContent='📷 高畫質';
+  for(const[l,p]of base){l.position.copy(p);l.castShadow=false;if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}base=[];sun.position.copy(saved[0]);if(AOL.castShadow){IHEMI.intensity=saved[1];AOL.intensity=0;AOL.castShadow=false;for(const m of Object.values(IM))if(m&&m.userData&&m.userData.ei!=null){m.envMapIntensity=m.userData.ei;delete m.userData.ei}}mmEl.style.visibility='';
+  IG.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});cam.clearViewOffset()};
+ HQ.step=()=>{const v=R.getDrawingBufferSize(new T.Vector2());
+  if(HQ.n<HQ.N){const jx=Math.random()-.5,jy=Math.random()-.5;cam.setViewOffset(v.x,v.y,jx,jy,v.x,v.y);
+   for(const[l,p]of base){const r=.35;l.position.set(p.x+(Math.random()-.5)*r,p.y+(Math.random()-.5)*r*.6,p.z+(Math.random()-.5)*r)}
+   sun.position.set(saved[0].x+(Math.random()-.5)*12,saved[0].y,saved[0].z+(Math.random()-.5)*12);
+   if(AOL.castShadow){const u=Math.random(),ph=Math.random()*Math.PI*2,ct=Math.sqrt(1-u*.85),st=Math.sqrt(1-ct*ct);AOL.position.set(IN.C.x+Math.cos(ph)*st*20,IN.C.y+ct*20,IN.C.z+Math.sin(ph)*st*20)}
+   R.setRenderTarget(HQ.rt);R.clear();R.render(S,cam);if(IG.visible){R.autoClear=false;R.render(IS,cam);R.autoClear=true}
+   const src=HQ.acc[HQ.n%2],dst=HQ.acc[(HQ.n+1)%2];quad.material=blend;blend.uniforms.a.value=src.texture;blend.uniforms.b.value=HQ.rt.texture;blend.uniforms.w.value=1/(HQ.n+1);
+   R.setRenderTarget(dst);R.render(qs,qc);HQ.n++;btn.textContent=HQ.n<HQ.N?`渲染中 ${Math.round(HQ.n/HQ.N*100)}%`:'✓ 高畫質（動一下即恢復）'}
+  R.setRenderTarget(null);quad.material=show;show.uniforms.a.value=HQ.acc[HQ.n%2].texture;R.render(qs,qc)};
+ btn.addEventListener('click',()=>HQ.on?HQ.stop():HQ.start());
+ R.domElement.addEventListener('pointerdown',()=>HQ.stop());R.domElement.addEventListener('wheel',()=>HQ.stop(),{passive:true});
+ document.getElementById('bar').addEventListener('click',()=>HQ.stop());document.getElementById('deco').addEventListener('click',()=>HQ.stop());
+ for(const id of['v-night','v-fw','v-yb','v-lbl','v-fs'])document.getElementById(id).addEventListener('click',()=>HQ.stop())}
 {let m=0;const b=document.getElementById('v-lbl'),names=['標籤：全部','標籤：地標','標籤：關'];b.addEventListener('click',()=>{m=(m+1)%3;b.textContent=names[m];hud.classList.toggle('m1',m===1);hud.classList.toggle('m2',m===2);b.classList.toggle('on',m>0)})}
 document.getElementById('v-yb').addEventListener('click',e=>{YB.visible=!YB.visible;e.currentTarget.classList.toggle('on',YB.visible)});
 fwBtn.addEventListener('click',()=>{FW.on=!FW.on;FW.t101=0;fwBtn.classList.toggle('on',FW.on);if(FW.on&&!night)document.getElementById('v-night').click()});
@@ -1885,7 +1925,7 @@ function loop(now){
   FW.tick(dt);if(IG.visible)SCR.tick(now);if(night){const h=(now/6000)%1;NB.cab.material.color.setHSL(h,.9,.6);NB.pyM.emissive.setHSL((h+.5)%1,.8,.5)}
   doorA+=((doorOpen?1.35:0)-doorA)*Math.min(1,dt*3);DOORS.forEach(d=>d.piv.rotation.y=-d.s*doorA);if(SLD){SLD.t+=((slOpen?1:0)-SLD.t)*Math.min(1,dt*3);for(const q of SLD.p){q.m.position.x=q.x+q.dx*SLD.t;q.m.position.z=q.z+q.dz*SLD.t}}if(UD&&IG.visible){UD.a+=((UD.open?1.55:0)-UD.a)*Math.min(1,dt*3);UD.leaf.rotation.y=UD.s*UD.a}
   {const fp=cam.position.distanceTo(ctl.target)<4;ctl.rotateSpeed=fp?-.28/cam.zoom:1;ctl.minDistance=fp?.05:1.5;ctl.enableZoom=!fp;ctl.enablePan=!fp;FPM.on=fp}
-  ctl.update();if(cam.position.y<1.5)cam.position.y=1.5;{const d=cam.position.distanceTo(ctl.target);S.fog.near=Math.max(d*.8+500,cam.position.y*40);S.fog.far=S.fog.near+3000+cam.position.y*150}R.render(S,cam);if(IG.visible){R.autoClear=false;R.render(IS,cam);R.autoClear=true}miniMap();if(RING.userData.fade&&RING.material.opacity>0)RING.material.opacity=Math.max(0,RING.material.opacity-dt*1.2);labels();compass();requestAnimationFrame(loop)}
+  ctl.update();if(cam.position.y<1.5)cam.position.y=1.5;{const d=cam.position.distanceTo(ctl.target);S.fog.near=Math.max(d*.8+500,cam.position.y*40);S.fog.far=S.fog.near+3000+cam.position.y*150}if(HQ.on&&!anim){HQ.step()}else{if(HQ.on&&anim)HQ.stop();R.render(S,cam);if(IG.visible){R.autoClear=false;R.render(IS,cam);R.autoClear=true}miniMap()}if(RING.userData.fade&&RING.material.opacity>0)RING.material.opacity=Math.max(0,RING.material.opacity-dt*1.2);labels();compass();requestAnimationFrame(loop)}
 document.getElementById('load').remove();
 requestAnimationFrame(loop);
 {let sv=null;try{sv=JSON.parse(localStorage.getItem('qiaolian-view')||'null')}catch(_){}
@@ -1898,7 +1938,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0626', NOTE = "平面圖可放大全畫面；裝潢面板可收合；新增 3D 全螢幕", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0642', NOTE = "室內更擬真：材質反射、家具接地陰影；新增「高畫質」渲染（柔和陰影＋抗鋸齒）", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
