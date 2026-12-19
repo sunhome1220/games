@@ -28,6 +28,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 .lbl.main::after{border-color:#b8955a}
 .lbl.mrt{background:#0070bd}.lbl.mrt::after{border-color:#0070bd}
 #mmap{position:absolute;left:12px;top:76px;width:128px;height:128px;border:2px solid rgba(255,255,255,.9);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none;display:none}
+#mmap .mmx{position:absolute;right:3px;top:3px;width:30px;height:30px;border-radius:15px;border:0;background:rgba(20,24,30,.75);color:#fff;font-size:15px;line-height:30px;padding:0;pointer-events:auto;cursor:pointer}
+#mmap.big{border-radius:14px}#mmap.big .mmx{width:38px;height:38px;border-radius:19px;font-size:18px;right:8px;top:8px}
 #mmap span{position:absolute;left:4px;bottom:3px;font:600 10px 'Noto Sans TC',sans-serif;color:#333;background:rgba(255,255,255,.75);padding:0 4px;border-radius:4px}
 .lbl.yb{background:rgba(196,140,0,.88);font-size:12px}.lbl.yb::after{border-color:rgba(196,140,0,.88)}
 .lbl.water{background:rgba(20,80,120,.8)}.lbl.water::after{border-color:rgba(20,80,120,.8)}
@@ -94,7 +96,12 @@ h2{font-size:20px;line-height:1.2;margin:0 0 4px}
 .addr{margin:12px 0 0;font-size:14px;color:var(--mute)}
 #deco{background:#14181e;color:#fff;padding:14px 10px 28px}
 #deco[hidden]{display:none}
-#deco h2{padding:0 4px;color:#fff}
+#deco h2{padding:0 4px;color:#fff;display:flex;align-items:center;cursor:pointer}
+#deco h2 i{margin-left:auto;font:500 13px "Noto Sans TC",sans-serif;font-style:normal;color:#cbb58a;border:1px solid #5a4f3c;border-radius:14px;padding:4px 10px}
+#deco.col .dsub,#deco.col #decoslot{display:none}
+body.deco.dcol #view{height:min(82svh,900px)}
+body.fs #view{position:fixed;inset:0;height:100dvh!important;min-height:0;z-index:50}
+body.fs main,body.fs #deco{display:none!important}
 #deco .dsub{margin:0 4px 10px;font-size:12.5px;color:#a9a397}
 body.deco main{display:none}
 body.deco #view{height:min(64svh,760px);min-height:380px}
@@ -121,7 +128,7 @@ body.deco #v-style{display:none!important}
   <div id="hud"></div>
   <div id="top"><h1>僑蓮雄鋒 完工示意</h1><p>板橋江子翠・文化路二段・華江橋頭</p><p id="hint">拖曳旋轉・雙指縮放；室內像 Google 街景：拖曳轉頭、點地板走過去、左上小地圖看位置</p></div>
   <div id="compass" aria-label="指北針"><svg viewBox="-20 -20 40 40"><g id="needle"><path d="M0-16 6 2H-6Z" fill="#e8463a"/><path d="M0 16 6 2H-6Z" fill="#ddd"/><text y="-6" text-anchor="middle" font-size="8" fill="#fff" font-weight="700" dy="-11">N</text></g></svg></div>
-  <div id="tog"><button id="v-night">夜景</button><button id="v-fw">煙火</button><button id="v-yb" class="on">YouBike</button><button id="v-lbl">標籤：全部</button></div>
+  <div id="tog"><button id="v-night">夜景</button><button id="v-fw">煙火</button><button id="v-yb" class="on">YouBike</button><button id="v-lbl">標籤：全部</button><button id="v-fs" aria-label="全螢幕">⛶ 全螢幕</button></div>
   <div id="bar">
     <div id="unitp" hidden>
       <button id="usum" aria-expanded="false" aria-label="選擇樓層與戶號"></button>
@@ -172,7 +179,7 @@ body.deco #v-style{display:none!important}
     </div>
   </div>
 </section>
-<section id="deco" hidden aria-label="裝潢設計"><h2>裝潢設計</h2><p class="dsub">選項會立即套用到上方 3D，換樓層戶號也會保留</p><div id="decoslot"></div></section>
+<section id="deco" hidden aria-label="裝潢設計"><h2 id="decoh" role="button" tabindex="0" aria-expanded="true">裝潢設計<i>▾ 收合</i></h2><p class="dsub">選項會立即套用到上方 3D，換樓層戶號也會保留</p><div id="decoslot"></div></section>
 <main>
   <details class="sec"><summary>建案基本資料<small>35F・267 戶・2026 Q3 完工</small></summary><div>
       <div class="facts">
@@ -1743,7 +1750,10 @@ let SPH=null;function decoMode(on){const sp=document.getElementById('stylep'),d=
  if(on===document.body.classList.contains('deco'))return;document.body.classList.toggle('deco',on);d.hidden=!on;
  if(on){document.getElementById('decoslot').appendChild(sp);sp.hidden=false}else{SPH[0].insertBefore(sp,SPH[1]);sp.hidden=true;document.getElementById('v-style').classList.remove('on')}
  requestAnimationFrame(()=>size())}
-function tab(t){curT=t;decoMode(t==='a7');document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('hide',!b.dataset.g.split(' ').includes(t)));document.getElementById('views').scrollLeft=0}
+let FS=false;function setFS(f){FS=f;document.body.classList.toggle('fs',f);const b=document.getElementById('v-fs');b.textContent=f?'✕ 結束全螢幕':'⛶ 全螢幕';b.classList.toggle('on',f);if(f)window.scrollTo(0,0);decoMode(curT==='a7'&&!f);requestAnimationFrame(()=>size())}
+document.getElementById('v-fs').addEventListener('click',()=>setFS(!FS));
+document.getElementById('decoh').addEventListener('click',()=>{const d=document.getElementById('deco'),c=d.classList.toggle('col');document.body.classList.toggle('dcol',c);const h=document.getElementById('decoh');h.setAttribute('aria-expanded',!c);h.querySelector('i').textContent=c?'▴ 展開':'▾ 收合';requestAnimationFrame(()=>size())});
+function tab(t){curT=t;decoMode(t==='a7'&&!FS);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('hide',!b.dataset.g.split(' ').includes(t)));document.getElementById('views').scrollLeft=0}
 document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));tab('ext');
 Object.keys(V).forEach(k=>document.getElementById('v-'+k).addEventListener('click',()=>{go(k);if(k==='lobby')setDoor(true)}));
 function setUD(o){if(!UD)return;UD.open=o;UD.led.material.color.set(o?0x34c759:0xff3b30);const b=document.getElementById('v-udoor');b.textContent=o?'關大門':'開大門';b.classList.toggle('on',o)}
@@ -1830,7 +1840,8 @@ const PEG=new T.Group();PEG.layers.set(1);S.add(PEG);
  const fan=new T.Mesh(new T.CircleGeometry(1.6,24,Math.PI/2-.55,1.1),new T.MeshBasicMaterial({color:0x1a73e8,transparent:true,opacity:.35,depthTest:false}));
  for(const o of[fan,rim,dot]){o.rotation.x=-Math.PI/2;o.renderOrder=20;o.layers.set(1);PEG.add(o)}}
 const RING=new T.Mesh(new T.RingGeometry(.22,.3,32),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));RING.rotation.x=-Math.PI/2;RING.renderOrder=15;S.add(RING);
-const mmEl=document.createElement('div');mmEl.id='mmap';mmEl.innerHTML='<span>所在位置</span>';view.appendChild(mmEl);
+const mmEl=document.createElement('div');mmEl.id='mmap';mmEl.innerHTML='<span>所在位置・點地圖可移動</span><button class="mmx" aria-label="放大平面圖">⤢</button>';view.appendChild(mmEl);
+mmEl.querySelector('.mmx').addEventListener('click',e=>{e.stopPropagation();MM.big=!MM.big;mmEl.classList.toggle('big',MM.big);e.currentTarget.textContent=MM.big?'✕':'⤢';e.currentTarget.setAttribute('aria-label',MM.big?'縮小平面圖':'放大平面圖')});
 function walkTo(p,keepDir=true){const dir=new T.Vector3();cam.getWorldDirection(dir);const eye=cam.position.y,p1=(IG.visible&&isI(curK)?clampIn(p.clone()):p.clone());p1.y=eye;
  anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1,t1:p1.clone().add(dir.multiplyScalar(.3))};anim.dur=650}
 function showRing(pt,stay){RING.position.set(pt.x,pt.y+.02,pt.z);RING.material.opacity=.9;RING.userData.fade=stay?0:1}
@@ -1859,7 +1870,9 @@ function showRing(pt,stay){RING.position.set(pt.x,pt.y+.02,pt.z);RING.material.o
   const d=cam.position.clone().sub(ctl.target),t1=h.point.clone(),p1=t1.clone().add(d.multiplyScalar(.65));anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1,t1};anim.dur=900}}
 function miniMap(){MM.on=FPM.on&&IG.visible&&isI(curK)&&!!IN.P;mmEl.style.display=MM.on?'block':'none';PEG.visible=MM.on;if(!MM.on)return;
  const[a0,b0]=IN.PT(IN.P.bb[0],IN.P.bb[1]),[a1,b1]=IN.PT(IN.P.bb[2],IN.P.bb[3]),hw=Math.max(Math.abs(a1-a0),Math.abs(b1-b0))/2+.6,c=new T.Vector3(...LW((a0+a1)/2,0,(b0+b1)/2));
- const o=MM.cam;o.left=-hw;o.right=hw;o.top=hw;o.bottom=-hw;o.position.set(c.x,IN.FY+2.65,c.z);const up=new T.Vector3(...LW(0,0,1)).sub(new T.Vector3(...LW(0,0,0)));o.up.copy(up);o.lookAt(c.x,IN.FY,c.z);o.updateProjectionMatrix();
+ if(MM.big){const bh=document.getElementById('bar').offsetHeight;MM.x=8;MM.y=8;MM.w=view.clientWidth-16;MM.h=Math.max(160,view.clientHeight-bh-16)}else{MM.x=12;MM.y=76;MM.w=128;MM.h=128}
+ Object.assign(mmEl.style,{left:MM.x+'px',top:MM.y+'px',width:MM.w+'px',height:MM.h+'px'});
+ const ar=MM.w/MM.h,ex=ar>=1?ar:1,ey=ar>=1?1:1/ar;const o=MM.cam;o.left=-hw*ex;o.right=hw*ex;o.top=hw*ey;o.bottom=-hw*ey;o.position.set(c.x,IN.FY+2.65,c.z);const up=new T.Vector3(...LW(0,0,1)).sub(new T.Vector3(...LW(0,0,0)));o.up.copy(up);o.lookAt(c.x,IN.FY,c.z);o.updateProjectionMatrix();
  const f=new T.Vector3();cam.getWorldDirection(f);PEG.position.set(cam.position.x,IN.FY+2.45,cam.position.z);PEG.rotation.y=Math.atan2(-f.x,-f.z);
  const H=view.clientHeight;R.setScissorTest(true);R.setScissor(MM.x,H-MM.y-MM.h,MM.w,MM.h);R.setViewport(MM.x,H-MM.y-MM.h,MM.w,MM.h);
  const bg=S.background,fg=S.fog;S.background=new T.Color(0xf4efe6);S.fog=null;R.render(S,o);{const hi=IHEMI.intensity;IHEMI.intensity=1;R.autoClear=false;R.render(IS,o);R.autoClear=true;IHEMI.intensity=hi}S.background=bg;S.fog=fg;R.setScissorTest(false);R.setViewport(0,0,view.clientWidth,H)}
@@ -1885,7 +1898,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0624', NOTE = "室內光線改為窗戶進光：白天不開燈時無窗的浴室、書房會暗", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0626', NOTE = "平面圖可放大全畫面；裝潢面板可收合；新增 3D 全螢幕", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
