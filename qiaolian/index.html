@@ -82,17 +82,36 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 #compass{position:absolute;right:10px;top:10px;width:46px;height:46px;border-radius:50%;background:rgba(20,24,30,.6);display:grid;place-items:center}
 #compass svg{width:40px;height:40px}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:16px;background:#6f9cc4}
-main{max-width:1240px;margin:0 auto;padding:28px 16px 48px}
-h2{font-size:24px;line-height:1.2;margin:0 0 14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
-.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+main{max-width:900px;margin:0 auto;padding:16px 12px 40px}
+h2{font-size:20px;line-height:1.2;margin:0 0 4px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;overflow:hidden}
+.sec>summary{list-style:none;display:flex;align-items:baseline;gap:10px;padding:14px 16px;font-weight:700;font-size:16.5px;cursor:pointer}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary small{flex:1;font-weight:400;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec>summary::after{content:'▾';color:var(--gold);font-size:14px}
+.sec[open]>summary::after{content:'▴'}
+.sec>div{padding:0 16px 14px}
+.addr{margin:12px 0 0;font-size:14px;color:var(--mute)}
+#deco{background:#14181e;color:#fff;padding:14px 10px 28px}
+#deco[hidden]{display:none}
+#deco h2{padding:0 4px;color:#fff}
+#deco .dsub{margin:0 4px 10px;font-size:12.5px;color:#a9a397}
+body.deco main{display:none}
+body.deco #view{height:min(64svh,760px);min-height:380px}
+body.deco #v-style{display:none!important}
+#deco #stylep{margin:0;padding:4px 0;background:none;backdrop-filter:none;gap:2px}
+#deco #stylep .row{padding:8px 4px;border-bottom:1px solid #262b33}
+#deco #stylep .row>span{width:52px;font-size:13px}
+#deco #stylep button{height:38px;font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .facts div{background:var(--panel);padding:12px 14px}
-.facts b{display:block;font-size:22px;line-height:1.2;color:var(--ink)}
+.facts b{display:block;font-size:18px;line-height:1.2;color:var(--ink)}
 .facts span{font-size:13px;color:var(--mute)}
 .near{list-style:none;margin:0;padding:0}
-.near li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
-.near li span{color:var(--mute);font-size:14px}
-.note{font-size:14px;color:var(--mute);margin-top:28px;max-width:70ch}
+.near li{display:block;padding:10px 0;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.near li:last-child{border-bottom:0}
+.near li span{display:block;margin-top:3px;font-weight:400;color:var(--mute);font-size:13.5px;line-height:1.5}
+.note{font-size:13.5px;color:var(--mute);margin:0;line-height:1.6}
 .note a{color:var(--gold)}
 </style>
 </head>
@@ -153,10 +172,9 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
     </div>
   </div>
 </section>
+<section id="deco" hidden aria-label="裝潢設計"><h2>裝潢設計</h2><p class="dsub">選項會立即套用到上方 3D，換樓層戶號也會保留</p><div id="decoslot"></div></section>
 <main>
-  <div class="grid">
-    <div>
-      <h2>建案基本資料</h2>
+  <details class="sec"><summary>建案基本資料<small>35F・267 戶・2026 Q3 完工</small></summary><div>
       <div class="facts">
         <div><b>地上 35 層</b><span>地下 6 層</span></div>
         <div><b>267 戶</b><span>標準層每層 8 戶</span></div>
@@ -165,10 +183,8 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
         <div><b>僑蓮建設</b><span>都更／危老指標案</span></div>
         <div><b>2026 Q3</b><span>預計完工</span></div>
       </div>
-      <p style="margin:14px 0 0">地址：新北市板橋區文化路二段 558 號（江子翠生活圈北緣、華江橋旁）</p>
-    </div>
-    <div>
-      <h2>周邊</h2>
+      <p class="addr">地址：新北市板橋區文化路二段 558 號（江子翠生活圈北緣、華江橋旁）</p></div></details>
+  <details class="sec"><summary>周邊與公設<small>20 項</small></summary><div>
       <ul class="near">
         <li>4 米退縮人行步道<span>沿文化路側，依危老核定退縮 4 米</span></li>
         <li>迎賓大廳<span>1 樓挑高 9 米，正門面文化路，可點「大廳內部」進入</span></li>
@@ -190,10 +206,9 @@ h2{font-size:24px;line-height:1.2;margin:0 0 14px}
         <li>新北大橋<span>北側約 1.6 公里，環河快速道路跨二重疏洪道；倒 Y 型單塔（136 m）對稱斜張橋，52 束鋼纜，夜間七彩光雕</span></li>
         <li>煙火觀賞（示意）<span>台北 101 跨年、大稻埕夏季煙火從頂樓都看得到；淡江大橋跨年煙火大多被觀音山擋住，只有高空的煙火露出山稜</span></li>
         <li>新板特區<span>西南約 2.6 公里，車程約 10 分</span></li>
-      </ul>
-    </div>
-  </div>
-  <p class="note">此 3D 為示意模型：大樓外觀依公開的建案外觀渲染圖（深色立面、香檳金色直向飾柱、頂冠金色徽飾）重建，道路、河川、橋樑、捷運站與學校位置依 Google 地圖量測擺放，一般住宅建物的高度與排列則為示意，非建商官方圖。迎賓大廳依建案公開的大廳渲染圖建模（圓形穹頂與白色花瓣吊燈、大理石拼花地坪、波紋銅牆、接待櫃台、金色駿馬燈飾），外觀依官方外觀圖補上基座飾柱、門廊與頂冠切角框架；目前網路上找得到最新的實景是 2026 年 5 月施工中照片，尚無完工實景。中庭花園位於文化路大門的另一側（大樓背面），大樓背面依官方「一樓全區平面圖」配置：靠 548 巷側為廣場式開放空間（中庭花園，中央圓形景觀），中間為由民治街 8 巷垂直進出、往大樓方向下行並於大樓下方右轉的弧形車道，靠民治街側為公立托嬰中心（公益設施）；尺寸依平面圖比例縮放，植栽與水景細節為示意。大樓距文化路：車道邊 → 既有人行道約 4 米 → 退縮人行步道 4 米 → 建築。資料來源：<a href="https://www.ntpc.gov.tw/ch/home.jsp?id=e8ca970cde5c00e1&dataserno=e3698fc68812066566112a85ea0dacbe">新北市政府危老首案新聞</a>、<a href="https://www.leju.com.tw/page_blog/view/1425">樂居建案介紹</a>、<a href="https://www.leju.com.tw/community/L8aa1189075cc0c">樂居社區頁</a>、<a href="https://0987312659.com/grandlandmark240107/">代銷個案介紹</a>、<a href="https://espressolife2013.pixnet.net/blog/post/562499594">賞屋手札</a>、<a href="https://sunshinehomestw.blogspot.com/2022/02/20220202-twgrandlandmark-banqiao-home.html">評價與格局分析</a>、<a href="https://www.ctee.com.tw/news/20220413700443-431206">工商時報開工報導</a>。</p>
+      </ul></div></details>
+  <details class="sec"><summary>關於這個模型<small>資料來源與說明</small></summary><div>
+  <p class="note">此 3D 為示意模型：大樓外觀依公開的建案外觀渲染圖（深色立面、香檳金色直向飾柱、頂冠金色徽飾）重建，道路、河川、橋樑、捷運站與學校位置依 Google 地圖量測擺放，一般住宅建物的高度與排列則為示意，非建商官方圖。迎賓大廳依建案公開的大廳渲染圖建模（圓形穹頂與白色花瓣吊燈、大理石拼花地坪、波紋銅牆、接待櫃台、金色駿馬燈飾），外觀依官方外觀圖補上基座飾柱、門廊與頂冠切角框架；目前網路上找得到最新的實景是 2026 年 5 月施工中照片，尚無完工實景。中庭花園位於文化路大門的另一側（大樓背面），大樓背面依官方「一樓全區平面圖」配置：靠 548 巷側為廣場式開放空間（中庭花園，中央圓形景觀），中間為由民治街 8 巷垂直進出、往大樓方向下行並於大樓下方右轉的弧形車道，靠民治街側為公立托嬰中心（公益設施）；尺寸依平面圖比例縮放，植栽與水景細節為示意。大樓距文化路：車道邊 → 既有人行道約 4 米 → 退縮人行步道 4 米 → 建築。資料來源：<a href="https://www.ntpc.gov.tw/ch/home.jsp?id=e8ca970cde5c00e1&dataserno=e3698fc68812066566112a85ea0dacbe">新北市政府危老首案新聞</a>、<a href="https://www.leju.com.tw/page_blog/view/1425">樂居建案介紹</a>、<a href="https://www.leju.com.tw/community/L8aa1189075cc0c">樂居社區頁</a>、<a href="https://0987312659.com/grandlandmark240107/">代銷個案介紹</a>、<a href="https://espressolife2013.pixnet.net/blog/post/562499594">賞屋手札</a>、<a href="https://sunshinehomestw.blogspot.com/2022/02/20220202-twgrandlandmark-banqiao-home.html">評價與格局分析</a>、<a href="https://www.ctee.com.tw/news/20220413700443-431206">工商時報開工報導</a>。</p></div></details>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1719,7 +1734,11 @@ r3ui();
 function setFam(f){FAM=f;try{localStorage.setItem('qiaolian-plan',f?'fam':'show')}catch(_){}if(f){applyStyle('nordic');setDin('bar',1)}setUnit(true);if(isI(curK))go(curK);ibtn()}
 function setR3(r){R3=r;try{localStorage.setItem('qiaolian-r3',r)}catch(_){}setUnit(true);if(isI(curK))go(curK)}
 let curT='ext';function saveV(){try{localStorage.setItem('qiaolian-view',JSON.stringify({k:curK,t:curT,F:UF,U:UU,n:night}))}catch(_){}}
-function tab(t){curT=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('hide',!b.dataset.g.split(' ').includes(t)));document.getElementById('views').scrollLeft=0}
+let SPH=null;function decoMode(on){const sp=document.getElementById('stylep'),d=document.getElementById('deco');if(!SPH)SPH=[sp.parentNode,sp.nextSibling];
+ if(on===document.body.classList.contains('deco'))return;document.body.classList.toggle('deco',on);d.hidden=!on;
+ if(on){document.getElementById('decoslot').appendChild(sp);sp.hidden=false}else{SPH[0].insertBefore(sp,SPH[1]);sp.hidden=true;document.getElementById('v-style').classList.remove('on')}
+ requestAnimationFrame(()=>size())}
+function tab(t){curT=t;decoMode(t==='a7');document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('hide',!b.dataset.g.split(' ').includes(t)));document.getElementById('views').scrollLeft=0}
 document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));tab('ext');
 Object.keys(V).forEach(k=>document.getElementById('v-'+k).addEventListener('click',()=>{go(k);if(k==='lobby')setDoor(true)}));
 function setUD(o){if(!UD)return;UD.open=o;UD.led.material.color.set(o?0x34c759:0xff3b30);const b=document.getElementById('v-udoor');b.textContent=o?'關大門':'開大門';b.classList.toggle('on',o)}
@@ -1848,7 +1867,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0606', NOTE = "裝潢面板新增吧台高低檯、冰箱櫃加深切換", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0610', NOTE = "下方資訊改成可收折卡片；室內格局分頁下方直接是裝潢設計面板", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
