@@ -762,15 +762,22 @@ const PLANS={
    const mE=H.mm('mEP',0xf2efe9,{roughness:.35});R(846,668,990,705,.85,mE);R(846,640,856,705,.72,mE);R(980,640,990,705,.72,mE);R(856,640,980,668,.08,mE,.64);
    kb(858,978,642,666,.72);R(856,666,980,705,.08,mE,.77);R(870,684,966,688,.25,mE,.85);R(856,640,980,645,.06,mE,.6);
    R(900,664,936,666,.012,H.M.mLedB||H.M.mGold,.8);for(const u of[905,915,925])R(u,655,u+5,668,.015,H.M.mSteel||H.M.mGold,.05);bench(mE)}
-  else{                 // 揚琴：梯形琴身＋琴架，兩排琴碼、琴弦與一對琴竹
-   const mY=H.mm('mYQ',0x6b3a22,{roughness:.4,side:T.DoubleSide}),mY2=H.mm('mYQ2',0xc89a5e,{roughness:.5,side:T.DoubleSide});
-   const pts=[[846,702],[990,702],[962,652],[874,652]].map(q=>H.PT(...q)),sh=new T.Shape();sh.moveTo(pts[0][0],-pts[0][1]);for(const q of pts.slice(1))sh.lineTo(q[0],-q[1]);
-   const g=new T.ExtrudeGeometry(sh,{depth:.1,bevelEnabled:false}),m=new T.Mesh(g,mY);m.rotation.x=-Math.PI/2;m.position.y=H.FY+.78;H.IG.add(m);
-   const top=new T.Mesh(new T.ShapeGeometry(sh),mY2);top.rotation.x=-Math.PI/2;top.position.y=H.FY+.882;H.IG.add(top);
-   for(let i=0;i<14;i++){const v=656+i*3.4,f=(v-652)/50,ua=874-28*f,ub=962+28*f;R(ua+2,v,ub-2,v+.35,.006,H.M.mSteel||H.M.mGold,.885)}
-   for(const[ua,ub,v0,v1]of[[895,899,654,700],[935,939,654,700]])R(ua,v0,ub,v1,.025,mY,.885);
-   for(const[u,v]of[[878,655],[958,655],[850,698],[986,698]])R(u-2,v-2,u+2,v+2,.78,mY);R(860,672,976,676,.03,mY,.3);
-   for(const dv of[0,6]){R(900,630+dv,940,631.5+dv,.012,mY2,.9)}
+  else{                 // 揚琴（402 型）：上長邊約117cm、下短邊約78cm、寬約52cm；長邊朝演奏者，琴架上琴面高約81cm
+   const mY=H.mm('mYQ',0x4a2418,{roughness:.35,side:T.DoubleSide}),mY2=H.mm('mYQ2',0xb98a58,{roughness:.55,side:T.DoubleSide}),mBn=H.mm('mYQb',0xefe6d2,{roughness:.5}),mSt=H.M.mSteel||H.M.mGold;
+   const VF=648,VB=701,UL=858.5,UR=977.5,TK=19.5,eL=v=>UL+TK*(v-VF)/(VB-VF),eR=v=>UR-TK*(v-VF)/(VB-VF);
+   const trap=(i)=>{const sh=new T.Shape(),q=[[eL(VF)+i,VF+i],[eR(VF)-i,VF+i],[eR(VB)-i,VB-i],[eL(VB)+i,VB-i]].map(z=>H.PT(...z));sh.moveTo(q[0][0],-q[0][1]);for(const z of q.slice(1))sh.lineTo(z[0],-z[1]);return sh};
+   const put=(g,m,y)=>{const o=new T.Mesh(g,m);o.rotation.x=-Math.PI/2;o.position.y=H.FY+y;H.IG.add(o);return o};
+   put(new T.ExtrudeGeometry(trap(0),{depth:.09,bevelEnabled:false}),mY,.72);          /* 琴箱 */
+   put(new T.ShapeGeometry(trap(3)),mY2,.811);                                          /* 面板（桐木色） */
+   {const rim=trap(0);rim.holes.push(trap(3));put(new T.ExtrudeGeometry(rim,{depth:.03,bevelEnabled:false}),mY,.81)} /* 琴框 */
+   for(const[u,v]of[[896,666],[940,666]]){const[x,z]=H.PT(u,v);H.cyl(.055,.055,.004,mY,x,.813,z);H.cyl(.04,.04,.005,H.M.mDark,x,.814,z)} /* 音孔＋鑲嵌花框 */
+   for(let i=0;i<30;i++){const v=VF+4.5+i*1.52;R(eL(v)+3,v,eR(v)-3,v+.12,.003,mSt,.84)}   /* 琴弦（144 根，畫成 30 組） */
+   for(const[u,v0,v1,n]of[[889,652,697,7],[910,652,697,7],[934,652,697,6],[952,652,697,6],[874,654,672,3],[961,679,697,3]]){const L=(v1-v0)/n;for(let k=0;k<n;k++)R(u,v0+k*L+.5,u+1.6,v0+(k+1)*L-.5,.03,mBn,.811)} /* 4 排主碼＋2 小碼 */
+   for(let i=0;i<30;i++){const v=VF+4.5+i*1.52,u=eR(v)-2.2;R(u-.4,v-.3,u+.4,v+.5,.035,mSt,.836);const w=eL(v)+1.8;R(w-.3,v-.2,w+.3,v+.4,.015,mSt,.836)} /* 右側弦軸、左側掛弦釘 */
+   R(UL+6,VF-1,UR-6,VF+1,.015,mY2,.84);                                                 /* 前緣止音（制音器） */
+   for(const[u,v]of[[866,652],[970,652],[874,697],[962,697]])R(u-1.6,v-1.6,u+1.6,v+1.6,.72,mY);  /* 琴架 */
+   R(866,651,970,653.5,.04,mY,.68);R(874,696,962,698.5,.04,mY,.68);R(867,652,869,697,.04,mY,.68);R(966,652,968,697,.04,mY,.68);R(870,673,966,676,.03,mY,.18);
+   for(const dv of[0,2.6]){R(902,651+dv,936,651.9+dv,.008,mY2,.84);R(900,650.3+dv,903,652.6+dv,.012,H.M.mDark,.84)} /* 一對琴竹（約33cm，膠頭），放在琴面前緣 */
    H.RR(890,585,945,612,.05,mY,.44,.015);for(const[u,v]of[[892,587],[940,587],[892,607],[940,607]])R(u,v,u+3,v+3,.44,mY)}
   }if(!H.FAM){H.rug(285,770,455,940);H.cab(269,735,300,805,2.1,H.M.mWal)}
  }else if(H.R3==='study'){
@@ -1952,7 +1959,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0706', NOTE = "室內視角預設廣角，可切標準／廣角／超廣角", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0713', NOTE = "揚琴依 402 型實際尺寸與外型重做", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
