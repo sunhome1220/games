@@ -715,7 +715,10 @@ const PLANS={
   H.RR(682,930,697,947,.7,H.mm('mCoat',0x8c8a85,{roughness:.95}),.88,.03);
   // 落塵區：進門約 1.1×1.0 m 改深灰止滑磚，與客廳大理石分開（鞋子、雨傘、推車停這裡）
   R(700,852,812,952,.044,H.DUSTM,.019);R(700,851,812,853,.046,mDark,.019);H.RR(722,900,792,940,.012,H.mm('mMat',0x8a7a62,{roughness:1}),.063,.004);
-  R(650,930,692,946,.1,mWhite);{const[x,z]=PT(668,926);H.cyl(.17,.17,.09,mWhite,x,.045,z);H.cyl(.05,.05,.015,mDark,x,.098,z)}}
+  R(652,928,684,947,.42,mWhite);R(656,927.6,680,928,.06,mDark,.3);R(662,927.6,674,928,.012,H.mm('mLedB',0x9fd3ff,{emissive:0x5fb0ff}),.37);   // 自動集塵座（約 30×20×42 cm）
+  R(686,946,694,948,.08,mWhite,.2);R(688,945.6,692,946,.012,mDark,.22);R(688,945.6,692,946,.012,mDark,.245);   // 基地專用插座（離地約 20 cm）
+  R(642,912,700,948,.025,H.M.mLac,.5);R(642,912,700,914,.03,H.M.mGold,.5);   // 掃地機上方隔板：淨高 50 cm，掛包區的東西不會掉下來壓到機器
+  {const[x,z]=PT(668,911);H.cyl(.17,.17,.09,mWhite,x,.045,z);H.cyl(.05,.05,.015,mDark,x,.098,z)}}
  // 主臥：繃布床頭主牆、床頭櫃、書桌、衣櫃
  // 動線：床往書桌側移，床尾到衣櫃留約 70 cm 讓衣櫃門能開；書桌椅收在桌下
  if(!H.FAM){
@@ -2084,7 +2087,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0850', NOTE = "電視旁高櫃上段改霧面玻璃門", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0950', NOTE = "掃地機基地上方加隔板、集塵座與插座", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
