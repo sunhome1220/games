@@ -709,8 +709,8 @@ const PLANS={
    const[x,z]=PT(615,936);H.cyl(.035,.04,.12,H.mm('mVase',0xe8e2d6,{roughness:.4}),x,1.01,z);for(const dx of[-.012,.01])H.cyl(.002,.002,.22,mDark,x+dx,1.17,z)}
   // 掛包區：鞋櫃右側那格改開放，背包、包包、外套掛勾；下段是掃地機洗拖基座格（加深到 52 cm），上方 1.8 m 以上做收納櫃
   // 掃地機：Roborock Qrevo L（台灣有賣，自動集塵＋洗拖布＋烘乾）基座 34×48.7×51.9 cm、主機 Ø35×9.7 cm；格子淨寬 54、深 52、高 70 cm（上方要留空間掀蓋換水箱）
-  R(644,944,698,948,1.48,H.M.mWal,.32);R(698,900,700,952,1.5,H.M.mLac,.3);R(640,900,644,912,.72,H.M.mLac,0);R(642,912,700,952,.6,H.M.mLac,1.8);
-  R(644,900,698,948,.03,H.M.mWal,.72);R(644,896,698,900,.03,H.M.mWal,.72);   // 隔板：與背板同木紋、厚 3 cm，前緣齊平，兼作放包包的小平台
+  R(644,944,698,948,1.48,H.M.mWal,.32);R(698,893,700,952,1.8,H.M.mLac,0);R(640,893,644,912,.75,H.M.mLac,0);R(642,912,700,952,.6,H.M.mLac,1.8);
+  R(644,897,698,948,.03,H.M.mWal,.72);R(644,893,698,897,.03,H.M.mWal,.72);   // 隔板：與背板同木紋、厚 3 cm，前緣齊平，兼作放包包的小平台
   R(644,944,698,948,.32,H.M.mLac,0);R(644,946,698,948,.008,H.M.mGold,1.62);
   for(const u of[652,671,690]){R(u-1,936,u+1,944,.012,H.M.mGold,1.6);R(u-1,935,u+1,937,.04,H.M.mGold,1.57)}
   {const mS=H.mm('mRobo',0xf4f4f2,{roughness:.35}),mSd=H.mm('mRoboD',0x2b2d30,{roughness:.4}),u0=654,u1=688,v1=944,v0=v1-48.7;   // 基座
@@ -2092,7 +2092,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.1030', NOTE = "掃地機改 Roborock Qrevo L 洗拖基座、隔板改木作、修閃爍、比例尺變細", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.1038', NOTE = "掃地機格側板補到地、掃地機完全收進格內", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
