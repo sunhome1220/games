@@ -1212,13 +1212,13 @@ function buildInterior(F,U){
    const mFr=M.mFrost||(M.mFrost=(()=>{const c=document.createElement('canvas');c.width=64;c.height=4;const g=c.getContext('2d');for(let i=0;i<64;i++){const t=(i%8)/8;g.fillStyle=`rgb(${Math.round(225+28*Math.sin(t*Math.PI))},${Math.round(228+26*Math.sin(t*Math.PI))},${Math.round(226+26*Math.sin(t*Math.PI))})`;g.fillRect(i,0,1,4)}
      const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.repeat.set(5,1);const m=IM.M7(0xffffff,{map:t,roughness:.18,metalness:.05,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide});return m})());
    {const y0=.92,y1=2.4,H2=y1-y0,mG=M.mGlass,eB=e*.9,ends=[[lo,lo+eB],[hi-eB,hi]];
-    for(const[a,b]of ends){if(1){B2(F,a,b,.0,D,H2-.03,mFr,y0+.015);B2(F,a,b,0,D,.015,M.mLac,y0);B2(F,a,b,0,D,.015,M.mLac,y1-.015);B2(F,a,b,D-.015,D,H2,M.mLac,y0);B2(F,a,b,0,.015,H2,M.mLac,y0)}else B2(F,a,b,0,D,H2,M.mLac,y0)}
+    const yA=1.36,yB=1.8,mCl=M.mGlass;for(const[a,b]of ends){if(1){B2(F,a,b,0,D,yA-y0-.015,mFr,y0+.015);B2(F,a,b,0,D,yB-yA,mCl,yA);B2(F,a,b,0,D,y1-.015-yB,mFr,yB);B2(F,a,b,0,D,.015,M.mLac,y0);B2(F,a,b,0,D,.015,M.mLac,y1-.015);B2(F,a,b,D-.015,D,H2,M.mLac,y0);B2(F,a,b,0,.015,H2,M.mLac,y0)}else B2(F,a,b,0,D,H2,M.mLac,y0)}
     B2(F,lo+eB,hi-eB,0,.018,H2-.036,M.mLac,y0+.018);B2(F,lo+eB,hi-eB,.018,.022,H2-.036,mCabIn,y0+.018);B2(F,lo+eB,hi-eB,0,D,.018,M.mLac,y0);B2(F,lo+eB,hi-eB,0,D,.018,M.mLac,y1-.018);
     for(const y of[1.36,1.8])B2(F,lo+eB,hi-eB,.022,D-.03,.01,mG,y);
     B2(F,lo+eB,hi-eB,.03,.034,.006,mm('mLedW',0xfff1d6,{emissive:0xffd9a0}),y1-.03);
     const A=t=>lo+(hi-lo)*t,mV=mm('mVase',0xe8e2d6,{roughness:.4}),mBk=mm('mBook2',0x6f6a62,{roughness:.8}),mBk2=mm('mBook3',0xb9a98f,{roughness:.8});
-    B2(F,A(.15),A(.3),.03,.2,.2,mBk,1.37);B2(F,A(.31),A(.42),.03,.18,.17,mBk2,1.37);B2(F,A(.62),A(.8),.03,.16,.14,mV,.94);B2(F,A(.6),A(.72),.03,.15,.22,mV,1.81)}
-   cdoors(F,.92,2.4,.45,cb,mFr);
+    B2(F,A(.15),A(.3),.03,.2,.2,mBk,.94);B2(F,A(.31),A(.42),.03,.18,.17,mBk2,.94);B2(F,A(.62),A(.8),.03,.16,.14,mV,.94);B2(F,A(.6),A(.72),.03,.15,.22,mV,1.81);B2(F,lo+eB,hi-eB,.03,.034,.006,mm('mLedW',0xfff1d6,{emissive:0xffd9a0}),yB-.016)}
+   /* 與眼同高 1.36–1.8 m 不裝門（鏤空），兩端清玻，從玄關可直接看穿到客廳窗 */cdoors(F,.92,1.36,.45,cb,mFr);cdoors(F,1.8,2.4,.45,cb,mFr);
    for(const y of[.92,2.385])B2(F,lo,hi,D,D+.03,.015,M.mWal,y);});   // 上段改霧面長虹玻璃門：看得到櫃內層次、但不會一覽無遺
  const DUSTM=M.mDust||(M.mDust=(()=>{const m=IM.M7(0xffffff,{map:M.mMarble.map,roughness:.55});m.color.copy(M.mMarble.color).multiplyScalar(.38);m.__lin=1;m.userData.tile=.6;return m})());   /* 落塵區：跟客廳同一款石紋，換成霧面、深一階的色（止滑、耐髒），隨風格變色 */
  // 分離式冷氣室內機（約 80×29×22 cm），掛在離地 2.2 m 以上
@@ -2133,7 +2133,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.1314', NOTE = "高櫃兩端玻璃透光、窗光照得到玄關", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.1359', NOTE = "高櫃眼睛高度鏤空＋清玻", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
