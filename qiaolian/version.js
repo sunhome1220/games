@@ -1,4 +1,4 @@
 // 由 tools/sync.sh 產生，請勿手動修改
-const VERSION = '2026-12-20.1229';
-const HASH = 'cc3d7164';
-const NOTE = "落塵區三方案可切換（預設延伸到高櫃一條線）";
+const VERSION = '2026-12-20.1237';
+const HASH = 'cf2e9204';
+const NOTE = "穿鞋椅改嵌在鞋櫃；落塵區改同款石紋霧面深色";
