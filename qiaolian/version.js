@@ -1,4 +1,4 @@
 // 由 tools/sync.sh 產生，請勿手動修改
-const VERSION = '2026-12-20.1030';
-const HASH = 'b25ee06f';
-const NOTE = "掃地機改 Roborock Qrevo L 洗拖基座、隔板改木作、修閃爍、比例尺變細";
+const VERSION = '2026-12-20.1038';
+const HASH = '8f8ba766';
+const NOTE = "掃地機格側板補到地、掃地機完全收進格內";
