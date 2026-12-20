@@ -1179,14 +1179,11 @@ function buildInterior(F,U){
    const a0=lr?u0+c:v0+c,a1=lr?u1-c:v1-c;for(let i=1;i<3;i++){const a=a0+(a1-a0)*i/3;lr?R1(a-.6,v0+c,a+.6,v1-c,.02,M.mUph,.322):R1(u0+c,a-.6,u1-c,a+.6,.02,M.mUph,.322)}
    {const q=[[.15,.42,mm('mSuit1',0x5a6b7d,{roughness:.6})],[.5,.85,mm('mSuit2',0x9a7b5b,{roughness:.6})]];for(const[t0,t1,mt]of q){const p0=a0+(a1-a0)*t0,p1=a0+(a1-a0)*t1;lr?R1(p0,v0+c*2,p1,(v0+v1)/2,.04,mt,.322):R1(u0+c*2,p0,(u0+u1)/2,p1,.04,mt,.322)}}
    CABS.push(cb);cb.ap(cb.t)};
- // 穿透感高櫃：下段 90 cm 有門收納，上段只留細金屬框＋玻璃層板（不做側板），從客廳看不會一整塊擋住
+ // 半穿透高櫃：下段 90 cm 實木門收納，上段霧面玻璃門（Sean：不用全透明）
  const scab=(u0,v0,u1,v1,name)=>LATE.push(()=>{const F=FR(u0,v0,u1,v1,backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r'])),D=F.dep,lo=Math.min(F.a0,F.a1),hi=Math.max(F.a0,F.a1),e=.02*k,mF=M.mGold,cb=mkCB(u0,v0,u1,v1,'高櫃','swing');cb.name=cb.base=name;
    OB.push([u0,v0,u1,v1,null,M.mLac,.9,0]);fz(F,.45,'櫃門');F.B(F.a0,F.a1,0,D-.03,.08,M.mDark,0);hollow(F,.08,.92,M.mLac);cdoors(F,.08,.92,.45,cb,M.mLac);
-   B2(F,lo,hi,0,.015,1.48,M.mWal,.92);for(const a of[lo,hi-e])for(const d of[0,D-.02])B2(F,a,a+e,d,d+.02,1.48,mF,.92);B2(F,lo,hi,0,D,.025,M.mWal,2.375);
-   for(const y of[1.3,1.68,2.04])B2(F,lo+e,hi-e,.015,D-.005,.01,M.mGlass,y);
-   const mV=mm('mVase',0xe8e2d6,{roughness:.4}),mB1=mm('mBk3',0xc9b48a,{roughness:.8}),mB2=mm('mBk2',0x2f4a6b,{roughness:.8});
-   {const[x,z]=PT(...F.pt((lo*2+hi)/3,D/2));cyl(.05,.035,.2,mV,x,1.41,z)}B2(F,(lo+hi)/2,(lo+hi)/2+.04*k,.05,.25,.22,mB1,1.69);B2(F,(lo+hi)/2+.045*k,(lo+hi)/2+.07*k,.05,.25,.2,mB2,1.69);
-   {const[x,z]=PT(...F.pt((lo+hi*2)/3,D/2));cyl(.07,.07,.02,M.mDark,x,2.06,z);cyl(.045,.045,.05,mV,x,2.09,z)}});
+   hollow(F,.92,2.4,M.mLac);const mFr=M.mFrost||(M.mFrost=IM.M7(0xf1f0ec,{roughness:.35,transparent:true,opacity:.82}));cdoors(F,.92,2.4,.45,cb,mFr);
+   for(const y of[.92,2.385])B2(F,lo,hi,D,D+.03,.015,M.mWal,y);});   // 上段改霧面長虹玻璃門：看得到櫃內層次、但不會一覽無遺
  const DUSTM=M.mDust||(M.mDust=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#6d675f';g.fillRect(0,0,128,128);
    for(let i=0;i<900;i++){g.fillStyle=`rgba(${Math.random()<.5?'30,28,25':'150,144,135'},${Math.random()*.25})`;g.fillRect(Math.random()*128,Math.random()*128,1.5,1.5)}g.fillStyle='#4c4741';g.fillRect(0,0,128,2);g.fillRect(0,0,2,128);
    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;const m=IM.M7(0xffffff,{map:t,roughness:.7});m.userData.tile=.3;return m})());
@@ -2087,7 +2084,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0825', NOTE = "電視旁高櫃改穿透式、玄關小物平台、掛包區、落塵區", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.0850', NOTE = "電視旁高櫃上段改霧面玻璃門", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
