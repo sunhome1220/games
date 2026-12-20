@@ -605,7 +605,7 @@ const IG=new T.Group();IG.position.copy(tower.position);IG.rotation.y=tower.rota
 // 室內獨立一個場景：戶外的太陽與天光不直接照進室內，室內光線只來自窗戶進光（WLP）、室內燈（ILT）與少量環境反射光（IHEMI）
 let CSHT=null,CSHM=null;const IS=new T.Scene();IS.add(IG);if(T.RoomEnvironment){const pm=new T.PMREMGenerator(R);IS.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;pm.dispose()}   // 室內反射（大理石、烤漆、金屬才有光澤）
 const IHEMI=new T.HemisphereLight(0xf2f6ff,0x9a8f80,.25);IS.add(IHEMI);
-const WLP=[...Array(10)].map(()=>{const l=new T.PointLight(0xf3f6ff,0,5,1.6);IG.add(l);return l});
+const WLP=[...Array(10)].map(()=>{const l=new T.PointLight(0xf3f6ff,0,10,2);IG.add(l);return l});
 // 材質：比照官方樣品屋（大理石紋地磚、淺色木地板、暖白牆＋香檳灰飾板、金色收邊、深藍絨布沙發、間接照明）
 const IM=(()=>{const M7=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.75,metalness:0},o));
  let sd=11;const rn=()=>((sd=sd*16807%2147483647)/2147483647);
@@ -1212,12 +1212,12 @@ function buildInterior(F,U){
    const mFr=M.mFrost||(M.mFrost=(()=>{const c=document.createElement('canvas');c.width=64;c.height=4;const g=c.getContext('2d');for(let i=0;i<64;i++){const t=(i%8)/8;g.fillStyle=`rgb(${Math.round(225+28*Math.sin(t*Math.PI))},${Math.round(228+26*Math.sin(t*Math.PI))},${Math.round(226+26*Math.sin(t*Math.PI))})`;g.fillRect(i,0,1,4)}
      const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.repeat.set(5,1);const m=IM.M7(0xffffff,{map:t,roughness:.18,metalness:.05,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide});return m})());
    {const y0=.92,y1=2.4,H2=y1-y0,mG=M.mGlass,eB=e*.9,ends=[[lo,lo+eB],[hi-eB,hi]];
-    for(const[a,b]of ends){const toEntry=Math.abs(b-hi)<1e-6;if(toEntry){B2(F,a,b,.0,D,H2-.03,mFr,y0+.015);B2(F,a,b,0,D,.015,M.mLac,y0);B2(F,a,b,0,D,.015,M.mLac,y1-.015);B2(F,a,b,D-.015,D,H2,M.mLac,y0);B2(F,a,b,0,.015,H2,M.mLac,y0)}else B2(F,a,b,0,D,H2,M.mLac,y0)}
+    for(const[a,b]of ends){if(1){B2(F,a,b,.0,D,H2-.03,mFr,y0+.015);B2(F,a,b,0,D,.015,M.mLac,y0);B2(F,a,b,0,D,.015,M.mLac,y1-.015);B2(F,a,b,D-.015,D,H2,M.mLac,y0);B2(F,a,b,0,.015,H2,M.mLac,y0)}else B2(F,a,b,0,D,H2,M.mLac,y0)}
     B2(F,lo+eB,hi-eB,0,.018,H2-.036,M.mLac,y0+.018);B2(F,lo+eB,hi-eB,.018,.022,H2-.036,mCabIn,y0+.018);B2(F,lo+eB,hi-eB,0,D,.018,M.mLac,y0);B2(F,lo+eB,hi-eB,0,D,.018,M.mLac,y1-.018);
     for(const y of[1.36,1.8])B2(F,lo+eB,hi-eB,.022,D-.03,.01,mG,y);
     B2(F,lo+eB,hi-eB,.03,.034,.006,mm('mLedW',0xfff1d6,{emissive:0xffd9a0}),y1-.03);
     const A=t=>lo+(hi-lo)*t,mV=mm('mVase',0xe8e2d6,{roughness:.4}),mBk=mm('mBook2',0x6f6a62,{roughness:.8}),mBk2=mm('mBook3',0xb9a98f,{roughness:.8});
-    B2(F,A(.15),A(.3),.06,D-.06,.2,mBk,1.37);B2(F,A(.31),A(.42),.06,D-.06,.17,mBk2,1.37);B2(F,A(.62),A(.8),.08,D-.1,.14,mV,.94);B2(F,A(.2),A(.35),.08,D-.1,.22,mV,1.81);B2(F,A(.6),A(.7),.07,D-.08,.24,mBk2,1.81)}
+    B2(F,A(.15),A(.3),.03,.2,.2,mBk,1.37);B2(F,A(.31),A(.42),.03,.18,.17,mBk2,1.37);B2(F,A(.62),A(.8),.03,.16,.14,mV,.94);B2(F,A(.6),A(.72),.03,.15,.22,mV,1.81)}
    cdoors(F,.92,2.4,.45,cb,mFr);
    for(const y of[.92,2.385])B2(F,lo,hi,D,D+.03,.015,M.mWal,y);});   // 上段改霧面長虹玻璃門：看得到櫃內層次、但不會一覽無遺
  const DUSTM=M.mDust||(M.mDust=(()=>{const m=IM.M7(0xffffff,{map:M.mMarble.map,roughness:.55});m.color.copy(M.mMarble.color).multiplyScalar(.38);m.__lin=1;m.userData.tile=.6;return m})());   /* 落塵區：跟客廳同一款石紋，換成霧面、深一階的色（止滑、耐髒），隨風格變色 */
@@ -2133,7 +2133,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.1240', NOTE = "電視旁高櫃上段改長虹玻璃（含朝玄關側），減少壓迫感", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.1314', NOTE = "高櫃兩端玻璃透光、窗光照得到玄關", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
