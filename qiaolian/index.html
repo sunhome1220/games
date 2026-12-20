@@ -712,9 +712,9 @@ const PLANS={
  // 玄關鞋櫃（家配圖未畫，依常見規劃放在大門左側牆面，中段留展示層板＋燈）
  if(!H.FAM)H.cab(528,912,700,952,2.1,0,1);   // 左端讓開第三房玻璃拉門的門框與軌道（u≤538）
  else{// 三口之家：落地鞋櫃（加強收納）＋右段下方掃地機器人基地（離地 30 cm 開放格）
-  H.cab(528,912,640,952,2.4,0,1,0,'鞋櫃');   // 中段 95–125 cm 開放平台：放鑰匙、錢包、口罩等小物（有燈）
-  {const mT=H.mm('mTray',0x4a3a2c,{roughness:.5});R(552,928,592,946,.015,mT,.952);R(556,931,566,937,.012,H.M.mGold,.967);R(570,934,584,940,.008,mDark,.967);
-   const[x,z]=PT(615,936);H.cyl(.035,.04,.12,H.mm('mVase',0xe8e2d6,{roughness:.4}),x,1.01,z);for(const dx of[-.012,.01])H.cyl(.002,.002,.22,mDark,x+dx,1.17,z)}
+  H.cab(528,912,584,952,2.4,0,1,0,'鞋櫃');   // 中段 95–125 cm 開放平台：放鑰匙、錢包、口罩等小物（有燈）
+  {const mT=H.mm('mTray',0x4a3a2c,{roughness:.5});R(534,928,566,946,.015,mT,.952);R(538,931,548,937,.012,H.M.mGold,.967);R(552,934,562,940,.008,mDark,.967);
+   const[x,z]=PT(574,936);H.cyl(.035,.04,.12,H.mm('mVase',0xe8e2d6,{roughness:.4}),x,1.01,z);for(const dx of[-.012,.01])H.cyl(.002,.002,.22,mDark,x+dx,1.17,z)}
   // 掛包區：鞋櫃右側那格改開放，背包、包包、外套掛勾；下段是掃地機洗拖基座格（加深到 52 cm），上方 1.8 m 以上做收納櫃
   // 掃地機：Roborock Qrevo L（台灣有賣，自動集塵＋洗拖布＋烘乾）基座 34×48.7×51.9 cm、主機 Ø35×9.7 cm；格子淨寬 54、深 52、高 70 cm（上方要留空間掀蓋換水箱）
   R(644,944,698,948,1.48,H.M.mWal,.32);R(698,893,700,952,1.8,H.M.mLac,0);R(640,893,644,912,.75,H.M.mLac,0);R(642,912,700,952,.6,H.M.mLac,1.8);
@@ -727,13 +727,18 @@ const PLANS={
    const[x,z]=PT((u0+u1)/2,v0+17.5);H.cyl(.175,.175,.09,mS,x,.065,z);H.cyl(.04,.04,.025,mSd,x,.12,z);H.cyl(.176,.176,.01,mSd,x,.03,z)}
   R(690,946.6,696,948,.08,mWhite,.62);   // 插座在隔板上方（基座背後，不用移機就能插拔）
   R(700,898,701,948,1.5,H.M.mDark,.3);R(701,900,702,946,1.46,H.M.mMirror,.32);   // 全身鏡：掛包區側板朝大門那面（寬 46 cm、高 1.46 m）
-  H.fold(780,858,807,908,'穿鞋椅');   // 摺疊穿鞋椅：收起時只凸出 5 cm，不擋大門迴旋
+  // 穿鞋椅：嵌在鞋櫃右段（寬 56 cm、座高 45 cm），坐著時腳踩在落塵區，不在大門迴旋與浴室門前；座下開放格放每天穿的鞋，上方 1.25 m 起是吊櫃
+  {const mC=H.mm('mSeatC',0x8a7f72,{roughness:.95});R(584,912,586,950,1.25,H.M.mLac,0);R(638,912,640,950,1.25,H.M.mLac,0);R(586,946,638,950,1.25,H.M.mWal,0);
+   R(586,914,638,946,.03,H.M.mDark,0);R(586,912,638,946,.03,H.M.mWal,.42);H.RR(588,913,636,945,.05,mC,.45,.015);R(586,912,638,946,.012,H.M.mWal,.2);
+   R(586,944,638,946,.008,H.mm('mLedW',0xfff1d6,{emissive:0xffd9a0}),1.24);
+   for(const[u,c]of[[592,0x2f3e55],[612,0xe8e2d6]]){R(u,920,u+8,942,.07,H.mm('mShoe'+c,c,{roughness:.7}),.035);R(u+10,920,u+18,942,.07,H.mm('mShoe'+c,c,{roughness:.7}),.035)}
+   H.hcab(584,912,640,952,1.25,2.4,0,'穿鞋椅上櫃')}
   H.RR(645,922,664,946,.46,H.mm('mBag1',0x2f3e55,{roughness:.85}),1.08,.05);R(649,920,660,922,.18,H.mm('mBag1',0x2f3e55,{roughness:.85}),1.15);R(650,940,652,946,.1,mDark,1.52);
   H.RR(663,936,681,946,.36,H.mm('mBag2',0xb08d63,{roughness:.6}),1.16,.02);R(669,940,671,946,.08,H.mm('mBag2',0xb08d63,{roughness:.6}),1.52);
   H.RR(682,930,697,947,.7,H.mm('mCoat',0x8c8a85,{roughness:.95}),.88,.03);
   // 落塵區：進門約 1.7×1.4 m 深灰止滑磚，與客廳大理石分開（鞋子、雨傘、推車停這裡）
-  if(H.DUST==='line'){R(640,815,812,952,.044,H.DUSTM,.019);R(640,814,812,816,.046,mDark,.019);R(639,815,641,912,.046,mDark,.019);R(806,820,818,900,.046,H.mm('mSill',0x5d5852,{roughness:.6}),.019)}   // A：延伸到電視旁高櫃尾端（v815）一條直線，大門與浴室門前都包進來；浴室門檻同色石材
-  else if(H.DUST==='small'){R(700,903,812,952,.044,H.DUSTM,.019);R(700,902,812,904,.046,mDark,.019)}   // B：只留大門前約 50 cm，不碰浴室入口
+  if(H.DUST==='line'){R(584,815,812,912,.044,H.DUSTM,.019);R(640,912,812,952,.044,H.DUSTM,.019);R(584,814,812,816,.046,H.M.mGold,.019);R(583,815,585,912,.046,H.M.mGold,.019);R(806,820,818,900,.046,H.mm('mSill',0x5d5852,{roughness:.6}),.019)}   // A：延伸到電視旁高櫃尾端（v815）一條直線，大門與浴室門前都包進來；浴室門檻同色石材
+  else if(H.DUST==='small'){R(700,903,812,952,.044,H.DUSTM,.019);R(700,902,812,904,.046,H.M.mGold,.019)}   // B：只留大門前約 50 cm，不碰浴室入口
   else{R(700,852,812,854,.046,H.M.mGold,.019);R(700,852,702,952,.046,H.M.mGold,.019)}   // C：整片大理石，只用嵌入式金屬條框出落塵區H.RR(722,900,792,940,.012,H.mm('mMat',0x8a7a62,{roughness:1}),.063,.004);
   }
  // 主臥：繃布床頭主牆、床頭櫃、書桌、衣櫃
@@ -1205,9 +1210,7 @@ function buildInterior(F,U){
    OB.push([u0,v0,u1,v1,null,M.mLac,.9,0]);fz(F,.45,'櫃門');F.B(F.a0,F.a1,0,D-.03,.08,M.mDark,0);hollow(F,.08,.92,M.mLac);cdoors(F,.08,.92,.45,cb,M.mLac);
    hollow(F,.92,2.4,M.mLac);const mFr=M.mFrost||(M.mFrost=IM.M7(0xf1f0ec,{roughness:.35,transparent:true,opacity:.82}));cdoors(F,.92,2.4,.45,cb,mFr);
    for(const y of[.92,2.385])B2(F,lo,hi,D,D+.03,.015,M.mWal,y);});   // 上段改霧面長虹玻璃門：看得到櫃內層次、但不會一覽無遺
- const DUSTM=M.mDust||(M.mDust=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#6d675f';g.fillRect(0,0,128,128);
-   for(let i=0;i<900;i++){g.fillStyle=`rgba(${Math.random()<.5?'30,28,25':'150,144,135'},${Math.random()*.25})`;g.fillRect(Math.random()*128,Math.random()*128,1.5,1.5)}g.fillStyle='#4c4741';g.fillRect(0,0,128,2);g.fillRect(0,0,2,128);
-   const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;const m=IM.M7(0xffffff,{map:t,roughness:.7});m.userData.tile=.3;return m})());
+ const DUSTM=M.mDust||(M.mDust=(()=>{const m=IM.M7(0xffffff,{map:M.mMarble.map,roughness:.55});m.color.copy(M.mMarble.color).multiplyScalar(.38);m.__lin=1;m.userData.tile=.6;return m})());   /* 落塵區：跟客廳同一款石紋，換成霧面、深一階的色（止滑、耐髒），隨風格變色 */
  // 分離式冷氣室內機（約 80×29×22 cm），掛在離地 2.2 m 以上
  const ac=(u0,v0,u1,v1)=>LATE.push(()=>{const F=FR(u0,v0,u1,v1,backOf(u0,v0,u1,v1)),D=F.dep,mA=mm('mAC',0xf7f7f5,{roughness:.35});
    F.B(F.a0,F.a1,0,D,.29,mA,2.22,.03);F.B(F.a0+.03*k,F.a1-.03*k,D-.02,D+.004,.012,mm('mACv',0x9a9da1,{roughness:.5}),2.25);F.B(F.a0+.02*k,F.a1-.02*k,D-.06,D,.03,mm('mACv',0x9a9da1,{roughness:.5}),2.22);
@@ -1956,7 +1959,7 @@ let STYK='show';
 function applyStyle(k){const st=STY.find(x=>x.k===k)||STY[0];STYK=st.k;
  for(const[n,o]of Object.entries(S0)){const m=IM[n],[c,x={}]=st.m[n]||[];m.color.set(c!=null?c:o.c).convertSRGBToLinear();if(m.emissive)m.emissive.set(x.emissive!=null?x.emissive:o.e).convertSRGBToLinear();m.__lin=1;
   m.metalness=x.metalness!=null?x.metalness:o.mt;m.roughness=x.roughness!=null?x.roughness:o.ro;const mp=x.map?IM[x.map].map:o.map;if(m.map!==mp){m.map=mp;m.needsUpdate=true}}
- document.querySelectorAll('#stylec button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}}
+ if(IM.mDust)IM.mDust.color.copy(IM.mMarble.color).multiplyScalar(.38);document.querySelectorAll('#stylec button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}}
 {const sp=document.getElementById('stylep'),sb=document.getElementById('v-style');
  document.getElementById('stylec').innerHTML=STY.map(x=>`<button data-s="${x.k}"><b>${x.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</b>${x.n}</button>`).join('');
  sp.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.s)applyStyle(b.dataset.s);if(b&&b.dataset.d)setDin(b.dataset.d);if(b&&b.dataset.r)setR3(b.dataset.r);if(b&&b.dataset.p)setFam(b.dataset.p==='fam');if(b&&b.dataset.bh){BARH=b.dataset.bh;try{localStorage.setItem('qiaolian-barh',BARH)}catch(_){}setUnit(true);if(isI(curK))go(curK)}if(b&&b.dataset.fr){FRD=b.dataset.fr;try{localStorage.setItem('qiaolian-frd',FRD)}catch(_){}setUnit(true);if(isI(curK))go(curK)}if(b&&b.dataset.i){INS=b.dataset.i;try{localStorage.setItem('qiaolian-ins',INS)}catch(_){}if(FAM){setUnit(true);if(isI(curK))go(curK)}else setR3('music')}});
@@ -2120,7 +2123,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.1229', NOTE = "落塵區三方案可切換（預設延伸到高櫃一條線）", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.1237', NOTE = "穿鞋椅改嵌在鞋櫃；落塵區改同款石紋霧面深色", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
