@@ -707,18 +707,23 @@ const PLANS={
   H.cab(528,912,640,952,2.4,0,1,0,'鞋櫃');   // 中段 95–125 cm 開放平台：放鑰匙、錢包、口罩等小物（有燈）
   {const mT=H.mm('mTray',0x4a3a2c,{roughness:.5});R(552,928,592,946,.015,mT,.952);R(556,931,566,937,.012,H.M.mGold,.967);R(570,934,584,940,.008,mDark,.967);
    const[x,z]=PT(615,936);H.cyl(.035,.04,.12,H.mm('mVase',0xe8e2d6,{roughness:.4}),x,1.01,z);for(const dx of[-.012,.01])H.cyl(.002,.002,.22,mDark,x+dx,1.17,z)}
-  // 掛包區：鞋櫃右側那格改開放，背包、包包、外套掛勾（下方仍是掃地機器人基地，上方 1.8 m 以上做收納櫃）
-  R(642,948,700,952,1.5,H.M.mWal,.3);R(698,912,700,952,1.5,H.M.mLac,.3);R(642,912,700,952,.6,H.M.mLac,1.8);R(642,948,700,952,.3,H.M.mLac);R(644,944,698,948,.03,H.M.mGold,1.62);
-  for(const u of[652,671,690]){R(u-1,936,u+1,948,.012,H.M.mGold,1.6);R(u-1,935,u+1,937,.04,H.M.mGold,1.57)}
+  // 掛包區：鞋櫃右側那格改開放，背包、包包、外套掛勾；下段是掃地機洗拖基座格（加深到 52 cm），上方 1.8 m 以上做收納櫃
+  // 掃地機：Roborock Qrevo L（台灣有賣，自動集塵＋洗拖布＋烘乾）基座 34×48.7×51.9 cm、主機 Ø35×9.7 cm；格子淨寬 54、深 52、高 70 cm（上方要留空間掀蓋換水箱）
+  R(644,944,698,948,1.48,H.M.mWal,.32);R(698,900,700,952,1.5,H.M.mLac,.3);R(640,900,644,912,.72,H.M.mLac,0);R(642,912,700,952,.6,H.M.mLac,1.8);
+  R(644,900,698,948,.03,H.M.mWal,.72);R(644,896,698,900,.03,H.M.mWal,.72);   // 隔板：與背板同木紋、厚 3 cm，前緣齊平，兼作放包包的小平台
+  R(644,944,698,948,.32,H.M.mLac,0);R(644,946,698,948,.008,H.M.mGold,1.62);
+  for(const u of[652,671,690]){R(u-1,936,u+1,944,.012,H.M.mGold,1.6);R(u-1,935,u+1,937,.04,H.M.mGold,1.57)}
+  {const mS=H.mm('mRobo',0xf4f4f2,{roughness:.35}),mSd=H.mm('mRoboD',0x2b2d30,{roughness:.4}),u0=654,u1=688,v1=944,v0=v1-48.7;   // 基座
+   R(u0,v0+18,u1,v1,.519,mS);R(u0+1,v0+18,u1-1,v1-1,.012,mSd,.519);R(u0+2,v0+19,(u0+u1)/2-1,v1-3,.26,H.mm('mTankC',0xd8e6ee,{roughness:.2,transparent:true,opacity:.85}),.25);R((u0+u1)/2+1,v0+19,u1-2,v1-3,.26,H.mm('mTankD',0x9aa0a6,{roughness:.3}),.25);
+   R(u0,v0,u1,v0+18,.02,mSd,0);R(u0+3,v0+17.6,u1-3,v0+18,.06,mSd,.3);R(u0+14,v0+17.6,u0+20,v0+18,.008,H.mm('mLedB',0x9fd3ff,{emissive:0x5fb0ff}),.42);
+   const[x,z]=PT((u0+u1)/2,v0+17.5);H.cyl(.175,.175,.09,mS,x,.065,z);H.cyl(.04,.04,.025,mSd,x,.12,z);H.cyl(.176,.176,.01,mSd,x,.03,z)}
+  R(690,946.6,696,948,.08,mWhite,.62);   // 插座在隔板上方（基座背後，不用移機就能插拔）
   H.RR(645,922,664,946,.46,H.mm('mBag1',0x2f3e55,{roughness:.85}),1.08,.05);R(649,920,660,922,.18,H.mm('mBag1',0x2f3e55,{roughness:.85}),1.15);R(650,940,652,946,.1,mDark,1.52);
   H.RR(663,936,681,946,.36,H.mm('mBag2',0xb08d63,{roughness:.6}),1.16,.02);R(669,940,671,946,.08,H.mm('mBag2',0xb08d63,{roughness:.6}),1.52);
   H.RR(682,930,697,947,.7,H.mm('mCoat',0x8c8a85,{roughness:.95}),.88,.03);
   // 落塵區：進門約 1.1×1.0 m 改深灰止滑磚，與客廳大理石分開（鞋子、雨傘、推車停這裡）
   R(700,852,812,952,.044,H.DUSTM,.019);R(700,851,812,853,.046,mDark,.019);H.RR(722,900,792,940,.012,H.mm('mMat',0x8a7a62,{roughness:1}),.063,.004);
-  R(652,928,684,947,.42,mWhite);R(656,927.6,680,928,.06,mDark,.3);R(662,927.6,674,928,.012,H.mm('mLedB',0x9fd3ff,{emissive:0x5fb0ff}),.37);   // 自動集塵座（約 30×20×42 cm）
-  R(686,946,694,948,.08,mWhite,.2);R(688,945.6,692,946,.012,mDark,.22);R(688,945.6,692,946,.012,mDark,.245);   // 基地專用插座（離地約 20 cm）
-  R(642,912,700,948,.025,H.M.mLac,.5);R(642,912,700,914,.03,H.M.mGold,.5);   // 掃地機上方隔板：淨高 50 cm，掛包區的東西不會掉下來壓到機器
-  {const[x,z]=PT(668,911);H.cyl(.17,.17,.09,mWhite,x,.045,z);H.cyl(.05,.05,.015,mDark,x,.098,z)}}
+  }
  // 主臥：繃布床頭主牆、床頭櫃、書桌、衣櫃
  // 動線：床往書桌側移，床尾到衣櫃留約 70 cm 讓衣櫃門能開；書桌椅收在桌下
  if(!H.FAM){
@@ -1137,7 +1142,7 @@ function buildInterior(F,U){
  const mCabIn=mm('mCabIn',0xf1ece3,{roughness:.85}),CL=[mm('mCl0',0x2f3e55,{roughness:.9}),mm('mCl1',0xd8d2c4,{roughness:.9}),mm('mCl2',0x8a6f55,{roughness:.9}),mm('mCl3',0xb9c4cc,{roughness:.9}),mm('mCl4',0x3d3d40,{roughness:.9}),mm('mCl5',0xa35d4f,{roughness:.9})];
  // 櫃體挖空：背板、側板、頂底板、隔板；衣櫃一格吊掛一格層板，收納櫃放層板與雜物
  const hollow=(F,y0,y1,mat,w)=>{const D=F.dep,lo=Math.min(F.a0,F.a1),hi=Math.max(F.a0,F.a1),e=.018*k,H=y1-y0;
-   B2(F,lo,hi,0,.018,H,mat,y0);B2(F,lo,lo+e,0,D,H,mat,y0);B2(F,hi-e,hi,0,D,H,mat,y0);B2(F,lo,hi,0,D,.018,mat,y0);B2(F,lo,hi,0,D,.018,mat,y1-.018);B2(F,lo+e,hi-e,.018,.022,H-.036,mCabIn,y0+.018);
+   B2(F,lo,lo+e,0,D,H,mat,y0);B2(F,hi-e,hi,0,D,H,mat,y0);B2(F,lo+e,hi-e,0,.018,H-.036,mat,y0+.018);B2(F,lo+e,hi-e,0,D,.018,mat,y0);B2(F,lo+e,hi-e,0,D,.018,mat,y1-.018);B2(F,lo+e,hi-e,.018,.022,H-.036,mCabIn,y0+.018);
    const L=(hi-lo)*s,ns=Math.max(1,Math.round(L/(w?.9:.6))),sw=(hi-lo)/ns;for(let i=1;i<ns;i++){const a=lo+sw*i;B2(F,a-e/2,a+e/2,.02,D-.03,H-.036,mat,y0+.018)}
    let sd=(Math.abs(Math.round(lo*7+y0*131+hi))%2147483646)+1;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
    for(let i=0;i<ns;i++){const a0=lo+sw*i+e,a1=lo+sw*(i+1)-e;
@@ -1250,9 +1255,9 @@ const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sof
    const pl=new T.Mesh(new T.PlaneGeometry(w*1.56+.14,d*1.56+.14),mt);pl.rotation.x=-Math.PI/2;pl.position.set((x0+x1)/2,FY+.006,(z0+z1)/2);pl.renderOrder=1;IG.add(pl)}}
  // 比例尺（只在格局俯視顯示）：1 m 黑白相間、共 3 m，浮在牆頂高度，放在戶外走廊側
  {const g=new T.Group(),v0=P.bb[3]+22,u0=P.bb[0]+20,mB=mm('mSbB',0x1a1a1a,{roughness:.8}),mW=mm('mSbW',0xffffff,{roughness:.8});
-  for(let i=0;i<6;i++){const o=R1(u0+i*.5*k,v0,u0+(i+1)*.5*k,v0+.12*k,.03,i%2?mW:mB,WH+.05);IG.remove(o);g.add(o)}
-  {const o=R1(u0-.02*k,v0-.02*k,u0+3.02*k,v0+.14*k,.02,mB,WH+.04);IG.remove(o);g.add(o)}
-  IG.add(g);g.visible=false;IN.sbar=g;lab('比例尺 每格 50 cm・共 3 m',u0+1.5*k,v0+.3*k,WH+.08)}
+  for(let i=0;i<6;i++){const o=R1(u0+i*.5*k,v0,u0+(i+1)*.5*k,v0+.045*k,.02,i%2?mW:mB,WH+.05);IG.remove(o);g.add(o)}
+  {const o=R1(u0-.008*k,v0-.008*k,u0+3.008*k,v0+.053*k,.015,mB,WH+.04);IG.remove(o);g.add(o)}
+  IG.add(g);g.visible=false;IN.sbar=g;lab('比例尺 每格 50 cm・共 3 m',u0+1.5*k,v0+.22*k,WH+.08)}
  // 公共梯廳（從大門往外看到的地方）：大理石地坪、天花、香檳飾板牆、電梯門與樓層標示，兩端封牆
  {const hz=4.25,x0=-12.5,x1=12.5,hw=x1-x0;box(hw,.06,2*hz,M.mMarble,0,.03,0);
   {const c=box(hw,.05,2*hz,M.mCeil,0,WH+.03,0);IG.remove(c);CG.add(c)}
@@ -2087,7 +2092,7 @@ requestAnimationFrame(loop);
 <script>
 // 版本更新提示：定期抓 version.js 比對，有新版就顯示更新說明（sync.sh 產生）
 (() => {
-  const VERSION = '2026-12-20.0950', NOTE = "掃地機基地上方加隔板、集塵座與插座", box = document.getElementById('newver');
+  const VERSION = '2026-12-20.1030', NOTE = "掃地機改 Roborock Qrevo L 洗拖基座、隔板改木作、修閃爍、比例尺變細", box = document.getElementById('newver');
   const show = (html, click) => { box.innerHTML = html; box.hidden = false; box.onclick = click; };
   const esc = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   try {
