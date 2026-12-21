@@ -1,0 +1,95 @@
+{
+ "generated": "2026-12-21T10:47+08:00",
+ "start_date": "2026-12-21",
+ "end_date": "2026-12-25",
+ "last_data_date": "2026-12-18",
+ "finished": false,
+ "capital": 100000,
+ "cost": {
+  "contract": "微型臺指期貨（TMF）",
+  "point_value": 10,
+  "initial_margin": 35050,
+  "maintenance_margin": 26900,
+  "fee_per_side": 15,
+  "tax_rate": 2e-05,
+  "slippage_points": 1
+ },
+ "leader": null,
+ "accounts": [
+  {
+   "key": "open_tp",
+   "name": "開盤做多＋0.3%停利（當沖）",
+   "rule": "每天開盤買 1 口，漲 0.3% 就停利，沒漲到就收盤平倉。",
+   "equity": 100000,
+   "return_pct": 0.0,
+   "trades": [],
+   "curve": [],
+   "open_position": null,
+   "warning": null,
+   "backtest": {
+    "key": "open_tp",
+    "name": "開盤做多＋0.3%停利（當沖）",
+    "rule": "每天開盤買 1 口，漲 0.3% 就停利，沒漲到就收盤平倉。",
+    "trades": 1490,
+    "win_rate": 68.3,
+    "avg_points": 1.3,
+    "total_pnl_1lot": -67940,
+    "avg_win": 662,
+    "avg_loss": 1568,
+    "profit_factor": 0.91,
+    "max_drawdown_1lot": 92088,
+    "picked": true
+   }
+  },
+  {
+   "key": "rsi2_long",
+   "name": "RSI(2) 超賣做多（波段）",
+   "rule": "2 日 RSI 低於 10 且在 200 日均線上，隔天開盤買；收在 5 日均線上就隔天開盤賣，最多抱 10 天。",
+   "equity": 100000,
+   "return_pct": 0.0,
+   "trades": [],
+   "curve": [],
+   "open_position": null,
+   "warning": null,
+   "backtest": {
+    "key": "rsi2_long",
+    "name": "RSI(2) 超賣做多（波段）",
+    "rule": "2 日 RSI 低於 10 且在 200 日均線上，隔天開盤買；收在 5 日均線上就隔天開盤賣，最多抱 10 天。",
+    "trades": 56,
+    "win_rate": 66.1,
+    "avg_points": 240.3,
+    "total_pnl_1lot": 131224,
+    "avg_win": 5368,
+    "avg_loss": 3547,
+    "profit_factor": 2.95,
+    "max_drawdown_1lot": 22786,
+    "picked": true
+   }
+  },
+  {
+   "key": "three_down",
+   "name": "連跌三天買進（波段）",
+   "rule": "連續三天收黑，隔天開盤買；第一次收紅就隔天開盤賣，最多抱 10 天。",
+   "equity": 100000,
+   "return_pct": 0.0,
+   "trades": [],
+   "curve": [],
+   "open_position": null,
+   "warning": null,
+   "backtest": {
+    "key": "three_down",
+    "name": "連跌三天買進（波段）",
+    "rule": "連續三天收黑，隔天開盤買；第一次收紅就隔天開盤賣，最多抱 10 天。",
+    "trades": 79,
+    "win_rate": 60.8,
+    "avg_points": 106.1,
+    "total_pnl_1lot": 79149,
+    "avg_win": 3597,
+    "avg_loss": 3017,
+    "profit_factor": 1.85,
+    "max_drawdown_1lot": 26026,
+    "picked": true
+   }
+  }
+ ]
+}

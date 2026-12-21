@@ -3,5 +3,10 @@
   "end_date": "2026-12-25",
   "capital": 100000,
   "min_trades": 30,
-  "picked": []
+  "picked": [
+    "open_tp",
+    "rsi2_long",
+    "three_down"
+  ],
+  "picked_at": "2026-12-21T10:47+08:00"
 }
