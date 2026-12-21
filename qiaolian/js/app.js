@@ -180,17 +180,17 @@ const STY=[
  {k:'ind',n:'工業風',sw:['#7a4a2a','#b9b5af','#1e1e1e'],m:{mLeath2:[0x6b4226,{roughness:.45}],mThrow:[0x6e665c],mWall:[0xbab6b0,{emissive:0x1e1d1b}],mWood:[0x9c7652],mWoodD:[0x4a3a2c],mVel:[0x7a4a2a,{roughness:.5}],mVel2:[0x5a3a22],mGold:[0x1e1e1e,{metalness:.5,roughness:.5,emissive:0}],mPanel:[0x6b6762],mWool:[0x8a7c6a],mUph:[0x8d8a84],mLeath:[0x6b4226],mPink:[0xb5651d],mMarble:[0xb3b0ab,{roughness:.5}],mTileG:[0xa8a6a2],mLac:[0x4a4a4a],mCeil:[0xd9d6d1]}},
  {k:'lux',n:'奢華深色',sw:['#1f4a3d','#6b5440','#d4ad62'],m:{mLeath2:[0xb08d57,{roughness:.5}],mWall:[0xe5ddd2],mWood:[0xa07d5c],mVel:[0x1f4a3d],mVel2:[0x2f5f50],mPanel:[0x6b5440],mWool:[0x6b625a],mUph:[0xd8c8b0],mPink:[0xb08d57],mMarble:[0xebe4da],mGold:[0xd4ad62,{metalness:.8,roughness:.22}]}}];
 const S0={};for(const[k,m]of Object.entries(IM))if(m&&m.isMaterial&&m.color){const lin=!!m.__lin,c=m.color.clone(),e=m.emissive?m.emissive.clone():null;if(lin){c.convertLinearToSRGB();e&&e.convertLinearToSRGB()}S0[k]={c:c.getHex(),e:e&&e.getHex(),map:m.map,mt:m.metalness,ro:m.roughness}}
-let STYK='show';
-function applyStyle(k){const st=STY.find(x=>x.k===k)||STY[0];STYK=st.k;
+let STYK='show',_litReady=false;
+function applyStyle(k,init){const st=STY.find(x=>x.k===k)||STY[0];STYK=st.k;
  for(const[n,o]of Object.entries(S0)){const m=IM[n],[c,x={}]=st.m[n]||[];m.color.set(c!=null?c:o.c).convertSRGBToLinear();if(m.emissive)m.emissive.set(x.emissive!=null?x.emissive:o.e).convertSRGBToLinear();m.__lin=1;
   m.metalness=x.metalness!=null?x.metalness:o.mt;m.roughness=x.roughness!=null?x.roughness:o.ro;const mp=x.map?IM[x.map].map:o.map;if(m.map!==mp){m.map=mp;m.needsUpdate=true}}
- if(IM.mDust)IM.mDust.color.copy(IM.mMarble.color).multiplyScalar(.38);document.querySelectorAll('#stylec button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}if(typeof applyLit==='function')applyLit();if(typeof DAYLIGHT!=='undefined')DAYLIGHT.scheduleSolve()}
+ if(IM.mDust)IM.mDust.color.copy(IM.mMarble.color).multiplyScalar(.38);document.querySelectorAll('#stylec button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}if(!init){if(typeof applyLit==='function')applyLit();if(typeof DAYLIGHT!=='undefined')DAYLIGHT.scheduleSolve()}}
 {const sp=document.getElementById('stylep'),sb=document.getElementById('v-style');
  document.getElementById('stylec').innerHTML=STY.map(x=>`<button data-s="${x.k}"><b>${x.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</b>${x.n}</button>`).join('');
  sp.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.s)applyStyle(b.dataset.s);if(b&&b.dataset.d)setDin(b.dataset.d);if(b&&b.dataset.r)setR3(b.dataset.r);if(b&&b.dataset.p)setFam(b.dataset.p==='fam');if(b&&b.dataset.bh){BARH=b.dataset.bh;try{localStorage.setItem('qiaolian-barh',BARH)}catch(_){}setUnit(true);if(isI(curK))go(curK)}if(b&&b.dataset.fr){FRD=b.dataset.fr;try{localStorage.setItem('qiaolian-frd',FRD)}catch(_){}setUnit(true);if(isI(curK))go(curK)}if(b&&b.dataset.i){INS=b.dataset.i;try{localStorage.setItem('qiaolian-ins',INS)}catch(_){}if(FAM){setUnit(true);if(isI(curK))go(curK)}else setR3('music')}});
  sb.addEventListener('click',()=>{sp.hidden=!sp.hidden;sb.classList.toggle('on',!sp.hidden)});
  document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab!=='a7'){sp.hidden=true;sb.classList.remove('on')}}));
- let s0='show';try{s0=localStorage.getItem('qiaolian-style')||(FAM?'nordic':'show')}catch(_){}applyStyle(s0)}
+ let s0='show';try{s0=localStorage.getItem('qiaolian-style')||(FAM?'nordic':'show')}catch(_){}applyStyle(s0,true)}
 
 {const ray=new T.Raycaster(),m=new T.Vector2();let d0=null;
  R.domElement.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
@@ -210,8 +210,8 @@ let FOVK=(()=>{try{return localStorage.getItem('qiaolian-fov')||'wide'}catch(_){
 function fovUI(){document.querySelectorAll('#stylep button[data-fv]').forEach(b=>b.classList.toggle('on',b.dataset.fv===FOVK))}
 document.getElementById('stylep').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.fv){FOVK=b.dataset.fv;try{localStorage.setItem('qiaolian-fov',FOVK)}catch(_){}fovUI()}});fovUI();
 function wantFov(){const w=view.clientWidth,h=view.clientHeight;if(IG.visible&&isI(curK)&&curK!=='iplan'&&FPM.on){const hf=FOVH[FOVK]*Math.PI/180;return Math.min(115,2*Math.atan(Math.tan(hf/2)/(w/h))*180/Math.PI)}return w<h?62:45}
-let LIT=(()=>{try{return localStorage.getItem('qiaolian-lit')||'on'}catch(_){return'on'}})();
-function applyLit(){const L=LIT,base=night?[1.9,1.5,1.4]:[.8,.6,.55],f=L==='on'?1:L==='amb'?.3:0;
+let LIT=(()=>{try{return localStorage.getItem('qiaolian-lit')||'on'}catch(_){return'on'}})();_litReady=true;
+function applyLit(){if(!_litReady)return;const L=LIT,base=night?[1.9,1.5,1.4]:[.8,.6,.55],f=L==='on'?1:L==='amb'?.3:0;
  ILT.forEach((l,i)=>{l.intensity=base[i]*f;l.color.set(L==='amb'?0xffc48a:night?0xffe8cc:0xfff8f0)});
  IM.mLed.color.set(L==='off'?0x4a4844:L==='amb'?0xffcf94:0xfff1d2);IM.mShade.emissiveIntensity=L==='off'?0:L==='amb'?1:.6;
  if(IM.mWall.emissive)IM.mWall.emissiveIntensity=L==='off'?0:L==='amb'?.25:.7;
