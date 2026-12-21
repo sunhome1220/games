@@ -38,11 +38,12 @@ tr.atm td{background:#26303d;font-weight:600}td:first-child,th:first-child{text-
 <table><thead><tr><th>履約價</th><th>買權</th><th>賣權</th><th>C−P</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="card" style="margin-top:12px"><div class="lbl">歷史收盤紀錄（伺服器每日自動保存最後一筆報價）</div>
 <table><thead><tr><th>日期</th><th>收盤</th><th>漲跌</th><th>高</th><th>低</th><th>預估</th></tr></thead><tbody id="hist"><tr><td colspan="6" class="lbl">尚無紀錄</td></tr></tbody></table></div>
+<p style="margin-top:12px"><a href="sim.html" style="color:#7fb8ff">📈 台指期模擬交易・三策略比賽 →</a></p>
 <div id="st">載入中…</div><div id="ver"></div>
 </main>
 <script>
 // 每次更新都要改 VERSION（執行 python3 tx-futures/tools/bump_version.py 2026-xx-xx.nn）；頁面會定期抓自己比對，有新版就提示
-const VERSION='2026-10-27.01';
+const VERSION='2026-12-21.01';
 document.getElementById('ver').textContent='版本 '+VERSION;
 const newverBtn=document.getElementById('newver');
 async function checkUpdate(){

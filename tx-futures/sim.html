@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台指期模擬交易・三策略比賽</title>
+<style>
+:root{--bg:#0f1318;--card:#1a2029;--fg:#e8ecf1;--mut:#8b96a5;--up:#ff5a5f;--dn:#2ecc8f;--line:#2a323d;--gold:#f5b942}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:19px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 8px}
+.mut{color:var(--mut);font-size:13px}.up{color:var(--up)}.dn{color:var(--dn)}
+.note{background:#26303d;border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mut);margin:10px 0}
+.accts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card.lead{border-color:var(--gold)}
+.rank{font-size:12px;color:var(--mut)}.card.lead .rank{color:var(--gold);font-weight:700}
+.name{font-weight:700;margin:2px 0 6px;font-size:15px}
+.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.rule{font-size:12.5px;color:var(--mut);margin-top:8px}
+.kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:6px}.kv b{color:var(--fg);font-weight:500}
+svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13.5px}
+td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mut);font-weight:400}td:first-child,th:first-child{text-align:left;white-space:normal}
+tr.pick td{background:#26303d}tr.pick td:first-child::before{content:"★ ";color:var(--gold)}
+.wrap{overflow-x:auto}
+details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:13px}
+#newver{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:20;background:#ffe9a0;color:#2b3a1e;border:0;border-radius:20px;padding:8px 16px;font:700 14px/1 inherit;box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:pointer}
+#newver[hidden]{display:none}
+a{color:#7fb8ff}
+@media(max-width:700px){.accts{grid-template-columns:1fr}}
+</style></head><body><button id="newver" hidden>🔔 有新版本，點此重新整理</button>
+<main>
+<h1>台指期模擬交易・三策略比賽</h1>
+<div class="mut" id="period">載入中…</div>
+<div class="note">純模擬：用假帳戶和期交所公布的每日行情計算，不連券商、不下真單。每個帳戶從 10 萬元保證金開始，交易微型臺指期貨。</div>
+<div class="accts" id="accts"></div>
+<h2>帳戶價值走勢</h2>
+<div class="card"><div id="chart" class="mut">尚無資料</div></div>
+<h2>候選策略回測（依勝率排序，★ 為入選）</h2>
+<div class="mut" id="btp"></div>
+<div class="card wrap"><table><thead><tr><th>策略</th><th>筆數</th><th>勝率</th><th>平均點數</th><th>總損益（1口）</th><th>獲利因子</th><th>最大回落</th></tr></thead><tbody id="bt"></tbody></table></div>
+<details><summary>計算方式與假設</summary><div class="mut" id="assume" style="margin-top:6px"></div></details>
+<p class="mut"><a href="index.html">← 台指期 預估・現價</a>　<span id="ver"></span></p>
+</main>
+<script>
+// 每次更新都要改 VERSION（執行 python3 tx-futures/tools/bump_version.py 2026-xx-xx.nn，會一起改 index.html）；頁面會定期抓自己比對，有新版就提示
+const VERSION='2026-12-21.01';
+document.getElementById('ver').textContent='版本 '+VERSION;
+const newverBtn=document.getElementById('newver');
+async function checkUpdate(){try{const txt=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();
+  const v=(txt.match(/const VERSION='([^']+)'/)||[])[1];newverBtn.hidden=!v||v===VERSION}catch(e){}}
+newverBtn.onclick=()=>location.replace(location.pathname+'?v='+Date.now());
+if(location.protocol.startsWith('http')){checkUpdate();setInterval(checkUpdate,5*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});}
+
+// 資料每天由 GitHub Actions 寫進 repo；優先讀 main 分支最新檔案，讀不到再讀同站的檔案
+const RAW='https://raw.githubusercontent.com/sunhome1220/games/main/tx-futures/sim/';
+async function getJson(name){
+  for(const u of [RAW+name+'?t='+Date.now(),'sim/'+name+'?t='+Date.now()]){
+    try{const r=await fetch(u,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}
+  }
+  return null;
+}
+const fmt=n=>n==null?'--':Math.round(n).toLocaleString('zh-TW');
+const sgn=n=>n>0?'up':n<0?'dn':'';
+const pm=n=>(n>0?'+':'')+fmt(n);
+const md=d=>d?d.slice(5).replace('-','/'):'';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COLORS=['#f5b942','#7fb8ff','#c38bff'];
+
+function render(st,bt){
+  if(bt){
+    document.getElementById('btp').textContent=`回測期間 ${bt.period[0]}～${bt.period[1]}，每筆 1 口、已扣成本；至少 ${bt.min_trades} 筆交易才列入挑選。`;
+    document.getElementById('bt').innerHTML=bt.strategies.map(s=>`<tr class="${s.picked?'pick':''}"><td>${esc(s.name)}</td><td>${s.trades}</td>
+      <td>${s.win_rate==null?'--':s.win_rate+'%'}</td><td class="${sgn(s.avg_points)}">${s.avg_points??'--'}</td>
+      <td class="${sgn(s.total_pnl_1lot)}">${pm(s.total_pnl_1lot)}</td><td>${s.profit_factor??'--'}</td><td>${fmt(s.max_drawdown_1lot)}</td></tr>`).join('');
+    const c=bt.cost;
+    document.getElementById('assume').innerHTML=`
+      <p>商品：${esc(c.contract)}，每點 ${c.point_value} 元。原始保證金 ${fmt(c.initial_margin)} 元、維持保證金 ${fmt(c.maintenance_margin)} 元（期交所保證金一覽表，2026-12 查詢）。每次進場的口數＝帳戶價值可付的原始保證金口數（10 萬元約 2 口）。</p>
+      <p>成本：手續費每口每邊 ${c.fee_per_side} 元（假設值，各期貨商不同）、期交稅 ${c.tax_rate*100000}/100000、滑價每邊 ${c.slippage_points} 點。</p>
+      <p>資料：期交所每日行情的一般交易時段，近月＝當天成交量最大的月契約；換月用同一契約的日漲跌串接。只有日線，所以策略都在開盤或收盤成交，當沖的停利用當天最高／最低判斷有沒有碰到。夜盤不交易。</p>
+      <p>勝率高不代表賺錢：小停利型策略常常勝率很高，但少數幾次大虧就吃掉獲利，請一起看平均點數與獲利因子。過去的回測結果也不代表未來。</p>`;
+  }
+  if(!st)return;
+  document.getElementById('period').innerHTML=`比賽期間 ${st.start_date}～${st.end_date}・資料更新到 ${st.last_data_date}・`+
+    (st.finished?'<b class="up">比賽已結束</b>':'進行中，每個交易日收盤後自動更新');
+  const ranked=[...st.accounts].sort((a,b)=>b.equity-a.equity);
+  document.getElementById('accts').innerHTML=ranked.map((a,k)=>{
+    const ci=st.accounts.indexOf(a), op=a.open_position, b=a.backtest;
+    const wins=a.trades.filter(t=>t.pnl>0).length;
+    return `<div class="card ${k===0&&a.curve.length?'lead':''}"><div class="rank">${a.curve.length?(k===0?'🏆 第 1 名':'第 '+(k+1)+' 名'):'尚未開始'}</div>
+      <div class="name"><span style="color:${COLORS[ci]}">●</span> ${esc(a.name)}</div>
+      <div class="big">${fmt(a.equity)}</div>
+      <div class="${sgn(a.equity-st.capital)}">${pm(a.equity-st.capital)} 元（${a.return_pct>0?'+':''}${a.return_pct}%）</div>
+      <div class="kv"><span>交易 <b>${a.trades.length}</b> 筆</span><span>贏 <b>${wins}</b></span><span>回測勝率 <b>${b.win_rate}%</b></span></div>
+      ${op?`<div class="kv"><span>持有中：<b>${op.side} ${op.lots} 口</b> @${fmt(op.entry)}（${md(op.since)}），未實現 <b class="${sgn(op.unrealized)}">${pm(op.unrealized)}</b></span></div>`:''}
+      ${a.warning?`<div class="kv" style="color:var(--up)">${esc(a.warning)}</div>`:''}
+      <div class="rule">${esc(a.rule)}</div>
+      ${a.trades.length?`<details><summary>交易明細</summary><div class="wrap"><table><thead><tr><th>日期</th><th>方向</th><th>進</th><th>出</th><th>損益</th></tr></thead><tbody>
+        ${a.trades.map(t=>`<tr><td>${md(t.in)}${t.out!==t.in?'→'+md(t.out):''}</td><td>${t.side}${t.lots}</td><td>${fmt(t.entry)}</td><td title="${esc(t.why_out)}">${fmt(t.exit)}</td><td class="${sgn(t.pnl)}">${pm(t.pnl)}</td></tr>`).join('')}
+      </tbody></table></div></details>`:''}
+    </div>`}).join('');
+  chart(st);
+}
+function chart(st){
+  const ser=st.accounts.map(a=>[{date:'0000-00-00',equity:st.capital},...a.curve]);
+  if(!ser.some(s=>s.length>1))return;
+  const W=760,H=220,P={l:58,r:12,t:12,b:26};
+  const dates=[...new Set(ser.flat().map(p=>p.date))].sort();
+  const vals=ser.flat().map(p=>p.equity),lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max(500,(hi-lo)*.1);
+  const y0=lo-pad,y1=hi+pad;
+  const X=d=>P.l+(dates.length<2?0:dates.indexOf(d)/(dates.length-1))*(W-P.l-P.r);
+  const Y=v=>P.t+(1-(v-y0)/(y1-y0))*(H-P.t-P.b);
+  let g='';
+  for(let k=0;k<=4;k++){const v=y0+(y1-y0)*k/4;g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a323d"/><text x="${P.l-6}" y="${Y(v)+4}" fill="#8b96a5" font-size="11" text-anchor="end">${fmt(v)}</text>`}
+  g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(st.capital)}" y2="${Y(st.capital)}" stroke="#8b96a5" stroke-dasharray="4 4"/>`;
+  dates.forEach((d,k)=>{g+=`<text x="${X(d)}" y="${H-8}" fill="#8b96a5" font-size="11" text-anchor="middle">${k===0?'起':md(d)}</text>`});
+  ser.forEach((s,i)=>{const pts=s.map(p=>`${X(p.date)},${Y(p.equity)}`).join(' ');
+    g+=`<polyline points="${pts}" fill="none" stroke="${COLORS[i]}" stroke-width="2.5"/>`+s.map(p=>`<circle cx="${X(p.date)}" cy="${Y(p.equity)}" r="3" fill="${COLORS[i]}"/>`).join('')});
+  document.getElementById('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>
+    <div class="kv">${st.accounts.map((a,i)=>`<span><span style="color:${COLORS[i]}">●</span> ${esc(a.name)}</span>`).join('')}</div>
+    <div class="mut">「起」是 ${st.start_date} 開盤前的 10 萬元；之後每點是當天收盤的帳戶價值（含未實現損益）。</div>`;
+}
+(async()=>{
+  const [st,bt]=await Promise.all([getJson('state.json'),getJson('backtest.json')]);
+  if(!st&&!bt){document.getElementById('period').textContent='還沒有資料：第一次自動更新跑完後就會出現。';return}
+  render(st,bt);
+})();
+</script>
+</body></html>
