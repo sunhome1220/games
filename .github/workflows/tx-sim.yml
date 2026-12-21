@@ -1,0 +1,31 @@
+name: tx-futures sim
+# 台指期模擬交易：每個交易日收盤後抓行情、更新三個模擬帳戶，把結果提交回 repo（純模擬，不連券商）
+on:
+  schedule:
+    - cron: '30 7 * * 1-5'   # 台北 15:30
+    - cron: '0 12 * * 1-5'   # 台北 20:00（補抓）
+  workflow_dispatch:
+  pull_request:
+    paths: ['tx-futures/sim/**', '.github/workflows/tx-sim.yml']
+permissions:
+  contents: write
+concurrency:
+  group: tx-sim
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 抓行情並更新模擬帳戶
+        run: python3 tx-futures/sim/sim.py all
+      - name: 提交結果
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tx-futures/sim
+          if git diff --cached --quiet; then echo '沒有變動'; exit 0; fi
+          git commit -m "tx-sim: 更新模擬帳戶 $(TZ=Asia/Taipei date +%F' '%H:%M)"
+          git pull --rebase origin main && git push origin HEAD:main
