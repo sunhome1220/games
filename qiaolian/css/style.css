@@ -104,3 +104,17 @@ body.deco #v-style,body.deco #v-yb,body.deco #v-night{display:none!important}   
 .near li span{display:block;margin-top:3px;font-weight:400;color:var(--mute);font-size:13.5px;line-height:1.5}
 .note{font-size:13.5px;color:var(--mute);margin:0;line-height:1.6}
 .note a{color:var(--gold)}
+#luxleg{position:absolute;left:12px;bottom:112px;z-index:8;max-width:min(360px,calc(100vw - 24px));padding:8px 10px;border-radius:11px;background:rgba(16,20,26,.84);backdrop-filter:blur(8px);color:#fff;font:12px/1.4 "Noto Sans TC",sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.35);pointer-events:none}
+#luxleg[hidden]{display:none}
+#luxleg .lx-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:5px}
+#luxleg .lx-hd b{font-size:13px;color:#ffd98a}
+#luxleg .lx-hd span{font-size:11px;color:#cfd4dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#luxleg .lx-bar{height:8px;border-radius:4px;background:linear-gradient(90deg,#181c4a 0%,#2563eb 15%,#14b8a6 30%,#84cc16 48%,#facc15 68%,#f97316 84%,#fff3b0 100%);border:1px solid rgba(255,255,255,.22)}
+#luxleg .lx-tk{display:flex;justify-content:space-between;font-size:10px;color:#b8bec7;margin:2px 0 6px}
+#luxleg .lx-rm{display:flex;flex-wrap:wrap;gap:4px}
+#luxleg .lx-b{padding:2px 6px;border-radius:8px;font-size:11px;background:rgba(255,255,255,.1);color:#fff}
+#luxleg .lx-b b{font-weight:700;margin-left:2px}
+#luxleg .lx-b.ok{border:1px solid rgba(250,204,21,.7);color:#ffe88a}
+#luxleg .lx-b.mid{border:1px solid rgba(132,204,22,.65);color:#ccf28e}
+#luxleg .lx-b.low{border:1px solid rgba(20,184,166,.65);color:#8be9de}
+#luxleg .lx-b.dark{border:1px solid rgba(96,130,255,.7);color:#aec2ff}

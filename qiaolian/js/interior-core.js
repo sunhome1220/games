@@ -6,7 +6,9 @@ const IG=new T.Group();IG.position.copy(tower.position);IG.rotation.y=tower.rota
 // 室內獨立一個場景：戶外的太陽與天光不直接照進室內，室內光線只來自窗戶進光（WLP）、室內燈（ILT）與少量環境反射光（IHEMI）
 let CSHT=null,CSHM=null;const IS=new T.Scene();IS.add(IG);if(T.RoomEnvironment){const pm=new T.PMREMGenerator(R);IS.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;pm.dispose()}   // 室內反射（大理石、烤漆、金屬才有光澤）
 const IHEMI=new T.HemisphereLight(0xf2f6ff,0x9a8f80,.25);IS.add(IHEMI);
-const WLP=[...Array(10)].map(()=>{const l=new T.PointLight(0xf3f6ff,0,10,2);IG.add(l);return l});
+const ISUN=new T.DirectionalLight(0xfff4e0,0);ISUN.castShadow=false;ISUN.shadow.mapSize.set(1024,1024);Object.assign(ISUN.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:32});ISUN.shadow.bias=-0.0008;ISUN.shadow.normalBias=0.025;IS.add(ISUN);IS.add(ISUN.target);
+const WLP=[...Array(10)].map(()=>{const l=new T.PointLight(0xf3f6ff,0,10,2);l.shadow.mapSize.set(256,256);l.shadow.bias=-0.004;l.shadow.camera.near=0.15;l.shadow.camera.far=9;IG.add(l);return l});
+const BLP=[0,1,2,3].map(()=>{const l=new T.PointLight(0xf6f0e6,0,8,2);IG.add(l);return l});
 // 材質：比照官方樣品屋（大理石紋地磚、淺色木地板、暖白牆＋香檳灰飾板、金色收邊、深藍絨布沙發、間接照明）
 const IM=(()=>{const M7=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.75,metalness:0},o));
  let sd=11;const rn=()=>((sd=sd*16807%2147483647)/2147483647);
@@ -77,7 +79,7 @@ let DCFG=(()=>{try{return JSON.parse(localStorage.getItem('qiaolian-doors')||'{}
 function saveDC(){try{localStorage.setItem('qiaolian-doors',JSON.stringify(DCFG))}catch(_){}}
 function buildInterior(F,U){
  for(const o of [...IG.children]){if(o.isLight)continue;IG.remove(o);o.traverse(q=>{if(q.geometry&&!q.geometry.userData.keep)q.geometry.dispose()})}
- SLD=null;const OB=window.__OB=[];const CG=new T.Group();IG.add(CG);IG.userData.CG=CG;   // 天花板（降板、間照、嵌燈、吊燈），俯視時隱藏
+ SLD=null;const OB=window.__OB=[];const WALLS=[],FLRS=[],TALL=[],WINS=[];const CG=new T.Group();IG.add(CG);IG.userData.CG=CG;   // 天花板（降板、間照、嵌燈、吊燈），俯視時隱藏
  const[pk,PT]=UPLAN[U],P=PLANS[pk],s=P.s,k=1/s,FY=PH+(F-5)*FH,WH=2.8,M=IM,R0=[];
  const box=(w,h,d,m,x,y,z)=>{w=Math.max(w,.01);d=Math.max(d,.01);const g=new T.BoxGeometry(w,h,d),t=m.userData&&m.userData.tile;
    if(t){const uv=g.attributes.uv,F=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]],ox=Math.random(),oy=Math.random();for(let i=0;i<uv.count;i++){const[a,b]=F[(i/4)|0];uv.setXY(i,uv.getX(i)*a/t+ox,uv.getY(i)*b/t+oy)}}
@@ -93,14 +95,14 @@ function buildInterior(F,U){
      for(const[cx,cz,ww,dd]of[[(xa+xb)/2,za+b+.012,w-2*b,.025],[(xa+xb)/2,zb-b-.012,w-2*b,.025],[xa+b+.012,(za+zb)/2,.025,d-2*b],[xb-b-.012,(za+zb)/2,.025,d-2*b]])cbox(ww,.025,dd,M.mLed,cx,WH-.2,cz)}
    const iw=w-2*b,id=d-2*b,nx=Math.max(1,Math.round(iw/1.5)),nz=Math.max(1,Math.round(id/1.5)),yy=WH-.012;
    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const c=new T.Mesh(DLG,M.mLed);c.position.set(xa+b+iw*(i+.5)/nx,FY+yy,za+b+id*(j+.5)/nz);CG.add(c)}};
- const floor=(u0,v0,u1,v1,m)=>{FLR.push([Math.min(u0,u1),Math.min(v0,v1),Math.max(u0,u1),Math.max(v0,v1)]);const o=R(u0,v0,u1,v1,.04,m,.02);
+ const floor=(u0,v0,u1,v1,m)=>{FLR.push([Math.min(u0,u1),Math.min(v0,v1),Math.max(u0,u1),Math.max(v0,v1)]);FLRS.push({u0:Math.min(u0,u1),v0:Math.min(v0,v1),u1:Math.max(u0,u1),v1:Math.max(v0,v1),m});const o=R(u0,v0,u1,v1,.04,m,.02);
    deco(u0,v0,u1,v1,m===M.mMarble||m===M.mWood);return o};
  const wall0=(u0,v0,u1,v1,t,ops=[])=>{const hor=v0===v1,a0=hor?u0:v0,a1=hor?u1:v1;let segs=[[a0,a1,0,WH]];
    for(const[o0,o1,b,tp]of ops){const n=[];for(const g of segs){if(g[2]>0||g[3]<WH||o1<=g[0]||o0>=g[1]){n.push(g);continue}if(o0>g[0])n.push([g[0],o0,0,WH]);if(o1<g[1])n.push([o1,g[1],0,WH])}segs=n;
      if(b>0)segs.push([o0,o1,0,b]);if(tp<WH)segs.push([o0,o1,tp,WH])}
-   for(const[p,q,y0,y1]of segs){if(q-p<1)continue;if(hor)R(p,v0-t/2,q,v0+t/2,y1-y0,M.mWall,y0);else R(u0-t/2,p,u0+t/2,q,y1-y0,M.mWall,y0);
+   for(const[p,q,y0,y1]of segs){if(q-p<1)continue;WALLS.push({hor,u0:hor?p:u0-t/2,v0:hor?v0-t/2:p,u1:hor?q:u0+t/2,v1:hor?v0+t/2:q,y0,y1});if(hor)R(p,v0-t/2,q,v0+t/2,y1-y0,M.mWall,y0);else R(u0-t/2,p,u0+t/2,q,y1-y0,M.mWall,y0);
      if(y0===0){const e=.012*k,mB=M.mBase||(M.mBase=IM.M7(0xf3f1ec,{roughness:.5}));if(hor){R1(p,v0-t/2-e,q,v0-t/2,.08,mB,0);R1(p,v0+t/2,q,v0+t/2+e,.08,mB,0)}else{R1(u0-t/2-e,p,u0-t/2,q,.08,mB,0);R1(u0+t/2,p,u0+t/2+e,q,.08,mB,0)}}}};   // 踢腳板 8 cm
- const WIN=[];const glass=(u0,v0,u1,v1,y0,y1)=>{{const h=v0===v1;GL.push([h,h?v0:u0,Math.min(h?u0:v0,h?u1:v1),Math.max(h?u0:v0,h?u1:v1),y0])}const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),hor=v0===v1,L=hor?Math.abs(x1-x0):Math.abs(z1-z0);WIN.push([(u0+u1)/2,(v0+v1)/2,(y0+y1)/2,L*(y1-y0)]);
+ const WIN=[];const glass=(u0,v0,u1,v1,y0,y1)=>{{const h=v0===v1;GL.push([h,h?v0:u0,Math.min(h?u0:v0,h?u1:v1),Math.max(h?u0:v0,h?u1:v1),y0])}const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),hor=v0===v1,L=hor?Math.abs(x1-x0):Math.abs(z1-z0);WIN.push([(u0+u1)/2,(v0+v1)/2,(y0+y1)/2,L*(y1-y0)]);WINS.push({u0,v0,u1,v1,y0,y1,hor,L,H:y1-y0,area:L*(y1-y0)});
    const g=new T.Mesh(new T.PlaneGeometry(L,y1-y0),M.mGlass);g.position.set((x0+x1)/2,FY+(y0+y1)/2,(z0+z1)/2);if(!hor)g.rotation.y=Math.PI/2;IG.add(g);
    const f=(w,h,d,x,y,z)=>box(w,h,d,M.mFrame,x,y,z);if(hor){f(L,.05,.06,(x0+x1)/2,y0,z0);f(L,.05,.06,(x0+x1)/2,y1,z0);f(.05,y1-y0,.06,x0,(y0+y1)/2,z0);f(.05,y1-y0,.06,x1,(y0+y1)/2,z0)}
    else{f(.06,.05,L,x0,y0,(z0+z1)/2);f(.06,.05,L,x0,y1,(z0+z1)/2);f(.06,y1-y0,.05,x0,(y0+y1)/2,z0);f(.06,y1-y0,.05,x0,(y0+y1)/2,z1)}};
@@ -149,7 +151,7 @@ function buildInterior(F,U){
  const ctab=(u0,v0,u1,v1)=>{const[x0,z0]=PT(u0,v0),[x1,z1]=PT(u1,v1),r=Math.min(Math.abs(x1-x0),Math.abs(z1-z0))/2,x=(x0+x1)/2,z=(z0+z1)/2;
    cyl(r,r,.035,M.mMarbleW,x,.42,z);cyl(r*.98,r*.98,.012,M.mGold,x,.4,z);cyl(.05,.14,.38,M.mGold,x,.2,z);
    cyl(r*.5,r*.5,.012,M.mGlass2,x+r*.8,.52,z+r*.35);cyl(r*.52,r*.52,.012,M.mGold,x+r*.8,.51,z+r*.35);cyl(.012,.012,.5,M.mGold,x+r*.8,.25,z+r*.35)};
- const ward=(u0,v0,u1,v1,sl)=>{OB.push([u0,v0,u1,v1,null,M.mOak,2.35,0]);R1(u0,v0,u1,v1,.03,M.mGold,2.35);LATE.push(()=>{const F=FR(u0,v0,u1,v1,backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r'])),cb=mkCB(u0,v0,u1,v1,'衣櫃',sl?'slide':'swing');
+ const ward=(u0,v0,u1,v1,sl)=>{OB.push([u0,v0,u1,v1,null,M.mOak,2.35,0]);TALL.push({u0:Math.min(u0,u1),v0:Math.min(v0,v1),u1:Math.max(u0,u1),v1:Math.max(v0,v1),y0:0,y1:2.35,trans:0});R1(u0,v0,u1,v1,.03,M.mGold,2.35);LATE.push(()=>{const F=FR(u0,v0,u1,v1,backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r'])),cb=mkCB(u0,v0,u1,v1,'衣櫃',sl?'slide':'swing');
    hollow(F,.02,2.35,M.mOak,1);cdoors(F,.02,2.35,cb.ty==='slide'?.8:.5,cb,M.mOak);if(cb.ty==='slide')F.B(F.a0,F.a1,F.dep,F.dep+.03,.03,M.mGold,2.3);fz(F,cb.ty==='slide'?.12:.5,'衣櫃門')})};   // 衣櫃：內部吊桿＋層板，門片可開（平開／推拉）
  const desk=(u0,v0,u1,v1)=>{RR(u0,v0,u1,v1,.035,M.mWal,.72,.012);const c=.03*k;for(const[u,v]of[[u0+c,v0+c],[u1-c,v0+c],[u0+c,v1-c],[u1-c,v1-c]]){const[x,z]=PT(u,v);cyl(.012,.012,.72,M.mGold,x,.36,z)}};
  // 吊燈：吧台用乳白玻璃球燈（細線吊、金色吸頂座）；餐桌用細長線型燈（跟桌子同方向）
@@ -203,7 +205,7 @@ function buildInterior(F,U){
    mWhiteDS=M.mWhiteDS||(M.mWhiteDS=Object.assign(M.mWhite.clone(),{side:T.DoubleSide}));
  const wall=(u0,v0,u1,v1,t,ops)=>{if(ops){const lo=v0===v1?Math.min(u0,u1):Math.min(v0,v1),hi=v0===v1?Math.max(u0,u1):Math.max(v0,v1),need=.8*k;ops=ops.map(o=>{if(o[2]>0||o[3]>2.2||o[1]-o[0]>=need)return o;const c=(o[0]+o[1])/2;let a=c-need/2,b=c+need/2;if(a<lo+2){b+=lo+2-a;a=lo+2}if(b>hi-2){a-=b-(hi-2);b=hi-2}return[Math.max(lo+2,a),b,o[2],o[3]]});for(const o of ops)if(o[2]===0&&o[3]<=2.45)DW.push({hor:v0===v1,c:v0===v1?v0:u0,a:o[0],b:o[1],h:o[3],t,lo,hi})}   // 室內門淨寬至少 80 cm；落地開口記下來裝房門
  WL.push(v0===v1?['h',v0,Math.min(u0,u1),Math.max(u0,u1),t]:['v',u0,Math.min(v0,v1),Math.max(v0,v1),t]);return wall0(u0,v0,u1,v1,t,ops)};
- const R=(u0,v0,u1,v1,h,m,y=0)=>{const ob=y<1&&y+h>.3;if(m===M.mWall&&h>=WH-.01){WL.push(['h',v0,u0,u1,0],['h',v1,u0,u1,0],['v',u0,v0,v1,0],['v',u1,v0,v1,0])}{const o=R1(u0,v0,u1,v1,h,m,y);if(ob)OB.push([u0,v0,u1,v1,o,m,h,y]);return o}};
+ const R=(u0,v0,u1,v1,h,m,y=0)=>{const ob=y<1&&y+h>.3;if(m===M.mWall&&h>=WH-.05){TALL.push({u0:Math.min(u0,u1),v0:Math.min(v0,v1),u1:Math.max(u0,u1),v1:Math.max(v0,v1),y0:y,y1:y+h,trans:0});if(h>=WH-.01)WL.push(['h',v0,u0,u1,0],['h',v1,u0,u1,0],['v',u0,v0,v1,0],['v',u1,v0,v1,0])}{const o=R1(u0,v0,u1,v1,h,m,y);if(ob)OB.push([u0,v0,u1,v1,o,m,h,y]);return o}};
  // 找矩形哪一邊最靠牆（＝背面）
  const backOf=(u0,v0,u1,v1,only)=>{let best='t',bd=1e9;const ov=(a0,a1,b0,b1)=>Math.min(a1,b1)-Math.max(a0,b0);
    for(const[sd,ax,c,a0,a1]of[['t','h',v0,u0,u1],['b','h',v1,u0,u1],['l','v',u0,v0,v1],['r','v',u1,v0,v1]]){if(only&&!only.includes(sd))continue;
@@ -246,12 +248,12 @@ function buildInterior(F,U){
    if(c){const D=F.dep;F.B(ac-.3*k,ac+.3*k,D,D+.01,.6,mOven,.16);F.B(ac-.29*k,ac+.29*k,D+.01,D+.014,.06,M.mSteel,.7);F.B(ac-.05*k,ac+.05*k,D+.014,D+.016,.025,mLedB,.715);
      F.B(ac-.24*k,ac+.24*k,D+.03,D+.05,.02,M.mSteel,.62);for(const e of[-.2,.2])F.B(ac+e*k-.01*k,ac+e*k+.01*k,D+.01,D+.04,.015,M.mSteel,.622)}})};
  // 冰箱＋冰箱高櫃（側板、上方吊櫃與廚具同材質）：Panasonic NR-F552YT 寬 65、高 185、深 70 cm
- const fridge=(u0,v0,u1,v1)=>LATE.push(()=>{const sd=backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd);fz(F,.6,'冰箱門');const W=Math.abs(F.a1-F.a0)*s,cw=Math.max(W,.71),ac=F.ac,h=cw/2*k,D=Math.max(F.dep,.62);
+ const fridge=(u0,v0,u1,v1)=>{TALL.push({u0:Math.min(u0,u1),v0:Math.min(v0,v1),u1:Math.max(u0,u1),v1:Math.max(v0,v1),y0:0,y1:WH,trans:0});LATE.push(()=>{const sd=backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd);fz(F,.6,'冰箱門');const W=Math.abs(F.a1-F.a0)*s,cw=Math.max(W,.71),ac=F.ac,h=cw/2*k,D=Math.max(F.dep,.62);
    F.B(ac-h,ac-h+.025*k,0,D+.02,WH-.02,M.mWhite);F.B(ac+h-.025*k,ac+h,0,D+.02,WH-.02,M.mWhite);F.B(ac-h,ac+h,0,D+.02,WH-1.92,M.mWhite,1.92);F.B(ac-.002*k,ac+.002*k,D+.02,D+.024,WH-1.96,mGap,1.94);
    F.B(ac-h,ac+h,D+.02,D+.032,.012,M.mGold,1.925);
    const fw=.65/2*k,fd=Math.min(.68,D),y0=.04;F.B(ac-fw,ac+fw,.02,fd,1.85,mFrg,y0,.01);
    const fz2=fd+.002;for(const[a0,a1,b0,b1]of[[-1,1,.83,.836],[-1,1,.43,.436],[-1,1,1.14,1.146],[-.003,.003,1.146,1.85],[-.003,.003,.836,1.14]])F.B(ac+a0*fw,ac+a1*fw,fz2-.01,fz2,b1-b0,mGap,y0+b0);
-   F.B(ac-.06*k,ac+.06*k,fz2-.01,fz2+.002,.014,mLedB,y0+1.4)});
+   F.B(ac-.06*k,ac+.06*k,fz2-.01,fz2+.002,.014,mLedB,y0+1.4)})};
  const vanity=(u0,v0,u1,v1,sd0)=>{R(u0,v0,u1,v1,.012,M.mDark,.14);LATE.push(()=>{const sd=sd0||backOf(u0,v0,u1,v1),F=FR(u0,v0,u1,v1,sd),D=F.dep,ac=F.ac,W=Math.abs(F.a1-F.a0)*s;
    // V&B 風格：懸吊木作浴櫃＋白色檯面＋檯上圓形盆＋龍頭＋鏡櫃
    F.B(F.a0,F.a1,0,D,.6,M.mOak,.16);F.B(F.a0,F.a1,0,D+.01,.05,M.mWhite,.76);F.B(ac-.002*k,ac+.002*k,D,D+.004,.56,mGap,.18);
@@ -304,12 +306,12 @@ function buildInterior(F,U){
      else{const fr=i%2===0,z=fr?D+.014:D-.014,mv=fr?(i===n-1?-lw:lw):0,lf=new T.Group();lf.position.set((x0+x1)/2,y0,z);g.add(lf);bx(lw+.01,H-.008,.02,mat,0,H/2,0,lf);
        bx(.016,.35,.006,M.mGold,(mv>0?-1:1)*(lw/2-.04),Math.min(1.1,H*.5),.012,lf);const bx0=(x0+x1)/2;cb.L.push(t=>{lf.position.x=bx0+mv*t})}}
    cb.ap(cb.t)};
- const cab=(u0,v0,u1,v1,h,m,niche,sd0,nm)=>LATE.push(()=>{const sd=sd0||backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r']),F=FR(u0,v0,u1,v1,sd),D=F.dep,mm2=m||M.mLac,cb=mkCB(u0,v0,u1,v1,h>1.5?'高櫃':'矮櫃','swing');if(nm)cb.name=cb.base=nm;
+ const cab=(u0,v0,u1,v1,h,m,niche,sd0,nm)=>{if(h>1.3)TALL.push({u0:Math.min(u0,u1),v0:Math.min(v0,v1),u1:Math.max(u0,u1),v1:Math.max(v0,v1),y0:0,y1:h,trans:0});LATE.push(()=>{const sd=sd0||backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r']),F=FR(u0,v0,u1,v1,sd),D=F.dep,mm2=m||M.mLac,cb=mkCB(u0,v0,u1,v1,h>1.5?'高櫃':'矮櫃','swing');if(nm)cb.name=cb.base=nm;
    OB.push([u0,v0,u1,v1,null,mm2,h,0]);fz(F,cb.ty==='slide'?.12:.45,'櫃門');F.B(F.a0,F.a1,0,D-.03,.08,M.mDark,0);
    if(niche&&h>1.6){hollow(F,.08,.95,mm2);hollow(F,1.25,h,mm2);const lo=Math.min(F.a0,F.a1),hi=Math.max(F.a0,F.a1),e=.018*k;
      B2(F,lo,hi,0,.02,.3,M.mWal,.95);B2(F,lo,lo+e,0,D,.3,mm2,.95);B2(F,hi-e,hi,0,D,.3,mm2,.95);B2(F,lo+e,hi-e,D-.32,D-.31,.01,mLedB,1.235);
      cdoors(F,.08,.95,.45,cb,mm2);cdoors(F,1.25,h,.45,cb,mm2)}
-   else{hollow(F,.08,h,mm2);cdoors(F,.08,h,.45,cb,mm2)}});
+   else{hollow(F,.08,h,mm2);cdoors(F,.08,h,.45,cb,mm2)}})};
  // 掀床：把床墊、枕頭、被子收進一個以床頭為軸的群組，打開時床尾掀起約 45°，露出床箱收納格
  const lift=(i0,u0,v0,u1,v1,hd,name)=>{const ms=IG.children.slice(i0).filter(o=>{if(!o.isMesh)return false;const bb=new T.Box3().setFromObject(o),y=(bb.min.y+bb.max.y)/2-FY;return y>.3&&y<.9&&bb.max.y-bb.min.y<.5});
    const lr=hd==='l'||hd==='r',hu=hd==='l'?u0:hd==='r'?u1:(u0+u1)/2,hv=hd==='t'?v0:hd==='b'?v1:(v0+v1)/2,fu=hd==='l'?u1:hd==='r'?u0:hu,fv=hd==='t'?v1:hd==='b'?v0:hv;
@@ -321,7 +323,7 @@ function buildInterior(F,U){
    {const q=[[.15,.42,mm('mSuit1',0x5a6b7d,{roughness:.6})],[.5,.85,mm('mSuit2',0x9a7b5b,{roughness:.6})]];for(const[t0,t1,mt]of q){const p0=a0+(a1-a0)*t0,p1=a0+(a1-a0)*t1;lr?R1(p0,v0+c*2,p1,(v0+v1)/2,.04,mt,.322):R1(u0+c*2,p0,(u0+u1)/2,p1,.04,mt,.322)}}
    CABS.push(cb);cb.ap(cb.t)};
  // 半穿透高櫃：下段 90 cm 實木門收納，上段霧面玻璃門（Sean：不用全透明）
- const scab=(u0,v0,u1,v1,name)=>LATE.push(()=>{const F=FR(u0,v0,u1,v1,backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r'])),D=F.dep,lo=Math.min(F.a0,F.a1),hi=Math.max(F.a0,F.a1),e=.02*k,mF=M.mGold,cb=mkCB(u0,v0,u1,v1,'高櫃','swing');cb.name=cb.base=name;
+ const scab=(u0,v0,u1,v1,name)=>{TALL.push({u0:Math.min(u0,u1),v0:Math.min(v0,v1),u1:Math.max(u0,u1),v1:Math.max(v0,v1),y0:0,y1:2.4,trans:.55});LATE.push(()=>{const F=FR(u0,v0,u1,v1,backOf(u0,v0,u1,v1,(u1-u0)>=(v1-v0)?['t','b']:['l','r'])),D=F.dep,lo=Math.min(F.a0,F.a1),hi=Math.max(F.a0,F.a1),e=.02*k,mF=M.mGold,cb=mkCB(u0,v0,u1,v1,'高櫃','swing');cb.name=cb.base=name;
    OB.push([u0,v0,u1,v1,null,M.mLac,.9,0]);fz(F,.45,'櫃門');F.B(F.a0,F.a1,0,D-.03,.08,M.mDark,0);hollow(F,.08,.92,M.mLac);cdoors(F,.08,.92,.45,cb,M.mLac);
    /* 上段（Sean：減少壓迫感）：長虹玻璃門（直紋、半透明）＋朝玄關那一側也改玻璃，內有玻璃層板與擺飾，看得穿但不會一覽無遺 */
    const mFr=M.mFrost||(M.mFrost=(()=>{const c=document.createElement('canvas');c.width=64;c.height=4;const g=c.getContext('2d');for(let i=0;i<64;i++){const t=(i%8)/8;g.fillStyle=`rgb(${Math.round(225+28*Math.sin(t*Math.PI))},${Math.round(228+26*Math.sin(t*Math.PI))},${Math.round(226+26*Math.sin(t*Math.PI))})`;g.fillRect(i,0,1,4)}
@@ -334,7 +336,7 @@ function buildInterior(F,U){
     const A=t=>lo+(hi-lo)*t,mV=mm('mVase',0xe8e2d6,{roughness:.4}),mBk=mm('mBook2',0x6f6a62,{roughness:.8}),mBk2=mm('mBook3',0xb9a98f,{roughness:.8});
     B2(F,A(.15),A(.3),.03,.2,.2,mBk,.94);B2(F,A(.31),A(.42),.03,.18,.17,mBk2,.94);B2(F,A(.62),A(.8),.03,.16,.14,mV,.94);B2(F,A(.6),A(.72),.03,.15,.22,mV,1.81);B2(F,lo+eB,hi-eB,.03,.034,.006,mm('mLedW',0xfff1d6,{emissive:0xffd9a0}),yB-.016)}
    /* 與眼同高 1.36–1.8 m 不裝門（鏤空），兩端清玻，從玄關可直接看穿到客廳窗 */cdoors(F,.92,1.36,.45,cb,mFr);cdoors(F,1.8,2.4,.45,cb,mFr);
-   for(const y of[.92,2.385])B2(F,lo,hi,D,D+.03,.015,M.mWal,y);});   // 上段改霧面長虹玻璃門：看得到櫃內層次、但不會一覽無遺
+   for(const y of[.92,2.385])B2(F,lo,hi,D,D+.03,.015,M.mWal,y);})};   // 上段改霧面長虹玻璃門：看得到櫃內層次、但不會一覽無遺
  const DUSTM=M.mDust||(M.mDust=(()=>{const m=IM.M7(0xffffff,{map:M.mMarble.map,roughness:.55});m.color.copy(M.mMarble.color).multiplyScalar(.38);m.__lin=1;m.userData.tile=.6;return m})());   /* 落塵區：跟客廳同一款石紋，換成霧面、深一階的色（止滑、耐髒），隨風格變色 */
  // 分離式冷氣室內機（約 80×29×22 cm），掛在離地 2.2 m 以上
  const ac=(u0,v0,u1,v1)=>LATE.push(()=>{const F=FR(u0,v0,u1,v1,backOf(u0,v0,u1,v1)),D=F.dep,mA=mm('mAC',0xf7f7f5,{roughness:.35});
@@ -379,7 +381,7 @@ function buildInterior(F,U){
    const c=Object.assign({},df,DCFG[key]||{}),W=(d.b-d.a)*s,tw=d.t*s,hh=Math.min(d.h,2.4);
    const A=(a,n)=>{const[x,z]=d.hor?PT(a,n):PT(n,a);return new T.Vector3(x,FY,z)},O=A(d.a,d.c),ex=A(d.a+k,d.c).sub(O).normalize(),ez=A(d.a,d.c+k).sub(O).normalize(),g=new T.Group();
    g.matrixAutoUpdate=false;g.matrix.makeBasis(ex,new T.Vector3(0,1,0),ez).setPosition(O);IG.add(g);
-   const op=DST[key]!=null?DST[key]:true,dr={key,base:name,name:same?name+(same+1):name,c,side,W,open:op,t:op?1:0,ap:()=>{},bump:c.t==='swing'&&dr0.hit(c.o,c.h)};
+   const op=DST[key]!=null?DST[key]:true,dr={key,base:name,name:same?name+(same+1):name,c,side,W,open:op,t:op?1:0,ap:()=>{},bump:c.t==='swing'&&dr0.hit(c.o,c.h),geom:{hor:d.hor,c:d.c,a:d.a,b:d.b,t:d.t,h:hh}};
    const bx=(w,h,dd,m,x,y,z,to=g,tag)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,dd),m);o.position.set(x,y,z);if(tag)o.userData.dr=dr;to.add(o);return o};
    for(const z of[1,-1]){bx(.05,hh+.05,.012,M.mPanel,-.025,(hh+.05)/2,z*(tw/2+.006));bx(.05,hh+.05,.012,M.mPanel,W+.025,(hh+.05)/2,z*(tw/2+.006));bx(W+.1,.05,.012,M.mPanel,W/2,hh+.025,z*(tw/2+.006))}   // 門套
    if(c.t==='swing'){const hx=c.h?W:0,dd=c.h?-1:1,zf=c.o*(tw/2-.025),L=W-.012,pv=new T.Group();pv.position.set(hx,0,zf);g.add(pv);
@@ -457,9 +459,22 @@ const H={RR,nst,chair,lamp,R,floor,wall,glass,G,box,PT,M7:IM.M7,lab,WH,M,bed,sof
   add(new T.BoxGeometry(L+.11,.06,.16),M.mPanel,L/2+.015,2.13,0,piv);
   UD={piv,leaf,s:sg,a:0,open:false,led};if(typeof setUD==="function")setUD(false)}}
  const[b0,b1,b2,b3]=P.bb;{const c=R(b0,b1,b2,b3,.05,M.mCeil,WH);IG.remove(c);CG.add(c)}IN.ceil=CG;
- IG.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;[].concat(o.material).forEach(m=>{if(m.__lin)return;m.__lin=1;if(m.color)m.color.convertSRGBToLinear();if(m.emissive)m.emissive.convertSRGBToLinear()})}});
+ // 俯視格局時隱藏可見天花板，改用隱形遮光代理片避免太陽從正上方直接灌進無窗房
+ {const[sx0,sz0]=PT(b0,b1),[sx1,sz1]=PT(b2,b3),sw=Math.abs(sx1-sx0),sd=Math.abs(sz1-sz0);
+  const sc=new T.Mesh(new T.BoxGeometry(sw,.04,sd),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.DoubleSide}));
+  sc.position.set((sx0+sx1)/2,FY+WH+.04,(sz0+sz1)/2);sc.castShadow=true;sc.receiveShadow=false;sc.visible=false;sc.userData.isShadowCeil=1;IG.add(sc);IN.shadowCeil=sc}
+ const sbarSet=new Set();if(IN.sbar)IN.sbar.traverse(x=>sbarSet.add(x));const arcSet=new Set(ARCS);
+ IG.traverse(o=>{if(!o.isMesh)return;
+  if(o===IN.shadowCeil){o.castShadow=true;o.receiveShadow=false;return}
+  if(sbarSet.has(o)||arcSet.has(o)){o.castShadow=false;o.receiveShadow=false;return}
+  const mats=[].concat(o.material);
+  mats.forEach(m=>{if(m.__lin)return;m.__lin=1;if(m.color)m.color.convertSRGBToLinear();if(m.emissive)m.emissive.convertSRGBToLinear()});
+  const isTrans=mats.some(m=>m.transparent||m===CSHM||m===M.mGlass||m===M.mGlass2||m===M.mFrost);
+  const isLed=mats.some(m=>m===M.mLed||m===M.mLedB||m===M.mLedC);
+  o.receiveShadow=!isTrans;o.castShadow=!isTrans&&!isLed});
  P.lt.forEach(([u,v],i)=>{const[x,z]=PT(u,v);ILT[i].position.set(x,FY+2.5,z)});
  const[cx,cz]=PT(...P.c);
- Object.assign(IN,{U,F,FY,P,PT,R:R0,cx,cz,C:new T.Vector3(...LW(cx,FY+1.5,cz)),win:PT(...P.win)});
+ Object.assign(IN,{U,F,FY,P,PT,R:R0,cx,cz,C:new T.Vector3(...LW(cx,FY+1.5,cz)),win:PT(...P.win),WH,WINS,WALLS,FLRS,TALL,LB,s,shadowCeil:IN.shadowCeil});
+ if(typeof DAYLIGHT!=='undefined')DAYLIGHT.onRebuild();
 }
 buildInterior(24,'A7');

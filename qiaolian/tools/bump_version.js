@@ -23,6 +23,7 @@ const files = [
   'js/surroundings.js',
   'js/interior-plans.js',
   'js/interior-core.js',
+  'js/daylight.js',
   'js/app.js',
 ];
 

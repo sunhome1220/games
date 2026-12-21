@@ -105,7 +105,7 @@ const V={...IVIEWS(),bq:(()=>{const[x,z]=GEO(25.016,121.465);return RE(x,90,z,1.
 let anim=null;
 function go(k){const v=V[k];cam.zoom=v.zoom||1;cam.updateProjectionMatrix();anim={t0:performance.now(),p0:cam.position.clone(),t0v:ctl.target.clone(),p1:new T.Vector3(...v.p),t1:new T.Vector3(...v.t)};
   document.querySelectorAll('#views button:not(#v-door):not(#v-udoor):not(#v-style):not(#v-din)').forEach(b=>b.classList.toggle('on',b.id==='v-'+k));curK=k;saveV();DIM.visible=k==='width';IG.visible=isI(k)||k==='unit';   // 室內模型只在室內與住戶視野時顯示，免得從外觀看到穿出立面
-  document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;if(IN.sbar)IN.sbar.visible=dh;(IN.arcs||[]).forEach(a=>a.visible=dh);hud.classList.toggle('dh',dh)}ufc();if(typeof applyLit==='function')applyLit()}
+  document.getElementById('unitp').hidden=!(k==='unit'||isI(k));{const dh=k==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;if(IN.shadowCeil)IN.shadowCeil.visible=dh;if(IN.sbar)IN.sbar.visible=dh;(IN.arcs||[]).forEach(a=>a.visible=dh);hud.classList.toggle('dh',dh)}ufc();if(typeof applyLit==='function')applyLit();if(typeof DAYLIGHT!=='undefined')DAYLIGHT.updateVisibility(isI(curK))}
 let curK='hero';const isI=k=>/^i(plan|\d)$/.test(k);
 function ufc(){document.getElementById('ufc').textContent=`${UF}F ${UU}：${UNITS[UU][3]}（約離地 ${Math.round(PH+(UF-5)*FH+1.5)} m）`;const o=document.getElementById('unitp').classList.contains('open');document.getElementById('usum').textContent=`${UF}F ${UU}・${UNITS[UU][3].split('，')[0]} ${o?'▴':'▾'}`}
 function uopen(o){const u=document.getElementById('unitp');u.classList.toggle('open',o);document.getElementById('usum').setAttribute('aria-expanded',o);ufc()}
@@ -118,8 +118,8 @@ function setUnit(noGo){buildInterior(UF,UU);r3ui();drui();Object.assign(V,IVIEWS
  ufc();if(!noGo)go(isI(curK)?(curK!=='iplan'&&!IN.P.views[+curK.slice(1)]?'iplan':curK):'unit')}
 V.unit=unitView(UF,UU);ibtn();
 // 房門／櫃門面板：點名稱選取，換種類與開向（立即重建，鏡頭不動），全開／全關
-function togDC(q){q.open=!q.open;DST[q.key]=q.open;DSEL=q.key;drui()}
-function rebuildKeep(){setUnit(true);const dh=curK==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;if(IN.sbar)IN.sbar.visible=dh;(IN.arcs||[]).forEach(a=>a.visible=dh);if(typeof applyLit==='function')applyLit()}
+function togDC(q){q.open=!q.open;DST[q.key]=q.open;DSEL=q.key;drui();if(typeof DAYLIGHT!=='undefined')DAYLIGHT.scheduleSolve()}
+function rebuildKeep(){setUnit(true);const dh=curK==='iplan';tower.visible=!dh;IN.ceil.visible=!dh;if(IN.shadowCeil)IN.shadowCeil.visible=dh;if(IN.sbar)IN.sbar.visible=dh;(IN.arcs||[]).forEach(a=>a.visible=dh);if(typeof applyLit==='function')applyLit();if(typeof DAYLIGHT!=='undefined')DAYLIGHT.updateVisibility(isI(curK))}
 function drui(){const q=(id)=>document.getElementById(id);if(!q('drc'))return;const all=RDOORS.concat(CABS),sel=all.find(x=>x.key===DSEL);
  const chip=(x)=>`<button data-dk="${x.key}" class="${x===sel?'on':''}">${x.name}${(x.c?x.c.t!=='none':1)?`<small>${x.open?'開':'關'}</small>`:''}</button>`;
  q('drrow').hidden=!RDOORS.length;q('strow').hidden=!(FAM&&IN.P&&IN.P.r3);q('dustrow').hidden=!(FAM&&IN.P&&IN.P.r3);document.querySelectorAll('#stylep button[data-du]').forEach(b=>b.classList.toggle('on',b.dataset.du===DUST));document.querySelectorAll('#stylep button[data-st]').forEach(b=>b.classList.toggle('on',STOR.has(b.dataset.st)));q('cbrow').hidden=!CABS.length;
@@ -135,7 +135,7 @@ function drui(){const q=(id)=>document.getElementById(id);if(!q('drc'))return;co
  if(b.dataset.du){DUST=b.dataset.du;try{localStorage.setItem('qiaolian-dust',DUST)}catch(_){}rebuildKeep();return}
  if(b.dataset.st){const k=b.dataset.st;STOR.has(k)?STOR.delete(k):STOR.add(k);try{localStorage.setItem('qiaolian-stor',[...STOR].join(','))}catch(_){}rebuildKeep();return}
  if(b.dataset.dk){DSEL=DSEL===b.dataset.dk?null:b.dataset.dk;drui();return}
- if(b.dataset.dall){const[g,v]=[b.dataset.dall[0],b.dataset.dall[1]==='1'];for(const x of(g==='d'?RDOORS:CABS)){x.open=v;DST[x.key]=v}drui();return}
+ if(b.dataset.dall){const[g,v]=[b.dataset.dall[0],b.dataset.dall[1]==='1'];for(const x of(g==='d'?RDOORS:CABS)){x.open=v;DST[x.key]=v}drui();if(g==='d'&&typeof DAYLIGHT!=='undefined')DAYLIGHT.scheduleSolve();return}
  if(b.dataset.da&&sel&&sel.c){const[a,v]=b.dataset.da.split(':'),c=sel.c,o=DCFG[sel.key]=Object.assign({},DCFG[sel.key]||{});
   if(a==='x'){togDC(sel);return}
   if(a==='t')o.t=v;else if(a==='o')o.o=v==='in'?sel.side:-sel.side;else if(a==='h')o.h=c.h?0:1;else if(a==='p')o.p=-c.p;else if(a==='f')o.f=-c.f;else if(a==='g')o.g=+v;
@@ -184,7 +184,7 @@ let STYK='show';
 function applyStyle(k){const st=STY.find(x=>x.k===k)||STY[0];STYK=st.k;
  for(const[n,o]of Object.entries(S0)){const m=IM[n],[c,x={}]=st.m[n]||[];m.color.set(c!=null?c:o.c).convertSRGBToLinear();if(m.emissive)m.emissive.set(x.emissive!=null?x.emissive:o.e).convertSRGBToLinear();m.__lin=1;
   m.metalness=x.metalness!=null?x.metalness:o.mt;m.roughness=x.roughness!=null?x.roughness:o.ro;const mp=x.map?IM[x.map].map:o.map;if(m.map!==mp){m.map=mp;m.needsUpdate=true}}
- if(IM.mDust)IM.mDust.color.copy(IM.mMarble.color).multiplyScalar(.38);document.querySelectorAll('#stylec button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}}
+ if(IM.mDust)IM.mDust.color.copy(IM.mMarble.color).multiplyScalar(.38);document.querySelectorAll('#stylec button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.k));try{localStorage.setItem('qiaolian-style',st.k)}catch(_){}if(typeof applyLit==='function')applyLit();if(typeof DAYLIGHT!=='undefined')DAYLIGHT.scheduleSolve()}
 {const sp=document.getElementById('stylep'),sb=document.getElementById('v-style');
  document.getElementById('stylec').innerHTML=STY.map(x=>`<button data-s="${x.k}"><b>${x.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</b>${x.n}</button>`).join('');
  sp.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.s)applyStyle(b.dataset.s);if(b&&b.dataset.d)setDin(b.dataset.d);if(b&&b.dataset.r)setR3(b.dataset.r);if(b&&b.dataset.p)setFam(b.dataset.p==='fam');if(b&&b.dataset.bh){BARH=b.dataset.bh;try{localStorage.setItem('qiaolian-barh',BARH)}catch(_){}setUnit(true);if(isI(curK))go(curK)}if(b&&b.dataset.fr){FRD=b.dataset.fr;try{localStorage.setItem('qiaolian-frd',FRD)}catch(_){}setUnit(true);if(isI(curK))go(curK)}if(b&&b.dataset.i){INS=b.dataset.i;try{localStorage.setItem('qiaolian-ins',INS)}catch(_){}if(FAM){setUnit(true);if(isI(curK))go(curK)}else setR3('music')}});
@@ -214,39 +214,70 @@ let LIT=(()=>{try{return localStorage.getItem('qiaolian-lit')||'on'}catch(_){ret
 function applyLit(){const L=LIT,base=night?[1.9,1.5,1.4]:[.8,.6,.55],f=L==='on'?1:L==='amb'?.3:0;
  ILT.forEach((l,i)=>{l.intensity=base[i]*f;l.color.set(L==='amb'?0xffc48a:night?0xffe8cc:0xfff8f0)});
  IM.mLed.color.set(L==='off'?0x4a4844:L==='amb'?0xffcf94:0xfff1d2);IM.mShade.emissiveIntensity=L==='off'?0:L==='amb'?1:.6;
- {const ei=L==='off'?(night?.03:.1):L==='amb'?(night?.12:.2):.38;for(const m of Object.values(IM))if(m&&m.isMaterial&&'envMapIntensity'in m)m.envMapIntensity=m===IM.mMirror?1.3:ei}
- IHEMI.intensity=(L==='off'?(night?.02:.06):L==='amb'?(night?.1:.14):(night?.42:.4));WLP.forEach(l=>l.intensity=(l.userData.a||0)*(night?.06:1.5));   // 全開＝各房間嵌燈都亮，用均勻環境光代表
+ if(IM.mWall.emissive)IM.mWall.emissiveIntensity=L==='off'?0:L==='amb'?.25:.7;
+ if(IM.mCeil.emissive)IM.mCeil.emissiveIntensity=L==='off'?0:L==='amb'?.25:.75;
+ {const ei=L==='off'?(night?.01:.03):L==='amb'?(night?.10:.16):.36;for(const m of Object.values(IM))if(m&&m.isMaterial&&'envMapIntensity'in m)m.envMapIntensity=m===IM.mMirror?1.3:ei}
+ IHEMI.intensity=(L==='off'?(night?.008:.025):L==='amb'?(night?.08:.11):(night?.38:.36));
+ if(typeof DAYLIGHT!=='undefined')DAYLIGHT.applyLights();
+ else WLP.forEach(l=>l.intensity=(l.userData.a||0)*(night?.06:1.5));
+ const ds=typeof DAYLIGHT!=='undefined'?DAYLIGHT.getState():{time:'morn',season:'eq',heat:false};
+ const activeTm=night?'night':ds.time;
  document.querySelectorAll('#stylep button[data-lt]').forEach(b=>b.classList.toggle('on',b.dataset.lt===L));
- document.querySelectorAll('#stylep button[data-tm]').forEach(b=>b.classList.toggle('on',(b.dataset.tm==='night')===night))}
-document.getElementById('v-night').addEventListener('click',()=>applyLit());
+ document.querySelectorAll('#stylep button[data-tm]').forEach(b=>b.classList.toggle('on',b.dataset.tm===activeTm));
+ document.querySelectorAll('#stylep button[data-se]').forEach(b=>b.classList.toggle('on',b.dataset.se===ds.season));
+ const hb=document.getElementById('v-heat');if(hb)hb.classList.toggle('on',!!ds.heat);
+ const sr=document.getElementById('seasrow');if(sr)sr.hidden=activeTm==='night'||activeTm==='overcast'}
+document.getElementById('v-night').addEventListener('click',()=>{applyLit();if(typeof DAYLIGHT!=='undefined')DAYLIGHT.scheduleSolve()});
 document.getElementById('stylep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.lt){LIT=b.dataset.lt;try{localStorage.setItem('qiaolian-lit',LIT)}catch(_){}applyLit()}
- if(b.dataset.tm&&(b.dataset.tm==='night')!==night)document.getElementById('v-night').click()});
+ if(b.dataset.tm){const tm=b.dataset.tm;
+  if(tm==='night'){if(!night)document.getElementById('v-night').click();else if(typeof DAYLIGHT!=='undefined')DAYLIGHT.setTime('night')}
+  else{if(typeof DAYLIGHT!=='undefined')DAYLIGHT.setTime(tm);if(night)document.getElementById('v-night').click()}}
+ if(b.dataset.se&&typeof DAYLIGHT!=='undefined')DAYLIGHT.setSeason(b.dataset.se);
+ if(b.id==='v-heat'&&typeof DAYLIGHT!=='undefined')DAYLIGHT.setHeat(!DAYLIGHT.getState().heat)});
 applyLit();
+if(typeof DAYLIGHT!=='undefined')DAYLIGHT.onRebuild();
 // 高畫質渲染：畫面靜止時，連續算 N 張「光源位置與取樣點微抖動」的畫面再平均 → 柔和的窗光／燈光陰影、無鋸齒
 const HQ={on:false,n:0,N:64,rt:null,acc:[null,null],q:null,cam2:null};
-// 天光遮蔽：每張從天空隨機方向打一盞會投影的平行光，平均後就是角落、家具底下自然變暗的效果（取代一部分均勻環境光）
-const AOL=new T.DirectionalLight(0xf4f6ff,0);AOL.castShadow=false;IS.add(AOL);IS.add(AOL.target);Object.assign(AOL.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40});AOL.shadow.mapSize.set(1024,1024);AOL.shadow.bias=-.0015;
 {const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1),geo=new T.PlaneGeometry(2,2);
  const blend=new T.ShaderMaterial({uniforms:{a:{value:null},b:{value:null},w:{value:1}},vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D a,b;uniform float w;varying vec2 vU;void main(){gl_FragColor=mix(texture2D(a,vU),texture2D(b,vU),w);}',depthTest:false,depthWrite:false});
  const show=new T.ShaderMaterial({uniforms:{a:{value:null}},vertexShader:blend.vertexShader,fragmentShader:'uniform sampler2D a;varying vec2 vU;void main(){gl_FragColor=texture2D(a,vU);}',depthTest:false,depthWrite:false});
  const quad=new T.Mesh(geo,blend);quad.frustumCulled=false;qs.add(quad);
- const btn=document.getElementById('v-hq');let base=[],saved=[];
+ const btn=document.getElementById('v-hq');let base=[],saved=null,meshSaved=[],isunSaved=null;
  const mk=()=>{const v=R.getDrawingBufferSize(new T.Vector2()),o={minFilter:T.LinearFilter,magFilter:T.LinearFilter,encoding:T.sRGBEncoding};
   if(!HQ.rt||HQ.rt.width!==v.x||HQ.rt.height!==v.y){[HQ.rt,...HQ.acc].forEach(r=>r&&r.dispose());HQ.rt=new T.WebGLRenderTarget(v.x,v.y,o);HQ.acc=[new T.WebGLRenderTarget(v.x,v.y,o),new T.WebGLRenderTarget(v.x,v.y,o)]}};
- const lights=()=>[...WLP,...ILT].filter(l=>l.intensity>0);
+ const setShadowSize=(l,sz)=>{if(l.shadow.mapSize.x!==sz){if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}l.shadow.mapSize.set(sz,sz)}};
  HQ.start=()=>{if(HQ.on)HQ.stop();mk();HQ.on=true;HQ.n=0;btn.classList.add('on');
-  IG.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});
-  base=lights().map(l=>{l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.003;l.shadow.camera.near=.1;l.shadow.camera.far=9;return[l,l.position.clone()]});
-  saved=[sun.position.clone(),IHEMI.intensity];if(IG.visible){IG.userData.CG.traverse(o=>{o.castShadow=false});AOL.castShadow=true;AOL.intensity=IHEMI.intensity*2.4+.5;IHEMI.intensity*=.2;for(const m of Object.values(IM))if(m&&m.isMaterial&&'envMapIntensity'in m){m.userData.ei=m.envMapIntensity;m.envMapIntensity*=.35}AOL.target.position.copy(IN.C)}mmEl.style.visibility='hidden'};
+  saved=[sun.position.clone(),IG.visible];meshSaved=[];base=[];isunSaved=null;
+  if(IG.visible){
+   IG.traverse(o=>{if(!o.isMesh)return;meshSaved.push([o,o.castShadow,o.receiveShadow]);
+    const mats=[].concat(o.material);const isTrans=mats.some(m=>m.transparent||m===CSHM||m===IM.mGlass||m===IM.mGlass2||m===IM.mFrost);
+    const isLed=mats.some(m=>m===IM.mLed||m===IM.mLedB||m===IM.mLedC);
+    if(o===IN.shadowCeil){o.castShadow=true;o.receiveShadow=false}
+    else if(!isTrans&&!isLed&&o!==(typeof DAYLIGHT!=='undefined'&&DAYLIGHT.getHeatMesh())){o.castShadow=true;o.receiveShadow=true}});
+   if(typeof ISUN!=='undefined'&&ISUN.intensity>0)isunSaved={pos:ISUN.position.clone(),cast:ISUN.castShadow};
+   const activeWlp=WLP.filter(l=>l.intensity>0&&l.castShadow);
+   const activeIlt=ILT.filter(l=>l.intensity>0);
+   for(const l of activeWlp){const prev={pos:l.position.clone(),cast:l.castShadow,sz:l.shadow.mapSize.x,win:l.userData.win};setShadowSize(l,512);l.shadow.bias=-.003;l.shadow.camera.near=.15;l.shadow.camera.far=9;base.push({l,kind:'wlp',prev})}
+   for(const l of activeIlt){const prev={pos:l.position.clone(),cast:l.castShadow,sz:l.shadow.mapSize.x};l.castShadow=true;setShadowSize(l,512);l.shadow.bias=-.003;l.shadow.camera.near=.1;l.shadow.camera.far=9;base.push({l,kind:'ilt',prev})}
+  }
+  mmEl.style.visibility='hidden'};
  HQ.stop=()=>{if(!HQ.on)return;HQ.on=false;btn.classList.remove('on');btn.textContent='📷 高畫質';
-  for(const[l,p]of base){l.position.copy(p);l.castShadow=false;if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}base=[];sun.position.copy(saved[0]);if(AOL.castShadow){IHEMI.intensity=saved[1];AOL.intensity=0;AOL.castShadow=false;for(const m of Object.values(IM))if(m&&m.userData&&m.userData.ei!=null){m.envMapIntensity=m.userData.ei;delete m.userData.ei}}mmEl.style.visibility='';
-  IG.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});cam.clearViewOffset()};
+  for(const{l,kind,prev}of base){l.position.copy(prev.pos);l.castShadow=prev.cast;if(kind==='wlp')setShadowSize(l,256);else{setShadowSize(l,prev.sz);if(!prev.cast&&l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}}
+  base=[];if(isunSaved&&typeof ISUN!=='undefined'){ISUN.position.copy(isunSaved.pos);ISUN.castShadow=isunSaved.cast;isunSaved=null}
+  if(saved)sun.position.copy(saved[0]);
+  for(const[o,cs,rs]of meshSaved){o.castShadow=cs;o.receiveShadow=rs}meshSaved=[];
+  mmEl.style.visibility='';cam.clearViewOffset();
+  if(typeof DAYLIGHT!=='undefined')DAYLIGHT.applyLights()};
  HQ.step=()=>{const v=R.getDrawingBufferSize(new T.Vector2());
   if(HQ.n<HQ.N){const jx=Math.random()-.5,jy=Math.random()-.5;cam.setViewOffset(v.x,v.y,jx,jy,v.x,v.y);
-   for(const[l,p]of base){const r=.35;l.position.set(p.x+(Math.random()-.5)*r,p.y+(Math.random()-.5)*r*.6,p.z+(Math.random()-.5)*r)}
-   sun.position.set(saved[0].x+(Math.random()-.5)*12,saved[0].y,saved[0].z+(Math.random()-.5)*12);
-   if(AOL.castShadow){const u=Math.random(),ph=Math.random()*Math.PI*2,ct=Math.sqrt(1-u*.85),st=Math.sqrt(1-ct*ct);AOL.position.set(IN.C.x+Math.cos(ph)*st*20,IN.C.y+ct*20,IN.C.z+Math.sin(ph)*st*20)}
+   for(const{l,kind,prev}of base){
+    if(kind==='wlp'&&prev.win){const w=prev.win,fu=Math.random(),fv=Math.random();
+     l.position.set(w.x0+(w.x1-w.x0)*fu-w.nx*.35,IN.FY+w.y0+(w.y1-w.y0)*fv,w.z0+(w.z1-w.z0)*fu-w.nz*.35)}
+    else if(kind==='ilt'){const r=.15;l.position.set(prev.pos.x+(Math.random()-.5)*r*2,prev.pos.y,prev.pos.z+(Math.random()-.5)*r*2)}
+    else{const r=.25;l.position.set(prev.pos.x+(Math.random()-.5)*r,prev.pos.y+(Math.random()-.5)*r*.4,prev.pos.z+(Math.random()-.5)*r)}}
+   if(saved&&saved[1]&&isunSaved&&typeof ISUN!=='undefined'){const r=.45;ISUN.position.set(isunSaved.pos.x+(Math.random()-.5)*r*2,isunSaved.pos.y+(Math.random()-.5)*r*1.5,isunSaved.pos.z+(Math.random()-.5)*r*2)}
+   else if(saved&&!saved[1]){sun.position.set(saved[0].x+(Math.random()-.5)*12,saved[0].y,saved[0].z+(Math.random()-.5)*12)}
    R.setRenderTarget(HQ.rt);R.clear();R.render(S,cam);if(IG.visible){R.autoClear=false;R.render(IS,cam);R.autoClear=true}
    const src=HQ.acc[HQ.n%2],dst=HQ.acc[(HQ.n+1)%2];quad.material=blend;blend.uniforms.a.value=src.texture;blend.uniforms.b.value=HQ.rt.texture;blend.uniforms.w.value=1/(HQ.n+1);
    R.setRenderTarget(dst);R.render(qs,qc);HQ.n++;btn.textContent=HQ.n<HQ.N?`渲染中 ${Math.round(HQ.n/HQ.N*100)}%`:'✓ 高畫質（動一下即恢復）'}
@@ -324,7 +355,7 @@ function miniMap(){MM.on=FPM.on&&IG.visible&&isI(curK)&&!!IN.P;mmEl.style.displa
  const ar=MM.w/MM.h,ex=ar>=1?ar:1,ey=ar>=1?1:1/ar;const o=MM.cam;o.left=-hw*ex;o.right=hw*ex;o.top=hw*ey;o.bottom=-hw*ey;o.position.set(c.x,IN.FY+2.65,c.z);const up=new T.Vector3(...LW(0,0,1)).sub(new T.Vector3(...LW(0,0,0)));o.up.copy(up);o.lookAt(c.x,IN.FY,c.z);o.updateProjectionMatrix();
  const f=new T.Vector3();cam.getWorldDirection(f);PEG.position.set(cam.position.x,IN.FY+2.45,cam.position.z);PEG.rotation.y=Math.atan2(-f.x,-f.z);
  const H=view.clientHeight;R.setScissorTest(true);R.setScissor(MM.x,H-MM.y-MM.h,MM.w,MM.h);R.setViewport(MM.x,H-MM.y-MM.h,MM.w,MM.h);
- const bg=S.background,fg=S.fog;S.background=new T.Color(0xf4efe6);S.fog=null;R.render(S,o);{const hi=IHEMI.intensity,wc=IM.mWall.color.clone(),we=IM.mWall.emissive.clone();IHEMI.intensity=1.1;IM.mWall.color.setRGB(.035,.035,.04);IM.mWall.emissive.setRGB(0,0,0);R.autoClear=false;R.render(IS,o);R.autoClear=true;IHEMI.intensity=hi;IM.mWall.color.copy(wc);IM.mWall.emissive.copy(we)}/* 平面圖：牆畫成深灰，對比清楚 */S.background=bg;S.fog=fg;R.setScissorTest(false);R.setViewport(0,0,view.clientWidth,H)}
+ const bg=S.background,fg=S.fog;S.background=new T.Color(0xf4efe6);S.fog=null;R.render(S,o);{const hi=IHEMI.intensity,wc=IM.mWall.color.clone(),we=IM.mWall.emissive.clone(),wei=IM.mWall.emissiveIntensity,hm=typeof DAYLIGHT!=='undefined'&&DAYLIGHT.getHeatMesh(),hv=hm&&hm.visible;if(hm)hm.visible=false;IHEMI.intensity=1.1;IM.mWall.color.setRGB(.035,.035,.04);IM.mWall.emissive.setRGB(0,0,0);IM.mWall.emissiveIntensity=0;R.autoClear=false;R.render(IS,o);R.autoClear=true;IHEMI.intensity=hi;IM.mWall.color.copy(wc);IM.mWall.emissive.copy(we);IM.mWall.emissiveIntensity=wei;if(hm)hm.visible=hv}/* 平面圖：牆畫成深灰，對比清楚 */S.background=bg;S.fog=fg;R.setScissorTest(false);R.setViewport(0,0,view.clientWidth,H)}
 let last=performance.now();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function loop(now){
