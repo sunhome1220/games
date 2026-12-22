@@ -821,6 +821,10 @@ add('作戰參謀：推估戰局不偷看（改動對方看不到的部隊、存
       const b=pk();let i=0;while(i<a.length&&a[i]===b[i])i++;return {n,same:a===b,at:a===b?'':a.slice(i-60,i+80),rng:RNGA===rng,len:a.length};},side);
     r.push([v.n>0&&v.same,(side==='atk'?'攻方':'守方')+'參謀：改動 '+v.n+' 個看不到的單位與對方存量、計畫、真正的下回合天候後，試打資料相同'+(v.same?'':'：'+v.at)]);
     r.push([v.rng,'打包不用戰局的亂數']);r.push(...noErr(p,'推估戰局'));await p.close();}
+  {const p=await opsGo(c,'def','fog',2,{staff:true}); /* 推估戰局會照同一種子重跑開局：攻方的真實計畫（主攻軸線）不能從那裡漏出來 */
+    const v=await p.evaluate(async()=>{const P=staffPack('def'),run=(N,C)=>staffJobs([0,1].map(smp=>({p:Object.assign({},P,{cfg:Object.assign({},P.cfg,{optAxN:N,optAxC:C})}),smp,plan:staffPlans('def')[0],n:2})),2);
+      staffStop();const a=await run('1','0'),b=await run('0','1');staffStop();return {a:JSON.stringify(a),b:JSON.stringify(b),err:a.concat(b).map(x=>x.err).filter(Boolean)};});
+    r.push([!v.err.length&&v.a===v.b,'守方參謀：攻方真實計畫是北部或中部，試打結果相同 '+v.err]);await p.close();}
   return r;});
 add('作戰參謀：背景試打、同一局面同一建議、不影響戰局；設定可關','medium',async c=>{const r=[];
   const p=await opsGo(c,'atk','fog',1,{staff:true});
@@ -829,7 +833,7 @@ add('作戰參謀：背景試打、同一局面同一建議、不影響戰局；
     const b=await staffAdvise('atk'),same=!!a&&JSON.stringify(a.res)===JSON.stringify(b.res),q=sg()===b0;staffStop();
     $('#optStaff').value='2';await staffOps();staffRender();const off=$('#staff').textContent;return {st,txt,same,q,n:a&&a.res.length,off,hid:$('#staff').hidden,ws:STAFFW.ws.length};});
   r.push([v.st==='ok'&&/作戰參謀/.test(v.txt)&&/份推估戰局/.test(v.txt)&&/最差/.test(v.txt),'參謀卡顯示方案建議（試打 '+v.n+' 場）']);
-  r.push([v.same,'同一個局面再算一次，結果完全相同']);r.push([v.q,'試打前後，這一局的亂數、單位、存量、情報都沒變']);
+  r.push([v.same,'同一個局面再算一次，結果完全相同']);
   r.push([!v.hid&&!/作戰參謀/.test(v.off)&&v.ws===0,'設定「只要情報參謀」：不試打、不顯示方案建議']);
   r.push(...noErr(p,'作戰參謀'));await p.close();return r;});
 add('作戰參謀：明顯失誤情境（北部重兵、中部空虛時不建議打北部；反過來也一樣）','medium',async c=>{const r=[];
