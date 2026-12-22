@@ -107,7 +107,7 @@ function aiScreen(){
 const penghuFirst=()=>!!(S.plan&&S.plan.pfirst&&S.owner[MAGONG]!=='atk'&&S.turn<=6);
 const beachOK=h=>h&&h.isl==='TW'&&isLand(h)&&h.coastal&&!h.cliff&&!h.mud&&h.t!=='mtn'&&h.k!==TAIPEI;
 function prepSector(){
-  const key=S.turn+S.phase;if(S.prep&&S.prep.k===key)return S.prep.hs;
+  const key=S.turn+S.phase;if(S.prep&&S.prep.k===key)return S.prep.hs.map(k=>TER[k]);
   const pf=penghuFirst(),hold=!pf&&S.units.some(u=>u.side==='atk'&&onTW(u)&&!isShip(u)),zone=pf?'penghu':(S.intent&&(S.intent.axis==='north'||S.intent.axis==='central')?S.intent.axis:aiPlan().zone);
   let hs=[];
   if(!hold||S.turn<=3){
@@ -116,7 +116,7 @@ function prepSector(){
     let best=null,bs=1e9;for(const h of cand){const v=defs.reduce((a,e)=>a+(hd(hexOf(e),h)<=kmH(20)?e.hp:0),0);if(v<bs){bs=v;best=h;}}
     if(best)hs=[best].concat(nbrs(best.c,best.r).filter(beachOK));
   }
-  S.prep={k:key,hs};return hs;
+  S.prep={k:key,hs:hs.map(h=>h.k)};return hs; // S 裡只放格子代號：放地形格物件會形成循環參照，存檔失敗
 }
 function pickAirfield(){ // 電腦攻方：開局壓制機場（守方空軍還在、機場還沒癱瘓者優先；有戰機的基地每 10 架 +1，沒有戰鬥機的 −6）
   if(!S.pools.rocAir||afShare()<=0)return null;let best=null,bs=-9;

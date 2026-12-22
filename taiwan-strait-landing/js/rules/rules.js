@@ -17,7 +17,7 @@ function inZOC(side,h){ // ZOC_KM（10 km＝相鄰格）內有敵方地面部隊
 }
 function support(u,t){
   let n=0;
-  for(const h of ring2(t))for(const f of unitsAt(h.k))if(f!==u&&f.side===u.side&&!isMsl(f)&&!isFixT(f)&&!(h.isl==='CN'))n++;
+  for(const h of ring2(hexOf(t)))for(const f of unitsAt(h.k))if(f!==u&&f.side===u.side&&!isMsl(f)&&!isFixT(f)&&!(h.isl==='CN'))n++;
   return Math.min(2,n);
 }
 const canSail=u=>u.type==='ff'||u.type==='hk'||u.type==='psub'||u.type==='ssn'||u.type==='csg'||(u.side==='atk'&&(u.type==='amph'||u.type==='mar'||u.type==='arm'||u.type==='dd'||u.type==='cv'||u.type==='cvy'||u.type==='lst'||u.type==='ro'||(u.type==='aas'&&!!u.ship)));
