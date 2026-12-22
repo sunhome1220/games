@@ -874,6 +874,33 @@ add('真實情報模式：不明火力——看不到的攻擊者不顯示位置
   r.push([await p.evaluate(()=>{const d=S.units.find(u=>u.side==='def'&&u.hp>0),t=S.units.find(u=>u.side==='atk'&&u.hp>0),o={t:'msl',by:d.id,from:[d.c,d.r],to:[t.c,t.r],hit:true},q=intelFx(o);logFire('Z',d,'A');return !q.fromPx&&q.by===undefined&&!S.log[0].hs;}),'經典模式：動畫與戰報不變']);
   r.push(...noErr(p,'經典不明火力'));await p.close();return r;});
 
+add('存檔：玩家操作守方（經典、真實情報）也能自動存檔、分享，讀檔後與不中斷的結果相同','medium',async c=>{const r=[];
+  // 階段開場（盟軍行動等）跑完才會自動存檔：等到這個階段的自動存檔出現，才算輪到玩家
+  const ready=()=>{window.__rdy=()=>{const i=saveInfo('auto');return humanTurn()&&!S.busy&&document.querySelector('#modal').hidden&&!!i&&i.turn===S.turn&&i.phase===S.phase;};};
+  const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':S.turn>=t&&__rdy()?'ok':'',turn);if(st)return st;
+    const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(__rdy())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
+  const hash=p=>p.evaluate(()=>{const o=saveObj();let h=0;const t=JSON.stringify({S:o.S,a:o.acc,r:o.rng});for(let i=0;i<t.length;i++)h=(Math.imul(h,31)+t.charCodeAt(i))|0;return h+':'+t.length;});
+  await Promise.all(['full','fog'].map(async mode=>{const nm=mode==='fog'?'真實情報':'經典';
+    const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,hide:true,seed:11});
+    await p.evaluate(m=>{$('#optIntel').value=m;$('#optSide').value='def';},mode);await p.evaluate(ready);await L.startGame(p);
+    r.push([await adv(p,2)==='ok',nm+'：推到第 2 回合守方階段']);
+    r.push([await p.evaluate(()=>{const i=saveInfo('auto');return !!i&&i.turn===2&&i.phase==='def'&&saveWrite('1');}),nm+'：自動存檔到第 2 回合、手動存檔成功']);
+    r.push([await p.evaluate(async()=>typeof await shareEncode()==='string'),nm+'：分享碼可以產生']);
+    r.push([await adv(p,4)==='ok',nm+'：推到第 4 回合']);const hA=await hash(p);
+    r.push([await p.evaluate(()=>{saveDel('auto');const e=saveLoad('1');saveAuto();return e;})===''&&await adv(p,4)==='ok',nm+'：讀回存檔再推到第 4 回合']);
+    const hB=await hash(p);r.push([hA===hB,nm+'：讀檔後的結果與不中斷相同（'+hA+' vs '+hB+'）']);
+    r.push(...noErr(p,nm+'守方存檔'));await p.close();}));return r;});
+
+add('友軍支援：目標移動後，用新位置的鄰格計算；單位上不掛地形快取','medium',async c=>{const r=[];
+  const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,hide:true,seed:11});await L.startGame(p);
+  const v=await p.evaluate(()=>{const L3=Object.values(TER).filter(h=>h.isl==='TW'&&isLand(h)),g=u=>!isMsl(u)&&!isFixT(u)&&!isShip(u)&&u.hp>0;
+    const t=S.units.find(u=>u.side==='def'&&g(u)&&onTW(u)),[u,f]=S.units.filter(x=>x.side==='atk'&&g(x));const A=hexOf(t),B=L3.find(h=>hd(h,A)>=12),n=nbrs(B.c,B.r).find(isLand);
+    u.ship=f.ship=null;u.c=B.c;u.r=B.r;
+    S.units=[t,u,f];f.c=n.c;f.r=n.r;const a=support(u,t);t.c=B.c;t.r=B.r;u.c=A.c;u.r=A.r;const b=support(u,t);t.c=A.c;t.r=A.r;u.c=B.c;u.r=B.r;
+    return {far:a,near:b,cache:S.units.some(x=>'n2' in x)};});
+  r.push([v.far===0&&v.near===1&&!v.cache,'目標在遠處支援 0，移到友軍旁邊後支援 1（'+JSON.stringify(v)+'）']);
+  r.push(...noErr(p,'支援'));await p.close();return r;});
+
 add('存檔：自動存檔、手動存檔位、讀檔後與不中斷的結果相同','medium',async c=>{const r=[];
   const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;
     const m=await L.modalClick(p);if(m===2)await p.evaluate(()=>{if(humanTurn())document.querySelector('#btnEnd').click();});await p.waitForTimeout(30);}return 'timeout';};
