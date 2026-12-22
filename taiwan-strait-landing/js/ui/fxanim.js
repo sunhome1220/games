@@ -72,7 +72,9 @@ function fxText(p,s,cls,ms){if(FX3())return v3FxText(p,s,cls,ms);
   if(vis<=0)return;
   const t=el('text',{x:p[0],y:p[1]-18*f,class:'fxt '+cls,'text-anchor':'middle',style:'font-size:'+(13*f).toFixed(1)+'px;stroke-width:'+(3*f).toFixed(1)+'px'});t.textContent=s;
   tween(ms||950,k=>{t.setAttribute('y',p[1]-18*f-18*f*k);t.setAttribute('opacity',vis*(k<.65?1:1-(k-.65)/.35));},()=>t.remove());}
+const rum=k=>{if(window.TSL_RUMBLE)TSL_RUMBLE(k);}; // 手把震動（無手把時無效）
 function fxImpact(p,hit,sea,big){
+  if(hit&&big)rum('land');
   if(hit){fxFlash(p,3,big?26:16,'#ffb347',380);fxFlash(p,2,big?14:9,'#fff3c4',260);fxRing(p,4,big?32:21,'#ff7a3d',440,2.5);fxSparks(p,big?10:6,big?28:17,'#ffd45a',440);}
   else if(sea){fxRing(p,3,17,'#ffffff',560,2);fxRing(p,2,10,'#cfeaf5',440,1.5);}
   else fxFlash(p,3,13,'#cfc7ae',440);
@@ -179,6 +181,7 @@ function fxHelo(o){
     });});
 }
 function fxFlight(a,b,k,end,opt){
+  rum('fire');
   const dd=Math.hypot(b[0]-a[0],b[1]-a[1]);
   if(k==='hs'){ // 東風-17：推進段像彈道飛彈往上爬，分離後換成高超音速滑翔體，以較平的彈道、左右機動衝向目標（電漿層高溫：橘白色熱光）
     const T=fxDur('hs',dd),mid=[a[0]+(b[0]-a[0])*.38,a[1]+(b[1]-a[1])*.38-Math.min(110,dd*.32+30)];
@@ -255,6 +258,12 @@ function fxUsv(o){
       for(let j=1;j<=3;j++)setTimeout(()=>{const t=j/4*kk;fxRing([s[0]+(ep[0]-s[0])*t,s[1]+(ep[1]-s[1])*t],1,5,'#e8f6ff',420,1);},T*kk*j/4*fxK());},i*90*fxK());}
   setTimeout(()=>{fxImpact(b,o.hits>0,true,o.hits>0);if(o.hits>0)fxRing(b,3,24,'#bfeaff',600,2.2);},(T+N*90+60)*fxK());}
 function fxSmoke(a,b,arc,n,ms){for(let i=1;i<=n;i++)setTimeout(()=>{const p=bez(a,[(a[0]+b[0])/2,(a[1]+b[1])/2-arc],b,i/(n+1));fxFlash(p,2,7,'#e8e8e8',520);},ms*i/(n+1)*fxK());}
+function fxMapShake(){ // 單位被擊毀：整張地圖短暫晃動（只用 CSS transform，composite:add 不蓋掉原有的縮放／傾斜）
+  if(reduce()||(S&&(S.video||S.rec)))return;const e=document.getElementById(FX3()?'map3d':'tiltBox');if(!e||!e.animate)return;
+  e.animate([{transform:'translate(0,0)'},{transform:'translate(-3px,1.5px)'},{transform:'translate(3px,-1px)'},{transform:'translate(-2px,1px)'},{transform:'translate(1px,0)'},{transform:'translate(0,0)'}],{duration:240*fxK(),composite:'add'});}
+function selPop(){ // 選取棋子：短暫彈跳一下（只在點選當下播一次；重畫不會重播）
+  if(reduce())return;const e=document.querySelector('#gD .u.sel');if(!e||!e.animate)return;e.style.transformBox='fill-box';e.style.transformOrigin='50% 60%';
+  e.animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.4},{transform:'scale(.96)',offset:.75},{transform:'scale(1)'}],{duration:200,easing:'ease-out'});}
 function fxShake(id,hit){if(FX3())return v3FxShake(id,hit);
   const e=document.querySelector('#gD .u[data-id="'+id+'"]');if(!e)return;
   e.animate([{transform:'translate(0,0)'},{transform:'translate(-3px,1px)'},{transform:'translate(3px,-1px)'},{transform:'translate(-2px,0)'},{transform:'translate(0,0)'}],{duration:280*fxK()});
@@ -517,13 +526,14 @@ function runFx(o){
     else fxShot(s,b,{arc:org?Math.min(110,dd*.12):-12,dur:org?Math.min(900,260+dd*.7):420,color:'#fff',trail:'#ff9a3c',w:3,r:3.5,end:()=>fxImpact(b,o.hit,o.tsea,true)});
   }else if(o.t==='cva'){fxCarrierAir(o);
   }else if(o.t==='dmg'){
-    const p=P(o.at);fxText(p,'−'+o.n,o.side);fxShake(o.id,true);
+    const p=P(o.at);fxText(p,'−'+o.n,o.side);fxShake(o.id,true);rum(o.n>=2?'hit':'land');
   }else if(o.t==='dead'){
     if(o.id!==undefined)ghostDrop(o.id);
     const p=P(o.at);fxFlash(p,4,34,'#ff9a3c',520);fxFlash(p,2,18,'#fff3c4',360);fxRing(p,6,42,'#ff5a3a',620,3);fxSparks(p,12,34,'#ffd45a',560);
     for(let i=0;i<4;i++)setTimeout(()=>fxFlash([p[0]+(NR()-.5)*20,p[1]-6-i*5],3,11,'#6b6b6b',700),i*90*fxK());
     const gh=document.createElementNS(SVGNS,'g');gh.innerHTML=unitSVG({id:-1,c:o.at[0],r:o.at[1],type:o.type,side:o.side,hp:1,moved:true,acted:false});document.getElementById('gF').appendChild(gh);
-    tween(620,k=>{gh.setAttribute('opacity',1-k);gh.setAttribute('transform','translate(0,'+(-6*k).toFixed(1)+')');},()=>gh.remove());
+    rum('kill');fxMapShake();
+    tween(620,k=>{gh.setAttribute('opacity',1-k);gh.setAttribute('transform','translate(0,'+(-6*k).toFixed(1)+')');gh.style.filter=k<.3?'brightness('+(2.8-1.8*k/.3).toFixed(2)+')':'';},()=>gh.remove()); // 擊毀：棋子先閃白再淡出
     fxText(p,'殲滅','dead',1100);
   }else if(o.t==='helo'){fxHelo(o);
   }else if(o.t==='txt'){fxText(P(o.at),o.s,o.col||'def',900);

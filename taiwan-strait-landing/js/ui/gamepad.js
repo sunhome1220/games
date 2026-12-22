@@ -281,11 +281,12 @@
   addEventListener('gamepadconnected',()=>{document.body.classList.add('gp');start();});
   addEventListener('gamepaddisconnected',()=>{on=false;cur.hidden=true;hx.style.display='none';if(!pickPad())document.body.classList.remove('gp');});
   // 震動（Gamepad vibrationActuator；不支援時靜默略過）。localStorage tsl-rumble=0 可關閉
-  let lastRum=0;
+  // 強度分級：fire 飛彈發射（輕）、land 命中／輕傷、hit 受創、kill 單位被擊毀（重）。120 ms 內只放行比上一次更強的，避免齊射時震動糊成一團
+  let lastRum=0,lastPow=0;
   window.TSL_RUMBLE=k=>{
     try{if(localStorage.getItem('tsl-rumble')==='0')return;}catch(e){}
-    const now=Date.now();if(now-lastRum<120)return;lastRum=now;
-    const P={step:[0,.22,35],tap:[.1,.3,60],hit:[.6,.3,180],turn:[.3,.1,120],end:[.8,.5,500]}[k];if(!P)return;
+    const P={step:[0,.22,35],tap:[.1,.3,60],fire:[.15,.2,70],land:[.35,.25,110],hit:[.6,.3,180],kill:[.95,.6,320],turn:[.3,.1,120],end:[.8,.5,500]}[k];if(!P)return;
+    const now=Date.now(),pow=P[0]+P[1];if(now-lastRum<120&&pow<=lastPow)return;lastRum=now;lastPow=pow;
     for(const p of (navigator.getGamepads?navigator.getGamepads():[])){
       if(p&&p.connected&&p.vibrationActuator&&p.vibrationActuator.playEffect){
         p.vibrationActuator.playEffect('dual-rumble',{startDelay:0,duration:P[2],weakMagnitude:P[1],strongMagnitude:P[0]}).catch(()=>{});return;}
