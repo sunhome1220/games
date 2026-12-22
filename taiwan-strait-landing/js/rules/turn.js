@@ -122,6 +122,7 @@ async function beginPhase(side){
   if(side==='def'&&typeof MISSION!=='undefined'&&MISSION&&MISSION.D.defAuto&&S.ctrl.def==='human'){await missionDefAuto();if(S.over)return;} // 關卡：台灣國軍由電腦指揮，玩家只操作美日盟軍 // 潛艦自主模式：人類操作的一方，潛艦依任務自行行動（subauto.js）
   toast('第 '+S.turn+' 回合 · '+SIDE[side]+'階段');
   render();saveAuto(); // 輪到人類操作的階段開始時自動存檔
+  if(S.ctrl[side]==='human')staffOps(); // 作戰參謀：背景試打（不影響戰局）
   if(S.ctrl[side]==='ai')runAI(side);
 }
 async function endPhase(){

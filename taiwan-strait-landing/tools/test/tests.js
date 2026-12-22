@@ -791,7 +791,7 @@ add('參謀團：情報參謀只用己方情報圖（移動看不到的敵軍，
     return n;});
   let p=await go('fog','1');r.push([await adv(p,2)==='ok','真實情報：推到第 2 回合攻方階段']);
   const v=await p.evaluate(()=>{staffRender();const el=$('#staff');return {vis:!el.hidden,txt:el.textContent,n:staffReport('atk').notes.length};});
-  r.push([v.vis&&/情報參謀/.test(v.txt)&&v.n>=1&&/信心/.test(v.txt)&&/依據/.test(v.txt)&&/風險/.test(v.txt),'人類攻方階段顯示參謀卡（判斷 '+v.n+' 則，含依據、信心、風險）']);
+  r.push([v.vis&&/參謀團/.test(v.txt)&&v.n>=1&&/信心/.test(v.txt)&&/依據/.test(v.txt)&&/風險/.test(v.txt),'人類攻方階段顯示參謀卡（判斷 '+v.n+' 則，含依據、信心、風險）']);
   const a=await probe(p),n=await shove(p),b=await probe(p);
   r.push([n>0&&a===b,'移動 '+n+' 個對方看不到的單位後，參謀判斷完全相同'+(a===b?'':'\n    前 '+a.slice(0,300)+'\n    後 '+b.slice(0,300))]);
   r.push(...noErr(p,'參謀不偷看'));await p.close();
@@ -802,6 +802,45 @@ add('參謀團：情報參謀只用己方情報圖（移動看不到的敵軍，
   p=await go('fog','0');r.push([await adv(p,2)==='ok','參謀關：推到第 2 回合']);
   r.push([await p.evaluate(()=>{staffRender();return $('#staff').hidden;}),'設定「參謀團 關」時不顯示']);
   await p.close();return r;});
+
+const opsGo=async(c,side,mode,turn,o)=>{ // 開局並推到第 turn 回合 side 階段（作戰參謀的測試共用）
+  const p=await L.open(c.b,c.url,'?nohome=1&debug=1',Object.assign({fast:true,hide:true,seed:11},o));
+  await p.evaluate(a=>{$('#optIntel').value=a[0];$('#optSide').value=a[1];},[mode,side]);await L.startGame(p);
+  for(let i=0;i<900;i++){if(await p.evaluate(a=>S.turn>=a[1]&&S.phase===a[0]&&humanTurn()&&!S.busy&&document.querySelector('#modal').hidden,[side,turn]))return p;
+    const m=await L.modalClick(p);if(m===2)await p.evaluate(t=>{if(S.turn<t&&humanTurn())document.querySelector('#btnEnd').click();},turn);await p.waitForTimeout(30);}
+  p.errs.push('推不到第 '+turn+' 回合');return p;};
+add('作戰參謀：推估戰局不偷看（改動對方看不到的部隊、存量、計畫，交給試打的資料完全相同）','medium',async c=>{const r=[];
+  for(const side of ['atk','def']){const p=await opsGo(c,side,'fog',3);
+    const v=await p.evaluate(side=>{const foe=side==='atk'?'def':'atk',M=S.intel[side],pk=()=>JSON.stringify(staffPack(side)),a=pk(),rng=RNGA,h=TER[SPOT.kaohsiung];let n=0;
+      for(const u of S.units){if(u.side===foe&&u.hp>0&&!u.ship&&!M[u.id]){u.c=h.c;u.r=h.r;u.hp=1;n++;}
+        if(u.side===side){u.sgT=S.turn;u.locT=S.turn;u.glT=S.turn;}} /* 對方有沒有定位到我：不能知道 */
+      for(const k in S.pools)if(k.startsWith(foe==='atk'?'pla':'roc'))S.pools[k]=.123;
+      S.intel[foe]={};S.mods[foe==='def'?'defAtk':'atkAtk']={1:9};S.nextW=Object.assign({},S.nextW,{wave:9,sea:0,id:'bad'});
+      if(foe==='atk'){S.plan={zone:'central',axes:['central'],penghu:false};S.msl.srbm=7;S.air.PLA=9;S.prep={x:1};S.sup={t:S.turn,stockNext:99};S.fire=1;}
+      else{S.air.TW=9;S.adI.p3=9999;S.mines={x:1};S.dfire=99;}
+      const b=pk();let i=0;while(i<a.length&&a[i]===b[i])i++;return {n,same:a===b,at:a===b?'':a.slice(i-60,i+80),rng:RNGA===rng,len:a.length};},side);
+    r.push([v.n>0&&v.same,(side==='atk'?'攻方':'守方')+'參謀：改動 '+v.n+' 個看不到的單位與對方存量、計畫、真正的下回合天候後，試打資料相同'+(v.same?'':'：'+v.at)]);
+    r.push([v.rng,'打包不用戰局的亂數']);r.push(...noErr(p,'推估戰局'));await p.close();}
+  return r;});
+add('作戰參謀：背景試打、同一局面同一建議、不影響戰局；設定可關','medium',async c=>{const r=[];
+  const p=await opsGo(c,'atk','fog',1,{staff:true});
+  await p.waitForFunction(()=>['ok','err'].includes(STAFFOP.st),null,{timeout:60000}).catch(()=>{});
+  const v=await p.evaluate(async()=>{staffRender();const txt=$('#staff').textContent,st=STAFFOP.st,a=STAFFOP.a,sg=()=>JSON.stringify([RNGA,ACC,S.units,S.pools,S.log.length,S.intel,S.plan,S.intent]),b0=sg();
+    const b=await staffAdvise('atk'),same=!!a&&JSON.stringify(a.res)===JSON.stringify(b.res),q=sg()===b0;staffStop();
+    $('#optStaff').value='2';await staffOps();staffRender();const off=$('#staff').textContent;return {st,txt,same,q,n:a&&a.res.length,off,hid:$('#staff').hidden,ws:STAFFW.ws.length};});
+  r.push([v.st==='ok'&&/作戰參謀/.test(v.txt)&&/份推估戰局/.test(v.txt)&&/最差/.test(v.txt),'參謀卡顯示方案建議（試打 '+v.n+' 場）']);
+  r.push([v.same,'同一個局面再算一次，結果完全相同']);r.push([v.q,'試打前後，這一局的亂數、單位、存量、情報都沒變']);
+  r.push([!v.hid&&!/作戰參謀/.test(v.off)&&v.ws===0,'設定「只要情報參謀」：不試打、不顯示方案建議']);
+  r.push(...noErr(p,'作戰參謀'));await p.close();return r;});
+add('作戰參謀：明顯失誤情境（北部重兵、中部空虛時不建議打北部；反過來也一樣）','medium',async c=>{const r=[];
+  const p=await opsGo(c,'atk','full',1);
+  for(const heavy of ['north','central']){const v=await p.evaluate(async heavy=>{
+      const keep=JSON.stringify(S.units),dry=heavy==='north'?'central':'north';
+      const g=S.units.filter(u=>u.side==='def'&&isLocG(u)&&!isMsl(u)),mv=g.filter(u=>staffZone(u.c,u.r)===dry),to=g.filter(u=>staffZone(u.c,u.r)===heavy);
+      mv.forEach((u,i)=>{const t=to[i%to.length],h=placeNear(K(t.c,t.r),x=>x.isl==='TW'&&x.t!=='mtn'&&!unitAt(x.k));if(h){u.c=h.c;u.r=h.r;}});
+      const a=await staffAdvise('atk',{lite:true});staffStop();S.units=JSON.parse(keep);return {n:mv.length,err:a.err,best:a.even?'even':a.best.p.id,avg:a.rows.map(x=>x.p.id+' '+x.avg)};},heavy);
+    r.push([!v.err&&v.n>0&&v.best!==heavy,(heavy==='north'?'北部':'中部')+'重兵、另一邊抽空 '+v.n+' 個單位：建議 '+v.best+'（'+v.avg+(v.err||'')+'）']);}
+  r.push(...noErr(p,'失誤情境'));await p.close();return r;});
 
 add('真實情報模式：畫面只顯示情報圖（問號標記、過時、資訊卡不洩漏）；經典模式畫面不變','medium',async c=>{const r=[];
   const adv=async(p,turn)=>{for(let i=0;i<600;i++){const st=await p.evaluate(t=>S.over?'over':(S.turn>=t&&humanTurn()&&S.phase==='atk'&&!S.busy&&document.querySelector('#modal').hidden)?'ok':'',turn);if(st)return st;

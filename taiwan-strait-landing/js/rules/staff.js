@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- 參謀團（PR 4-1a）：情報參謀——各區敵情判斷；規格 docs/intel-plan.md 第 5 節，說明 docs/data/intel.md ----------
    只讀視角方的情報圖（aiView：情報圖＋開戰前已知的編制），不改任何狀態、不用亂數，所以不影響戰局結果；經典模式情報完整、信心一律高。
-   每則判斷含：判斷、依據、信心（高／中／低）、風險；每個階段最多 2 則。作戰參謀（方案試打）是 PR 4-1b。 */
+   每則判斷含：判斷、依據、信心（高／中／低）、風險；每個階段最多 2 則。作戰參謀（方案試打）在 staffsim.js（PR 4-1b）。 */
 const STAFF_ZN={north:'北部',central:'中部',south:'南部',penghu:'澎湖',sea:'海上',cn:'大陸'};
 const STAFF_LAND=['north','central','south'];
 const STAFF={conf:[.8,.5],main:.45,lead:1.5}; // ★信心：該區已辨識＋接觸占 ≥80% 高、≥50% 中；主方向：最大一區占 ≥45% 且是第二區的 1.5 倍以上
@@ -82,11 +82,11 @@ function staffNotes(side,Z){
 function staffReport(side){const Z=staffZones(side);return {Z,notes:staffNotes(side,Z)};}
 const staffOn=()=>!!S&&S.started&&!S.over&&!S.video&&!S.sim&&humanTurn()&&$('#optStaff').value!=='0';
 function staffHTML(side){
-  const k=side+S.turn+S.phase+'|'+(S.intel&&S.intel.v||0)+'|'+S.hits.length+'|'+S.units.length+'|'+STAFF_OPEN+'|'+S.intelMode;
+  const k=side+S.turn+S.phase+'|'+(S.intel&&S.intel.v||0)+'|'+S.hits.length+'|'+S.units.length+'|'+STAFF_OPEN+'|'+S.intelMode+'|'+STAFFOP.st+STAFFOP.ver;
   if(STAFF_C.k===k)return STAFF_C.h;
   const R=staffReport(side),zs=Object.keys(STAFF_ZN).filter(z=>R.Z[z]),fog=fogOn();
   const row=z=>{const o=R.Z[z];return '<tr><td>'+STAFF_ZN[z]+'</td><td>'+o.id+'</td><td>'+o.ct+'</td><td>'+(o.st+o.est?o.st+o.est:'—')+'</td><td class="sc'+o.conf+'">'+o.conf+'</td></tr>';};
-  const h='<details class="staff"'+(STAFF_OPEN?' open':'')+'><summary>🎖 情報參謀'+(fog?'':'<small class="pn">（完全情報）</small>')+'</summary>'+
+  const h='<details class="staff"'+(STAFF_OPEN?' open':'')+'><summary>🎖 參謀團'+(fog?'':'<small class="pn">（完全情報）</small>')+'</summary>'+staffOpsHTML()+'<div class="stw"><b>🔎 情報參謀</b></div>'+
     R.notes.map(n=>'<div class="stn"><div><b>'+n.t+'</b> <span class="sc'+n.conf+'">信心 '+n.conf+'</span></div><div class="stw">依據：'+n.why+'</div><div class="stw">風險：'+n.risk+'</div></div>').join('')+
     (zs.length?'<table class="stz"><tr><th>敵情</th><th>已辨識</th><th>接觸</th><th>不明</th><th>信心</th></tr>'+zs.map(row).join('')+'</table>':'')+
     '<div class="stw">只用己方情報；可能判斷錯，僅供參考。</div></details>';
