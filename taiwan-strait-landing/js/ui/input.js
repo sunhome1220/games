@@ -69,7 +69,7 @@ async function mapClickAt(pick){
       if(sel.type==='hk')fireSub(sel,u);else if(sel.type==='psub')psubFire(sel,u);else if(isMsl(sel)||isEsc(sel)||sel.ally)fireMissile(sel,u);else attack(sel,u);
       if(sel.acted||!alive(sel))S.sel=null;
     } else S.sel=(S.sel===u||(u.ally&&!allyHuman())||misTwLock(u))?null:u; // 預設美日由電腦操作，點了只看資訊；選「你操作」時可選取
-    render();return;
+    render();if(S.sel===u)selPop();return;
   }
   if(sel){const rc=reach(sel);if(rc.has(k)){humanMove(sel,k,rc.get(k).kind);if(!alive(sel)||(sel.acted&&!targets(sel).length))S.sel=null;render();return;}}
   S.sel=null;render();
