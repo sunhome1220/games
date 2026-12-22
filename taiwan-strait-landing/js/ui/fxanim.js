@@ -311,9 +311,9 @@ function airKinds(side,stealth,role){
   const ws=side==='atk'?[['j16',1],['j10',1]]:[['f16',140+((+S.era||2026)>=2028?66:0)],['idf',129],['m2k',52]];
   return [pick(ws),pick(ws),pick(ws)];
 }
-// 三機編隊：機身比例縮小（AIRSC），間距加大，每個編隊各機位置再加一點隨機偏移（只是畫面效果，用 Math.random，不動遊戲亂數），看起來是三架飛機而不是一架大飛機
+// 三機編隊：機身比例縮小（AIRSC），間距加大，每個編隊各機位置再加一點隨機偏移（只是畫面效果，用 NR()，不動遊戲亂數（Math.random 已被換成戰局種子亂數）），看起來是三架飛機而不是一架大飛機
 const AIRSC=.4,AIRFORM=[[9,0],[-8,-14],[-8,14]];
-const airFormOffs=f=>AIRFORM.map(([x,y])=>[(x+(Math.random()-.5)*5)*f,(y+(Math.random()-.5)*5)*f]);
+const airFormOffs=f=>AIRFORM.map(([x,y])=>[(x+(NR()-.5)*5)*f,(y+(NR()-.5)*5)*f]);
 function airGlyph(kind,col,opt,parent){ // 回傳一個 <g>：三機楔形編隊（長機在前、僚機左右後方），單機縮小；opt:{stealth:半透明虛線, glow:尾焰, one:只畫單機}
   if(FX3()&&!parent)return v3FxGlyph('air',kind,col,opt); // 3D：回傳假元素（見 v3d_fx.js），2D 程式照舊設定位置與透明度
   const g=el('g',{opacity:opt&&opt.stealth?.28:1},parent);
