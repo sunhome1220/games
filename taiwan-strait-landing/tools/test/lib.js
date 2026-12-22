@@ -6,7 +6,7 @@ function serve(){return new Promise(res=>{const s=http.createServer((q,r)=>{cons
   if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}
   r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);}).listen(0,()=>res({s,url:'http://localhost:'+s.address().port+'/index.html'}));});}
 async function launch(){return chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium'});}
-// opts.hide＝不畫地圖（#map 設 display:none，瀏覽器不用繪製 9,000 格的 SVG，回合流程快約 3 倍；只能用在不需要看地圖或點地圖的測試）；opts.fast＝網址加 fast=1（關閉動畫）；opts.shrink＝把計時器縮到 40 ms（正常動畫時也不用等太久）；opts.zero＝計時器全部 0 ms；opts.pad＝模擬手把；opts.seed＝固定亂數種子
+// opts.staff＝開啟作戰參謀的背景試打（預設關，免得每個測試都多跑 Worker）；opts.hide＝不畫地圖（#map 設 display:none，瀏覽器不用繪製 9,000 格的 SVG，回合流程快約 3 倍；只能用在不需要看地圖或點地圖的測試）；opts.fast＝網址加 fast=1（關閉動畫）；opts.shrink＝把計時器縮到 40 ms（正常動畫時也不用等太久）；opts.zero＝計時器全部 0 ms；opts.pad＝模擬手把；opts.seed＝固定亂數種子
 async function open(b,base,q,opts={}){
   const p=await b.newPage({viewport:{width:1400,height:900}});p.errs=[];p.bad=[];
   p.on('pageerror',e=>p.errs.push(e.message));p.on('response',r=>{if(r.status()>=400)p.bad.push(r.status()+' '+r.url());});
@@ -17,7 +17,7 @@ async function open(b,base,q,opts={}){
     if(o.hide)document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='#map{display:none!important}';document.head.appendChild(s);});
     if(o.pad){window.__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.__pad];}
   },opts);
-  const sep=q.includes('?')?'&':'?';await p.goto(base+q+(opts.fast?sep+'fast=1':'')+(opts.jank?'':(q.includes('?')||opts.fast?'&':'?')+'nojank=1'),{timeout:90000});
+  const sep=q.includes('?')?'&':'?';await p.goto(base+q+(opts.fast?sep+'fast=1':'')+(opts.jank?'':(q.includes('?')||opts.fast?'&':'?')+'nojank=1'+(opts.staff?'':'&nostaff=1')),{timeout:90000});
   await p.waitForTimeout(opts.wait||1200);return p;} // open 預設加 nojank=1 關掉卡頓偵測：測試環境沒有 GPU，閒置就只有約 15 fps，會一直跳提示
 const modalClick=p=>p.evaluate(()=>{const m=document.querySelector('#modal');if(m.hidden)return humanTurn()?2:0;
   const bs=[...m.querySelectorAll('button:not(.mnew)')].filter(x=>!x.disabled&&x.getClientRects().length);

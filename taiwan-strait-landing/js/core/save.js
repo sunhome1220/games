@@ -36,7 +36,7 @@ function saveApply(o){ // 套用存檔物件（存檔位、分享連結共用）
     $('#modal').hidden=true;mboxSet('');$('#resume').hidden=true;$('#vcard').hidden=true;
     if(document.body.classList.contains('mapfs')&&typeof setFs==='function')setFs(false);
     if(!$('#home').hidden)homeClose();
-    setTab('cmd');render();toast('已讀取：第 '+S.turn+' 回合 · '+SIDE[S.phase]+'階段',3200);
+    setTab('cmd');render();if(typeof staffOps==='function')staffOps();toast('已讀取：第 '+S.turn+' 回合 · '+SIDE[S.phase]+'階段',3200);
     return '';
   }catch(e){try{reset();}catch(_){}return '讀檔失敗：'+e.message;}
 }
