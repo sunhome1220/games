@@ -806,7 +806,7 @@ add('參謀團：情報參謀只用己方情報圖（移動看不到的敵軍，
 const opsGo=async(c,side,mode,turn,o)=>{ // 開局並推到第 turn 回合 side 階段（作戰參謀的測試共用）
   const p=await L.open(c.b,c.url,'?nohome=1&debug=1',Object.assign({fast:true,hide:true,seed:11},o));
   await p.evaluate(a=>{$('#optIntel').value=a[0];$('#optSide').value=a[1];},[mode,side]);await L.startGame(p);
-  for(let i=0;i<900;i++){if(await p.evaluate(a=>S.turn>=a[1]&&S.phase===a[0]&&humanTurn()&&!S.busy&&document.querySelector('#modal').hidden,[side,turn]))return p;
+  for(let i=0;i<900;i++){if(await p.evaluate(a=>S.turn>=a[1]&&S.phase===a[0]&&STAFFOP.k===S.turn+S.phase&&humanTurn()&&!S.busy&&document.querySelector('#modal').hidden,[side,turn]))return p; /* STAFFOP.k：階段開場真的結束了（更早 humanTurn 就已成立） */
     const m=await L.modalClick(p);if(m===2)await p.evaluate(t=>{if(S.turn<t&&humanTurn())document.querySelector('#btnEnd').click();},turn);await p.waitForTimeout(30);}
   p.errs.push('推不到第 '+turn+' 回合');return p;};
 add('作戰參謀：推估戰局不偷看（改動對方看不到的部隊、存量、計畫，交給試打的資料完全相同）','medium',async c=>{const r=[];
@@ -833,7 +833,7 @@ add('作戰參謀：背景試打、同一局面同一建議、不影響戰局；
     const b=await staffAdvise('atk'),same=!!a&&JSON.stringify(a.res)===JSON.stringify(b.res),q=sg()===b0;staffStop();
     $('#optStaff').value='2';await staffOps();staffRender();const off=$('#staff').textContent;return {st,txt,same,q,n:a&&a.res.length,off,hid:$('#staff').hidden,ws:STAFFW.ws.length};});
   r.push([v.st==='ok'&&/作戰參謀/.test(v.txt)&&/份推估戰局/.test(v.txt)&&/最差/.test(v.txt),'參謀卡顯示方案建議（試打 '+v.n+' 場）']);
-  r.push([v.same,'同一個局面再算一次，結果完全相同']);
+  r.push([v.same,'同一個局面再算一次，結果完全相同']);r.push([v.q,'試打前後，這一局的亂數、單位、存量、情報都沒變']);
   r.push([!v.hid&&!/作戰參謀/.test(v.off)&&v.ws===0,'設定「只要情報參謀」：不試打、不顯示方案建議']);
   r.push(...noErr(p,'作戰參謀'));await p.close();return r;});
 add('作戰參謀：明顯失誤情境（北部重兵、中部空虛時不建議打北部；反過來也一樣）','medium',async c=>{const r=[];

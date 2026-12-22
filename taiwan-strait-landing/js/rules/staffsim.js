@@ -230,13 +230,13 @@ async function staffAdvise(side,o){ // 回傳建議；o＝{n,lite,workers}
 let STAFFOP={st:'',ver:0};
 function staffOps(){ // 輪到玩家的階段開始時呼叫：背景試打，完成後更新參謀卡片
   staffStop(); // 上一個階段沒算完的不要了
-  const ver=++STAFFW.ver,mis=typeof MISSION!=='undefined'&&MISSION;STAFFOP={st:'',ver};
+  const ver=++STAFFW.ver,mis=typeof MISSION!=='undefined'&&MISSION;STAFFOP={st:'',ver,k:S?S.turn+S.phase:''};
   if(!STAFFX_ON||STAFFW.bad||mis||typeof Worker==='undefined'||typeof importScripts==='function'||!S||!S.started||S.over||S.sim||S.video||!S.ctrl||S.ctrl[S.phase]!=='human'||!STAFFX_SIDE[S.phase]||$('#optStaff').value!=='1'){staffStop();return Promise.resolve(null);}
-  STAFFOP={st:'run',ver};
+  STAFFOP.st='run';
   return staffAdvise(S.phase).catch(e=>({err:e.message})).then(a=>{
     if(ver!==STAFFW.ver)return null;
     staffStop(); // 算完就關掉 Worker，不佔記憶體（下次重開約 1 秒）
-    if(a.err){STAFFW.bad=true;staffStop();console.warn('作戰參謀試算失敗：'+a.err);STAFFOP={st:'err',ver};}else STAFFOP={st:'ok',ver,a};
+    if(a.err){STAFFW.bad=true;staffStop();console.warn('作戰參謀試算失敗：'+a.err);STAFFOP.st='err';}else Object.assign(STAFFOP,{st:'ok',a});
     staffRender();return a;});
 }
 function staffOpsHTML(){ // 參謀卡片裡「作戰參謀」的部分
