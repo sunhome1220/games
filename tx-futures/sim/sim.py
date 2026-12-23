@@ -407,7 +407,8 @@ def run():
                          'backtest': next(x for x in bt if x['key'] == key)})
     ranked = sorted(accounts, key=lambda a: -a['equity'])
     last = b[fwd[-1]]['date'] if fwd else None
-    done = last is not None and last >= cfg['end_date']
+    # 結束日若遇休市（例如國定假日）就拿不到那天的資料：過了結束日也算比賽結束
+    done = last is not None and (last >= cfg['end_date'] or datetime.now(TZ).date().isoformat() > cfg['end_date'])
     json.dump({'generated': datetime.now(TZ).isoformat(timespec='minutes'), 'start_date': start,
                'end_date': cfg['end_date'], 'last_data_date': last or b[-1]['date'], 'finished': done,
                'capital': cfg['capital'], 'cost': COST, 'leader': ranked[0]['key'] if fwd else None,
