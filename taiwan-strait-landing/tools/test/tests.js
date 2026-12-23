@@ -1253,6 +1253,36 @@ add('設定頁選項文字不超出格子（手機窄螢幕）','medium',async c
     r.push([!bad.length,w+' px 寬：設定精靈各頁的選項文字都在格子內'+(bad.length?'：'+bad.slice(0,4).join('；'):'')]);
     r.push(...noErr(p,'設定頁 '+w));await p.close();}
   return r;});
+
+// 線上對戰：三個頁面（房主攻方、加入者守方、觀戰者）用 BroadcastChannel 模擬 PeerJS，驗證換手與觀戰同步
+add('線上對戰：換手與觀戰同步','medium',async c=>{const r=[];
+  const MOCK=()=>{class Conn{constructor(p,remote,cid){this.p=p;this.peer=remote;this.cid=cid;this.open=false;this.h={};}on(e,f){this.h[e]=f;}emit(e,a){this.h[e]&&this.h[e](a);}
+    send(d){this.p.bc.postMessage({to:this.peer,from:this.p.id,cid:this.cid,k:'data',d});}close(){if(!this.open)return;this.open=false;this.p.bc.postMessage({to:this.peer,from:this.p.id,cid:this.cid,k:'close'});this.emit('close');}}
+    window.Peer=class{constructor(id){this.id=id||'anon'+Math.random();this.h={};this.cs={};this.bc=new BroadcastChannel('mockpeer');
+      this.bc.onmessage=e=>{const m=e.data;if(m.to!==this.id)return;
+        if(m.k==='conn'){const x=new Conn(this,m.from,m.cid);this.cs[m.cid+m.from]=x;this.emit('connection',x);setTimeout(()=>{x.open=true;x.emit('open');},5);}
+        else{const x=this.cs[m.cid+m.from];if(!x)return;if(m.k==='data')x.emit('data',m.d);else if(m.k==='close'){x.open=false;x.emit('close');}}};
+      setTimeout(()=>this.emit('open'),5);}
+      on(e,f){this.h[e]=f;}emit(e,a){this.h[e]&&this.h[e](a);}destroy(){this.bc.close();}reconnect(){}
+      connect(id){const cid=Math.random()+'';const x=new Conn(this,id,cid);this.cs[cid+id]=x;this.bc.postMessage({to:id,from:this.id,cid,k:'conn'});setTimeout(()=>{x.open=true;x.emit('open');},20);return x;}};};
+  const ctx=await c.b.newContext();
+  const mk=async()=>{const p=await ctx.newPage();p.errs=[];p.bad=[];p.on('pageerror',e=>p.errs.push(e.message));await p.addInitScript(MOCK);await p.goto(c.url+'?nojank=1&nostaff=1&fast=1');await p.waitForTimeout(1200);return p;};
+  const A=await mk(),B=await mk(),C=await mk();
+  const st=p=>p.evaluate(()=>({ph:S.phase,t:S.turn,u:S.units.length,rng:RNGA,h:humanTurn()}));
+  await L.startGame(A);
+  const room=await A.evaluate(async()=>{await netHost();await new Promise(x=>setTimeout(x,300));return NET.room;});
+  await B.evaluate(x=>netJoin(x,false),room);await C.evaluate(x=>netJoin(x,true),room);await B.waitForTimeout(2500);
+  const a0=await st(A),b0=await st(B),c0=await st(C);
+  r.push([b0.u===a0.u&&c0.u===a0.u&&b0.rng===a0.rng,'加入者與觀戰者收到同一局面（單位 '+a0.u+'、亂數位置一致）']);
+  await A.evaluate(()=>{endPhase();});
+  for(let i=0;i<150;i++){if((await L.modalClick(B))===2)break;await B.waitForTimeout(80);}
+  const b1=await st(B);await B.waitForTimeout(3200);const a1=await st(A),c1=await st(C);
+  r.push([b1.ph==='def'&&b1.h,'換手：加入者在自己的瀏覽器開始守方階段並可操作']);
+  r.push([a1.ph==='def'&&!a1.h&&c1.ph==='def'&&a1.rng===b1.rng&&c1.rng===b1.rng,'房主與觀戰者看到守方階段的局面（亂數位置一致）']);
+  await B.evaluate(()=>{window.__e=endPhase();});
+  for(let i=0;i<250;i++){const x=await L.modalClick(A);await L.modalClick(B);if(x===2&&(await st(A)).t===2)break;await A.waitForTimeout(80);}
+  const a2=await st(A);r.push([a2.t===2&&a2.ph==='atk'&&a2.h,'守方結束後換回房主：第 2 回合攻方階段可操作 '+JSON.stringify(a2)]);
+  r.push(...noErr(A,'房主'),...noErr(B,'加入者'),...noErr(C,'觀戰者'));await ctx.close();return r;});
 module.exports={T};
 add('陸戰旅放無人艇：只打周圍 50 km 內的海上敵艦、扣全軍庫存','medium',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?nohome=1&debug=1',{fast:true,seed:9,wait:2000});r.push([await L.startGame(p),'開局']);
