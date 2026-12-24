@@ -120,7 +120,7 @@ function menLost(side,filter){
 }
 function poolLost(keys){
   let n=0,dead=0,eq=0;const what=[];
-  keys.forEach(k=>{const d=Math.max(0,S.p0[k]-S.pools[k]);if(!d)return;const [p,kr,b,q,w]=POOLCOST[k];n+=p*d;dead+=p*d*kr;eq+=b*d;what.push(POOLN[k]+'損失約 '+Math.round(q*d)+' '+w);});
+  keys.forEach(k=>{const d=Math.max(0,S.p0[k]-S.pools[k]);if(!d)return;const [p,kr,b,q,w]=POOLCOST[k];n+=p*d;dead+=p*d*kr;eq+=b*d;if(!(S.air&&(k==='plaAir'||k==='rocAir')))what.push(POOLN[k]+'損失約 '+Math.round(q*d)+' '+w);}); // 戰機實數改以「雙方損失」的台帳為準（pool 點數換算會與台帳差很多）
   return {n,dead,eq,what};
 }
 function fxLost(c){

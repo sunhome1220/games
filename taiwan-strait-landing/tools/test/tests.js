@@ -1451,11 +1451,11 @@ add('假設「灘頭補給不限」：補給不足時島上部隊不損耗','med
     const o=await p.evaluate(()=>{const keep=window.supply;window.supply=()=>({used:60,cap:3});S.turn=6;S.stats.supDef=3;
       const u=S.units.find(x=>x.side==='atk'&&!isShip(x)&&x.hp>0);const t=TER[Object.keys(TER).find(k=>TER[k].isl==='TW'&&TER[k].t!=='sea'&&TER[k].t!=='air')];u.c=t.c;u.r=t.r;
       const hp0=S.units.filter(x=>x.side==='atk'&&x.hp>0).reduce((a,x)=>a+x.hp,0);supplyAttrition();const hp1=S.units.filter(x=>x.side==='atk'&&x.hp>0).reduce((a,x)=>a+x.hp,0);window.supply=keep;
-      return {noAttr:!!(S.mods&&S.mods.noAttr),lost:hp0-hp1,sd:S.stats.supDef,over:S.over};});
+      return {noAttr:!!(S.mods&&S.mods.noAttr),lost:hp0-hp1,sd:S.stats.supDef,over:S.over,pen:(()=>{const o=S.sup;S.sup={t:S.turn,total:0,stock:0};const x=supply().over;S.sup=o;return x;})()};});
     const e=await L.noErr?[]:[];await p.close();return o;};
   const a=await run(false),b=await run(true);
-  r.push([a.lost>0,'關閉時：補給不足會損耗島上部隊（損失 '+a.lost+'）']);
-  r.push([b.noAttr&&b.lost===0&&b.sd===0&&!b.over,'開啟時：不損耗、缺補給計數歸零、不會因補給崩潰']);
+  r.push([a.lost>0&&a.pen,'關閉時：補給不足會損耗島上部隊（損失 '+a.lost+'）、攻防 −1']);
+  r.push([b.noAttr&&b.lost===0&&b.sd===0&&!b.over&&!b.pen,'開啟時：不損耗、缺補給計數歸零、不會因補給崩潰、也沒有攻防 −1']);
   return r;});
 add('規則頁有登陸戰教學','medium',async c=>{const r=[];
   const p=await L.open(c.b,c.url,'?debug=1',{fast:true,hide:true});

@@ -311,9 +311,9 @@ function renderStatus(){
         '%；'+(W.air?'空降與空襲可以進行':'空降與空襲停擺')+(W.fire?'；火力 '+W.fire:'')+'。浪高 2.5 公尺以上，海上登陸艦、運兵船與補給船團開始損耗，5 公尺以上護航艦與航艦也會。'+(S.fcH!=null?'預報下回合浪高約 '+S.fcH.toFixed(1)+' 公尺（誤差約 ±0.3，颱風時 ±0.6）。':'')+
         (shelterNeeded()?'預報風浪偏大，可以下「避風令」。':''))+'>天候 '+W.n+(S.fcH!=null?' · 預報 '+S.fcH.toFixed(1)+' 公尺'+(S.fcTyphoon?'（颱風）':''):'')+' · 海上移動 <b>'+W.sea+'</b></span>'+
     '<span class="chip tp"'+tip('f',atkP?'【火力】攻方這個階段可以打擊 '+S.fire+' 個目標（火箭軍飛彈、空軍、艦砲等的總和，按「火力打擊」再點目標；每點命中率不高，優先打威脅大的目標）。'+(S.fireNote?S.fireNote:''):'【火力】守方的火力來自岸置飛彈與盟軍；本回合攻方火力 '+S.fire+' 點。'+(S.fireNote?S.fireNote:''))+'>火力 <b>'+S.fire+'</b></span>'+
-    '<span class="chip tp"'+tip('a','【制空】雙方空軍對抗的結果：'+AIRCTL[ac]+'。制空優勢的一方空襲與空降更順利、損失較小。'+(S.sead?'目前守方防空被壓制，攻方飛機較安全。':'')+(afShare()<1?'機場受損，起降能力剩 '+Math.round(afShare()*100)+
-        '%。':''))+'>制空 <b>'+({atk:'攻優',mid:'均勢',def:'守優'}[ac])+'</b>'+(S.sead?' · 防空壓制':'')+(afShare()<1?' · 機場 '+Math.round(afShare()*100)+'%':'')+'</span>'+
-    '<span class="chip tp"'+tip('s','【補給】攻方島上有 '+sp.used+' 個部隊需要彈藥與油糧，補給容量 '+sp.cap+'。'+(sp.over?'需求超過容量，部隊會一回合比一回合損耗，連續多回合缺補給攻方會崩潰。要打開港口、灘頭或補給站來提高容量。':'容量足夠。補給靠港口、灘頭卸貨、空投與就地徵用。'))+(sp.over?' style="border-color:var(--atk);color:var(--atk)"':'')+'>補給 <b>'+sp.used+' / '+sp.cap+'</b></span>';
+    '<span class="chip tp"'+tip('a','【制空】雙方空軍對抗的結果：'+AIRCTL[ac]+'。制空優勢的一方空襲與空降更順利、損失較小。'+(S.sead?'目前守方防空被壓制，攻方飛機較安全。':'')+(afShare()<1?'台灣的守方機場受損，起降能力剩 '+Math.round(afShare()*100)+
+        '%。':''))+'>制空 <b>'+({atk:'攻優',mid:'均勢',def:'守優'}[ac])+'</b>'+(S.sead?' · 防空壓制':'')+(afShare()<1?' · 台灣機場 '+Math.round(afShare()*100)+'%':'')+'</span>'+
+    '<span class="chip tp"'+tip('s','【補給】攻方島上有 '+sp.used+' 個部隊需要彈藥與油糧，補給容量 '+sp.cap+'。'+(sp.over?'需求超過容量，部隊會一回合比一回合損耗，連續多回合缺補給攻方會崩潰。要打開港口、灘頭或補給站來提高容量。':(S.mods&&S.mods.noAttr?'容量足夠（已開啟假設「灘頭補給不限」：不論容量多少，都不會損耗、崩潰或攻防 −1）。':'容量足夠。補給靠港口、灘頭卸貨、空投與就地徵用。')))+(sp.over?' style="border-color:var(--atk);color:var(--atk)"':'')+'>補給 <b>'+sp.used+' / '+sp.cap+'</b></span>';
   $('#status').innerHTML=stHTML;{const ch=[...$('#status').children];$('#statusTop').innerHTML=ch.slice(0,2).map(c=>c.outerHTML).join('');
     const wb=$('#wxBody');wb.innerHTML='';const wx=ch.find(c=>(c.dataset.tip||'').startsWith('【天候'));
     if(wx&&wxMobile()){wx.classList.add('wxmoved'); // 手機：天候搬到地圖上的小膠囊（原狀態列隱藏）；點一下顯示完整說明

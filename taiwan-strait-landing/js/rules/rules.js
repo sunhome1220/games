@@ -300,7 +300,7 @@ function doMove(u,k,kind){
   if(u.ship&&(kind==='sail'||kind==='move')){const sh=shipOf(u);if(sh){sh.c=u.c;sh.r=u.r;}}
   if(u.ship&&kind==='land')shipRelease(u,h); // 上岸後船留在外海卸載，下回合起返航（大潮差海岸的兩棲艦晚一回合）
   if(isLand(h))claim(u.side,h);
-  if((kind==='land'||kind==='drop')&&S.stats.firstLand===null&&h.isl==='TW')S.stats.firstLand=S.turn;
+  if(kind==='land'&&S.stats.firstLand===null&&h.isl==='TW')S.stats.firstLand=S.turn; // 空降／機降要等落地結果（整批被擊落就不算上岸）
   if(kind==='land'){fxq({t:'land',at:[h.c,h.r]});u.acted=true;const lc=u.type==='arm'&&shT==='lst'&&h.t!=='port';if(lc)S.lcacT=S.turn;logSeen(uname(u)+' 於 '+hname(h)+' 登陸'+(lc?'（726 氣墊登陸艇運送戰車上灘；本回合氣墊艇已用於這個重型旅）':h.mud?'（726 氣墊登陸艇越過泥灘潮間帶）':''),u,'在 '+hname(h)+' 一帶偵測到不明部隊登陸');mineCheck(u,h);}
   else if(kind==='drop'){
     u.acted=true;u.dropped=true;
@@ -313,8 +313,8 @@ function doMove(u,k,kind){
     const lose=(shot?1:0)+(lz?1:0),dead=lose>=hp0;
     fxq({t:'drop',from:org,at:[h.c,h.r],lost:shot?1:0,fail:dead,id:u.id});
     if(!S.sim&&!S.video&&!REC.quiet&&!S.rec&&!reduce()){u.dropHide=1;setTimeout(()=>{if(u.dropHide){u.dropHide=0;render();}},8000);} // 動畫中的運輸機還沒飛到前，地圖上先不畫這個空降旅（保險：最多 8 秒）
-    if(lose){msg+='，'+[shot?lift+'遭防空攔截（攔截率 '+Math.round(pA*100)+'%，推估）':'',lz?'落點遭地面火力壓制':''].filter(Boolean).join('、')+'，損失 '+stpU(u,Math.min(lose,hp0))+(dead?'，'+vb+'失敗':'，其餘部隊落地');logSeen(msg,u);damage(u,lose,vb+'損失');return;}
-    logSeen(msg+'：'+lift+'突破防空，部隊落地（攔截率 '+Math.round(pA*100)+'%，推估）',u);
+    if(lose){msg+='，'+[shot?lift+'遭防空攔截（攔截率 '+Math.round(pA*100)+'%，推估）':'',lz?'落點遭地面火力壓制':''].filter(Boolean).join('、')+'，損失 '+stpU(u,Math.min(lose,hp0))+(dead?'，'+vb+'失敗':'，其餘部隊落地');logSeen(msg,u);damage(u,lose,vb+'損失');if(!dead&&S.stats.firstLand===null&&h.isl==='TW')S.stats.firstLand=S.turn;return;}
+    logSeen(msg+'：'+lift+'突破防空，部隊落地（攔截率 '+Math.round(pA*100)+'%，推估）',u);if(S.stats.firstLand===null&&h.isl==='TW')S.stats.firstLand=S.turn;
   } else{if(kind==='sail'&&from.t!=='sea'&&!subHidden(u))logSeen(uname(u)+' 自 '+hname(from)+' 出航',u);if(kind==='sail'||kind==='move')mineCheck(u,h);}
 }
 // 兵種相剋（★推估）：裝甲在平地壓制輕步兵；空降旅沒有重武器打不動裝甲；裝甲進城市或山地施展不開、易遭反裝甲伏擊

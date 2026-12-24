@@ -20,7 +20,7 @@ function unloadCap(){ // 船團的卸載上限：攻方掌握的港口、灘岸�
 function supply(){
   const used=S.units.filter(u=>u.side==='atk'&&onTW(u)&&!isSup(u)).length;
   const cap=(S.sup&&S.sup.t===S.turn)?S.sup.total:unloadCap();
-  return {cap,used,over:used>cap};
+  return {cap,used,over:used>cap&&!(S.mods&&S.mods.noAttr)}; // 假設「灘頭補給不限」：容量不構成限制，也不再有攻防 −1
 }
 const goodwill=()=>Math.max(0,Math.min(1,1-(S.cost&&S.cost.civ?S.cost.civ.TW:0)/60000-Object.keys(S.portDown||{}).length*.08)); // 民心：平民傷亡與焦土都會降低
 // 補給船團與灘頭補給站：真正的棋子。船團每回合從大陸港口出航，渡海抵達卸載點才算數；沿途會被守方的反艦飛彈、潛艦、戰機、無人機、快艇打，攻方靠護航艦保護
