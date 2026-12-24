@@ -164,7 +164,7 @@ function renderInfoSide(){
       o+='<div class="cvord"><button class="ghost" id="btnQb">'+(u.qb?'取消排隊':'⚓ 排隊上船')+'</button>'+(nw>(u.qb?0:1)?'<button class="ghost" id="btnQbAll">⚓ 全部等船的旅排隊<small class="pn">（'+nw+'）</small></button>':'')+'</div>'+
         '<div class="hint">'+(u.qb?'排隊中：每回合自動往最近的港口移動，有船就裝船，不會自動出航。':'按下後每回合自動往最近的港口移動，登陸艦或滾裝船一可用就裝船；裝好後點海面出航。')+'</div>';}
     if(humanTurn()&&S.phase==='atk'&&u.side==='atk'&&isEsc(u)&&lamManual()&&u.mag&&u.mag.lam>0){const ok=u.mag.lam>=LAM.per&&u.lamT!==S.turn;
-      o+='<div class="cvord"><button class="ghost" id="btnLam"'+(ok?'':' disabled')+'>發射對地巡弋飛彈<small class="pn">（剩 '+u.mag.lam+' 枚、每次 '+LAM.per+' 枚'+(u.lamT===S.turn?'、本回合已發射':'')+'）</small></button></div><div class="hint">按下後點守方單位或台灣機場；出面板可選齊射艘數（一艘一包）。</div>';}
+      o+='<div class="cvord"><button class="ghost" id="btnLam"'+(ok?'':' disabled')+'>發射對地巡弋飛彈<small class="pn">（剩 '+u.mag.lam+' 枚、每次 '+LAM.per+' 枚'+(u.lamT===S.turn?'、本回合已發射':'')+'）</small></button></div><div class="hint">按下後點守方單位或台灣機場；出面板可選齊射艘數（一艘一'+pkU()+'）。</div>';}
     setTimeout(()=>{const bd1=document.getElementById('btnDest'),bd2=document.getElementById('btnDestAll'),bd3=document.getElementById('btnDestNo');
       const dm=all=>{S.sel=u;if(S.mode==='dest'&&!!S.destAll===all){S.mode=null;S.destAll=false;}else{S.mode='dest';S.destAll=all;S.atkPend=null;}render();};
       const q1=document.getElementById('btnQb'),q2=document.getElementById('btnQbAll');if(q1)q1.onclick=()=>{S.sel=u;qbSet([u],!u.qb);};if(q2)q2.onclick=()=>qbSet(S.units.filter(x=>qbWait(x)&&!x.qb),true);

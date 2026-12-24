@@ -398,7 +398,7 @@ function stMove(u,h,st){
   if(atSea(u))st.push('海上航行中');
   if(u.qb)st.push('排隊上船中（每回合自動往港口移動，有船就裝船）');
   if(isBde(u)&&u.side==='atk'&&u.ship&&isLand(h)&&h.isl==='CN')st.push('已在港口裝上'+(shipOf(u)?TYPES[shipOf(u).type].n:'運輸船')+'，點海面即可出航；改走陸路會下船');
-  if(u.pend)st.push(S.ctrl&&S.ctrl[u.side]==='human'?'本回合已受傷害 −'+u.pend+' 步，回合結束時同時生效；這回合仍能作戰':'本回合遭命中，實際戰果要到回合結束才知道');
+  if(u.pend)st.push(S.ctrl&&S.ctrl[u.side]==='human'?'本回合已受傷害 −'+lossTxt(u,u.pend)+'，回合結束時同時生效；這回合仍能作戰':'本回合遭命中，實際戰果要到回合結束才知道');
   if(isBde(u)&&u.side==='atk'&&isLand(h)&&h.isl==='CN'&&!u.ship&&freeShipKind(u,h)===null)st.push(S.pools&&S.pools.plaLift>(S.roReserve||0)&&h.t!=='port'?'登陸艦已用完；滾裝船要靠碼頭，先把這個旅移到大陸的港口格（福州、平潭、泉州、廈門、汕頭）才能裝船':'沒有可用的運輸船，要等船返航才能出海');
   else if(isBde(u)&&u.side==='atk'&&isLand(h)&&h.isl==='CN'&&!u.ship&&freeShipKind(u,h)==='ro'){const w=roRisk();if(w)st.push('這個旅出航會搭滾裝船（兩棲艦已用完）。'+w);}
   if(u.ship){const sh=shipOf(u);if(sh)st.push('乘坐'+TYPES[sh.type].n+(sh.type==='ro'?(u.type==='amph'||u.type==='mar'?'（沒有登陸艇：浪高 1.25 m 以下可外海泛水搶灘或突擊，突擊多 −1；浪大時只能在港口或浮動碼頭卸載）':'（重型旅不能泛水，只能在港口或浮動碼頭卸載）'):u.type==='arm'?'（重型旅：可在攻方控制的港口卸載，或由 726 氣墊登陸艇送上沒有守軍的灘頭（每回合 1 個旅）；不能從海上突擊）':'（可搶灘，也能對緊鄰的岸上守軍做搶灘突擊）'));if(sh&&sh.type==='ro'&&!u.moved){const w=roRisk();if(w)st.push(w);}landWhy(u).forEach(x=>st.push(x));}

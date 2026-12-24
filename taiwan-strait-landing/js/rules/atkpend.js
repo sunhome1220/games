@@ -46,17 +46,18 @@ function atkInfo(P){if(P&&P.lam&&!P._in){P._in=1;try{return lamWrap(P,()=>atkInf
   if(kind==='af'){left=Math.max(0,Math.round(afCap(T.k)*10)/10);}
   else if(mob){left=Math.max(0,t.locN||0);leftU='輛發射車';}
   else{left=Math.max(0,t.hp);leftU=t.fl?'艘':'步';}
-  const wn=[ws.g?(P.lam?'艦射巡弋飛彈 '+ws.g+' 艘（各 '+LAM.per+' 枚）':ATKW.g+' '+ws.g+' 包'):'',ws.s?ATKW.s+' '+ws.s+' 包（'+ws.s*MSL.srbmPer+' 枚）':'',ws.r?ATKW.r+' '+ws.r+' 包（'+ws.r*MSL.rktPer+' 枚）':''].filter(Boolean).join('＋');
+  const leftT=kind==='unit'&&!mob?hpTxt(t):left+' '+leftU;
+  const wn=[ws.g?(P.lam?'艦射巡弋飛彈 '+ws.g+' 艘（各 '+LAM.per+' 枚）':ATKW.g+' '+ws.g+' '+pkU()):'',ws.s?ATKW.s+' '+ws.s+' '+pkU()+'（'+ws.s*MSL.srbmPer+' 枚）':'',ws.r?ATKW.r+' '+ws.r+' '+pkU()+'（'+ws.r*MSL.rktPer+' 枚）':''].filter(Boolean).join('＋');
   const nm=kind==='af'?(TER[T.k].name||'機場'):uname(t)+'（'+hname(h)+'）';
-  const waste=kind==='unit'&&!mob&&nw>1&&E>left?'<div class="cpm cpw">⚠ 目標只剩 '+left+' '+leftU+'，預期命中 '+fmt1(E)+' 次，超過的命中會浪費（飽和攻擊用較多的彈換較高的突破率）</div>':'';
+  const waste=kind==='unit'&&!mob&&nw>1&&E>left?'<div class="cpm cpw">⚠ 目標只剩 '+(kind==='unit'&&!mob&&plainT()?'戰力 ':'')+leftT+'，預期命中 '+fmt1(E)+' 次，超過的命中會浪費（飽和攻擊用較多的彈換較高的突破率）</div>':'';
   const info=!found?(kind==='af'?'這座機場的跑道已全毀':'本階段尚未偵獲此發射陣地的真實發射車，無法攻擊'):'';
-  const ad=tot>0?'守方防空本階段還能接戰約 '+Math.round(cap0)+' 枚，來襲 '+tot+' 枚，約 '+fmt1(sv)+' 枚突破':(hs&&!tot?'東風-17 不受攔截':'此打擊包不受攔截（巡弋飛彈、炸彈或高超音速滑翔體）');
-  const html='<b>'+nm+'</b><div class="cpm">'+(kind==='af'?afTxt(T.k):(mob?'剩 '+left+' 輛已偵獲發射車':'戰力 '+left+' '+leftU))+'</div>'+
-    '<div class="cpm">'+(wn||'沒有可用的火力')+(nw>1?'（'+nw+' 包齊射）':'')+'</div>'+
+  const ad=tot>0?'守方防空本階段還能接戰約 '+Math.round(cap0)+' 枚，來襲 '+tot+' 枚，約 '+fmt1(sv)+' 枚突破':(hs&&!tot?'東風-17 不受攔截':'此打擊'+pkU()+'不受攔截（巡弋飛彈、炸彈或高超音速滑翔體）');
+  const html='<b>'+nm+'</b><div class="cpm">'+(kind==='af'?afTxt(T.k):(mob?'剩 '+left+' 輛已偵獲發射車':'戰力 '+leftT))+'</div>'+
+    '<div class="cpm">'+(wn||'沒有可用的火力')+(nw>1?'（'+nw+' '+pkU()+'齊射）':'')+'</div>'+
     '<div class="cpm">'+ad+'</div>'+
-    '<div class="cpm">'+(nw===1?'命中率 <b>'+Math.round((ps[0]||0)*100)+'%</b>':'各包命中率 '+ps.map(x=>Math.round(x*100)+'%').join('、')+'・至少命中一次 <b>'+Math.round(q*100)+'%</b>・預期命中 '+fmt1(E)+' 次')+'</div>'+waste+
+    '<div class="cpm">'+(nw===1?'命中率 <b>'+Math.round((ps[0]||0)*100)+'%</b>':'各'+pkU()+'命中率 '+ps.map(x=>Math.round(x*100)+'%').join('、')+'・至少命中一次 <b>'+Math.round(q*100)+'%</b>・預期命中 '+fmt1(E)+' 次')+'</div>'+waste+
     (info?'<div class="cpm cpw">'+info+'</div>':'')+
-    '<div class="cpm">'+(P.lam?'還有 '+S.fire+' 艘護航艦可發射（每艘每回合一次）':'本階段還剩 '+S.fire+' 點火力')+'</div>';
+    '<div class="cpm">'+(P.lam?'還有 '+S.fire+' 艘護航艦可發射（每艘每回合一次）':(plainT()?'本階段還能發射 '+S.fire+' 組':'本階段還剩 '+S.fire+' 點火力'))+'</div>';
   return {html,ok:!!wn&&found&&S.fire>0,nw,mx,wp,T};
 }
 function atkPendSync(){ // 每次重繪時更新面板
@@ -65,7 +66,7 @@ function atkPendSync(){ // 每次重繪時更新面板
   const on=S.atkPend&&humanTurn()&&S.phase==='atk'&&S.mode==='strike'&&!S.over,I=on?atkInfo(S.atkPend):null;
   if(!I){if(el)el.hidden=true;if(S.atkPend&&!on)S.atkPend=null;return;}
   if(!el){el=document.createElement('div');el.id='atkPend';document.body.appendChild(el);if(typeof pendDrag==='function')pendDrag(el);}
-  el.innerHTML=I.html+'<div class="padh">◀ ▶ 選擇　▲ ▼ 換列　✕ 按下　○ 取消</div><div class="cpb cpx"><button class="ghost" id="atkPendDn"'+(I.nw<=1?' disabled':'')+'>− 包</button><span class="cpn">'+I.nw+' 包</span><button class="ghost" id="atkPendUp"'+(I.nw>=I.mx?' disabled':'')+'>＋ 包</button>'+(S.atkPend.lam?'':'<button class="ghost" id="atkPendWp">火力：'+ATKW[I.wp]+'</button>')+'</div><div class="cpb"><button class="ghost" id="atkPendNo">取消</button><button id="atkPendGo"'+(I.ok?'':' disabled')+'>確認打擊'+(I.nw>1?' ×'+I.nw:'')+'</button></div>';el.hidden=false;
+  el.innerHTML=I.html+'<div class="padh">◀ ▶ 選擇　▲ ▼ 換列　✕ 按下　○ 取消</div><div class="cpb cpx"><button class="ghost" id="atkPendDn"'+(I.nw<=1?' disabled':'')+'>− '+pkU()+'</button><span class="cpn">'+I.nw+' '+pkU()+'</span><button class="ghost" id="atkPendUp"'+(I.nw>=I.mx?' disabled':'')+'>＋ '+pkU()+'</button>'+(S.atkPend.lam?'':'<button class="ghost" id="atkPendWp">火力：'+ATKW[I.wp]+'</button>')+'</div><div class="cpb"><button class="ghost" id="atkPendNo">取消</button><button id="atkPendGo"'+(I.ok?'':' disabled')+'>確認打擊'+(I.nw>1?' ×'+I.nw:'')+'</button></div>';el.hidden=false;
   const P=S.atkPend,sv=()=>{ATKPREF={n:P.n||1,wp:P.wp||'auto'};};
   document.getElementById('atkPendNo').onclick=()=>{S.atkPend=null;render();};
   document.getElementById('atkPendDn').onclick=()=>{P.n=Math.max(1,(P.n||1)-1);sv();render();};
@@ -76,11 +77,11 @@ function atkPendSync(){ // 每次重繪時更新面板
 function atkFire(P){if(P.lam){const o=lamWrap(P,()=>atkFire0(P));lamSpend(o.sh,o.used);if(!lamShooters().length)S.mode=null;render();return;}atkFire0(P);}
 function atkFire0(P){ // 確認：N 包依序發射（防空接戰量與攔截彈逐包消耗＝同時到達的飽和）
   const I=atkInfo(P);if(!I||!I.ok)return;const nw=I.nw,wp=P.wp||'auto',T=I.T;let fired=0;
-  if(nw>1)log('共軍對 '+(T.kind==='af'?(TER[T.k].name||'機場'):uname(T.t))+' 一次齊射 '+nw+' 包（'+ATKW[wp]+'）');
+  if(nw>1)log('共軍對 '+(T.kind==='af'?(TER[T.k].name||'機場'):uname(T.t))+' 一次齊射 '+nw+' '+pkU()+'（'+ATKW[wp]+'）');
   for(let i=0;i<nw&&S.fire>0;i++){
     if(T.kind==='af'){if(!strikeAirfield(T.k,wp))break;}
     else{const t=S.units.find(x=>x.id===P.u);
-      if(!t||!alive(t)){const h=T.h,pk=fireTake(h,false,false,wp);if(!pk)break;S.stats.fire++;log('火力打擊 '+hname(h)+'：目標已被前面的打擊包摧毀，這一包浪費');continue;}
+      if(!t||!alive(t)){const h=T.h,pk=fireTake(h,false,false,wp);if(!pk)break;S.stats.fire++;log('火力打擊 '+hname(h)+'：目標已被前面的打擊'+pkU()+'摧毀，這一'+pkU()+'浪費');continue;}
       if(!strike(t,wp))break;}
     fired++;}
   if(S.fire<=0||!fired)S.mode=null;

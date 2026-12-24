@@ -281,7 +281,7 @@ function undoMove(){
 function endPhaseGuard(){ // 回傳 true＝先擋下並提示
   const atkP=S.phase==='atk',fire=atkP?S.fire:(S.dfire||0);
   const idle=S.turn<=2?S.units.filter(u=>u.side===S.phase&&!u.garrison&&!u.ally&&!isSup(u)&&reach(u).size>0).length:0;
-  const msg=[];if(fire>0)msg.push('還有 '+fire+' 點火力沒用（不會累積到下回合）');if(idle>0)msg.push('還有 '+idle+' 個單位可以行動');
+  const msg=[];if(fire>0)msg.push(plainT()?'還有 '+fire+' 組火力沒用（不會累積到下回合）':'還有 '+fire+' 點火力沒用（不會累積到下回合）');if(idle>0)msg.push('還有 '+idle+' 個單位可以行動');
   const b={set textContent(t){['#btnEnd','#mbEnd','#fsEnd'].forEach(q=>{const e=$(q);if(e)e.textContent=t;});}}; // 三處結束階段按鈕同步顯示
   if(!msg.length||endPhaseGuard.t>Date.now()){endPhaseGuard.t=0;b.textContent=TX('結束階段');return false;}
   endPhaseGuard.t=Date.now()+4000;b.textContent=TX('確定結束階段？');toast(msg.join('；')+'。再按一次「結束階段」確認。',3500);
@@ -341,7 +341,7 @@ function artP(u,t){return .2*(1-.5*terrCover(hexOf(t)))*Math.max(0,u.hp)/TYPES[u
 function artFire(u,t){
   const th=hexOf(t);if(th.isl==='TW'||th.isl==='PH')civHit('TW',th,'combat');
   const p=artP(u,t),hit=hitP(p,'art:'+u.type+'>'+t.type);
-  log(uname(u)+' 以旅屬砲兵砲擊 '+hname(th)+' 的 '+TYPES[t.type].n+'（約 '+Math.round(hd(hexOf(u),th)*KM_HEX)+' km）：'+(hit?'命中，守方 −1 步':'未造成重大損失')+'（命中率 '+Math.round(p*100)+'%'+coverTxt(th)+'，推估）');
+  log(uname(u)+' 以旅屬砲兵砲擊 '+hname(th)+' 的 '+TYPES[t.type].n+'（約 '+Math.round(hd(hexOf(u),th)*KM_HEX)+' km）：'+(hit?'命中，守方 −'+lossTxt(t,1):'未造成重大損失')+'（命中率 '+Math.round(p*100)+'%'+coverTxt(th)+'，推估）');
   fxq({t:'atk',from:[u.c,u.r],to:[t.c,t.r],hit,sea:false,tsea:false});if(!hit)fxq({t:'txt',at:[t.c,t.r],s:'未重創',col:t.side});
   u.acted=true;u.moved=true;
   if(hit)damage(t,1,'砲擊');

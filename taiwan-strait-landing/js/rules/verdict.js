@@ -2,6 +2,18 @@
 /* 戰力顯示輔助、局勢條件與勝負判定（自 rules.js 拆出） */
 function stpU(u,n){return plainT()?Math.min(100,Math.round(100*n/mhpOf(u)))+'% 戰力':n+' 步';}
 function stpN(n){return plainT()?'約 '+n+' 個營級戰力':n+' 步';} // ★ 通俗換算：1 步約等於一個營（一個旅 3 步）
+const pkU=()=>plainT()?'組':'包'; // 火力打擊的計數單位：戰棋「包」／通俗「組」（一組＝4 枚彈道飛彈或 8 枚長程火箭；不用「波」，「波」是防空接戰的同時來襲量）
+function hpTxt(u){ // 目前戰力（接在「戰力」之後）：戰棋「N 步」／通俗「N%」（艦隊「艘」、航艦損傷狀態）
+  if(!plainT())return u.hp+(u.fl?' 艘':' 步');
+  if(u.fl)return u.hp+' 艘';
+  if(u.type==='cv'||u.type==='csg')return cvSt(u.hp,mhpOf(u));
+  return pctU(u)+'%';
+}
+function lossTxt(u,x){ // 損失量（可有小數）：戰棋「N 步」／通俗「約 % 戰力」
+  if(!plainT()||u.fl)return fmt1(x)+(u.fl?' 艘':' 步');
+  return Math.min(100,Math.round(100*x/mhpOf(u)))+'% 戰力';
+}
+function fndTxt(u,f){return plainT()?'本階段找到其中約 '+Math.min(100,Math.round(100*f/mhpOf(u)))+'%':'本階段找到 '+f+' 步';}
 function casN(n){return plainT()?'累計受創 '+n+' 次':'傷亡累計 '+n+' 步';}
 function cvSt(hp,max){max=max||3;return plainT()?(hp<=0?'被擊沉':hp<=1?'重創、失去戰鬥能力':hp<max?'輕傷、仍能作戰':'完好'):(hp<=0?'被擊沉':'剩 '+hp+' 步');}
 function hpCell(u){

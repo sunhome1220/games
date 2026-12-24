@@ -96,7 +96,7 @@ const CN_FX={rf:'火箭軍駐地與預備陣地受損一級，之後的飛彈發
 function cnPendInfo(){ // 回傳 {html,ok,nw,mx,wp,tg} 或 null
   const P=S.cnPend;if(!P)return null;let tg,nm,fx,extra='';
   if(P.id){if(!CNB[P.id])return null;tg=P.id;nm=CNB[P.id].n;fx=(CN_FX[CNB[P.id].kind]||'基地受損一級');extra='狀態 '+S.cn[P.id]+'／'+CNB[P.id].hp+' 級';}
-  else{const u=S.units.find(x=>x.id===P.u);if(!u||!alive(u)||hexOf(u).isl!=='CN')return null;tg={u};const f=stgFound(u);nm=hname(hexOf(u)).replace(/^大陸 /,'大陸沿岸 ')+' 集結中的 '+TYPES[u.type].n;fx=TYPES[u.type].n+' 損失 '+stpU(u,1);extra=f>0?'本階段找到 '+f+' 步（'+(u.sgL||'')+'）':'本階段沒有找到，打不到';}
+  else{const u=S.units.find(x=>x.id===P.u);if(!u||!alive(u)||hexOf(u).isl!=='CN')return null;tg={u};const f=stgFound(u);nm=hname(hexOf(u)).replace(/^大陸 /,'大陸沿岸 ')+' 集結中的 '+TYPES[u.type].n;fx=TYPES[u.type].n+' 損失 '+stpU(u,1);extra=f>0?fndTxt(u,f)+'（'+(u.sgL||'')+'）':'本階段沒有找到，打不到';}
   const pref=P.wp||'auto',mx=cnMaxWaves(tg,pref),nw=Math.max(1,Math.min(P.n||1,mx||1));P.n=nw;
   return cnWith(nw,pref,()=>{
     const H=cnHitP(tg),wp=lrWpn(H.km,tg),hm=wp==='atc'?hmrFor(tg):null,found=!(tg.u)||stgFound(tg.u)>0,na=atcPk(tg),
@@ -106,7 +106,7 @@ function cnPendInfo(){ // 回傳 {html,ok,nw,mx,wp,tg} 或 null
     let odds;
     if(nw===1)odds=tg.u?stepOdds(tg.u,found?H.p:0):'打掉一級的機率 <b>'+Math.round(H.p*100)+'%</b>：'+fx;
     else odds='每波命中率 <b>'+Math.round(H.p*100)+'%</b>・至少命中一次 <b>'+Math.round(q*100)+'%</b>・預期命中 '+fmt1(E)+' 次'+(tg.u?'：'+fx:'：每次打掉一級（'+fx+'）');
-    const waste=nw>1&&left>0&&nw-left>0?'<div class="cpm cpw">⚠ 目標只剩 '+left+(tg.u?' 步':' 級')+'，超過的命中會浪費（飽和攻擊用較多的彈換較高的突破率）</div>':'';
+    const waste=nw>1&&left>0&&nw-left>0?'<div class="cpm cpw">⚠ 目標只剩 '+(tg.u?(plainT()?lossTxt(tg.u,left):left+' 步'):left+' 級')+'，超過的命中會浪費（飽和攻擊用較多的彈換較高的突破率）</div>':'';
     const html='<b>'+nm+'</b><div class="cpm">'+H.km+' km・'+extra+'</div>'+
       '<div class="cpm">'+(wn?wn+' '+H.n+' 枚'+(nw>1?'（'+nw+' 波齊射）':'')+mix:'射程內沒有可用的飛彈')+'・'+(H.IC.I?'約 '+fmt1(H.IC.surv)+' 枚突破防空'+(nw>1?'（共軍防空這階段還能接戰約 '+fmt1(H.IC.cm)+' 枚，超過的不受攔截）':''):'共軍防空已失效')+'</div>'+
       '<div class="cpm">'+odds+'</div>'+waste+

@@ -107,6 +107,6 @@ function seadStrike(){
     if(hitP(SEAD.p,'sead:hit')){hit++;names.push((samSite(t)||{n:'防空營'}).n);damage(t,1,'反輻射飛彈');}else miss++;
     const L=takeInt(SEAD.pk*SEAD.loss,'sead:loss');if(L){shot+=airLose('atk',L,'ad')||0;}
   }
-  out.push('共軍反輻射作戰 '+n+' 批（每批 4 枚，推估）：'+(hit?'打掉 '+names.join('、')+' 各 1 步':'')+(miss?(hit?'、':'')+miss+' 批未命中':'')+(none?((hit||miss)?'、':'')+none+' 批找不到開機的雷達':'')+(shot?'；被擊落 '+shot+' 架':''));
+  out.push('共軍反輻射作戰 '+n+' 批（每批 4 枚，推估）：'+(hit?'打掉 '+names.join('、')+(plainT()?' 各受創一次':' 各 1 步'):'')+(miss?(hit?'、':'')+miss+' 批未命中':'')+(none?((hit||miss)?'、':'')+none+' 批找不到開機的雷達':'')+(shot?'；被擊落 '+shot+' 架':''));
   return out;
 }
