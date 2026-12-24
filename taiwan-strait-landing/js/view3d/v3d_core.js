@@ -43,7 +43,8 @@ function v3PresetBar(){ // 只在 3D 顯示；放在地圖左上角
     document.body.appendChild(d);}
   const w=document.querySelector('.mapwrap');
   if(!V3.on||!w){d.hidden=true;return;}
-  const r=w.getBoundingClientRect();d.hidden=false;d.style.left=Math.max(4,r.left+6)+'px';d.style.top=Math.max(4,r.top+6)+'px';}
+  const r=w.getBoundingClientRect();d.hidden=false;const small=innerWidth<900||innerHeight<520; // 手機：左上角是地圖工具列，改放左下角（muse：視角列遮住工具列）
+  d.style.left=Math.max(4,r.left+6)+'px';d.style.top=small?Math.max(4,r.bottom-d.offsetHeight-6)+'px':Math.max(4,r.top+6)+'px';}
 addEventListener('resize',()=>{if(V3.on)v3PresetBar();});
 function v3Resize(){
   if(!V3.r)return;const w=V3.cv.clientWidth,h=V3.cv.clientHeight;if(w<2||h<2)return;
