@@ -48,7 +48,7 @@ function staffNotes(side,Z){
     const m=staffMain(w);
     if(m){
       const kn=STAFF_LAND.reduce((a,z)=>a+(Z[z]?Z[z].hp:0),0),r=m.tot?kn/m.tot:1,low=STAFF_LAND.filter(z=>w[z]>0).sort((a,b)=>w[a]-w[b])[0];
-      const why='本島三區守方戰力（步）：'+STAFF_LAND.map(z=>STAFF_ZN[z]+' '+Math.round(w[z])).join('、')+'；其中 '+Math.round(r*100)+'% 來自已辨識或接觸，其餘是過時紀錄與開戰前駐地估計';
+      const why='本島三區守方戰力（步，非單位數；單位數見下表）：'+STAFF_LAND.map(z=>STAFF_ZN[z]+' '+Math.round(w[z])+' 步（'+(Z[z]?Z[z].id:0)+' 已辨識、'+(Z[z]?Z[z].ct:0)+' 接觸、'+unk(z)+' 不明）').join('、')+'；其中 '+Math.round(r*100)+'% 來自已辨識或接觸，其餘是過時紀錄與開戰前駐地估計';
       out.push(m.z?{t:'守方主防方向：'+STAFF_ZN[m.z]+'（約 '+staffPct(m.share)+'本島地面兵力）'+(low&&low!==m.z?'；'+STAFF_ZN[low]+'最薄弱':''),why,conf:staffConf(r),
         risk:'不明的單位若已調動，比例會改變'+(low&&unk(low)?'；'+STAFF_ZN[low]+'有 '+unk(low)+' 個單位位置不明':'')}:
         {t:'守方兵力平均分布在北、中、南部，看不出主防方向',why,conf:staffConf(r),risk:'守方可能保留機動預備隊，等我方登陸後才集中'});

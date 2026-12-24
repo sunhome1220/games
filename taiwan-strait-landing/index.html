@@ -350,7 +350,8 @@ body.onhome .app{visibility:hidden}
   body.playing .mapbar button{background:color-mix(in srgb,var(--panel) 94%,transparent)} /* 不用 backdrop-filter：手機上每個按鈕的背景模糊都是額外合成層 */
   body.playing .mapbar .mb-l{display:none}
   .mapbar .bl{display:none} /* 手機：地圖工具列只留圖示（文字放在 title／aria-label） */
-  body.playing .mapbar button{padding:4px 10px;min-height:36px}
+  body.playing .mapbar button{padding:4px 8px;min-height:36px;min-width:0}
+  body.playing .mapbar{flex-wrap:wrap;gap:4px} /* 按鈕多到一列放不下時折到第二列（浮在地圖上），不再把整頁撐寬、讓底部操作列被擠出畫面 */
 }
 #map .heloprev{fill:rgba(120,200,255,.12);stroke:#5fb4e0;stroke-width:1.4px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
 #map .lastk circle{fill:none;stroke:#8fb8e8;stroke-width:1.3px;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}#map .lastk.atk circle{stroke:#e8908a}#map .lastk text{fill:#8fb8e8;font-weight:700}#map .lastk.atk text{fill:#e8908a}
@@ -859,7 +860,7 @@ button:not(.opt):not(.segb){white-space:nowrap}.segb{white-space:normal;overflow
       <div class="fshint" id="fsHint"></div>
       <div class="mapbar">
         <span class="mb-l">地圖</span>
-        <button class="ghost zb" data-z="-1" aria-label="縮小">－</button><button class="ghost zv" id="zLabel" title="重設為 300%">300%</button><button class="ghost zb" data-z="1" aria-label="放大">＋</button>
+        <button class="ghost zb" data-z="-1" aria-label="縮小">－</button><button class="ghost zv" id="zLabel" title="重設為完整戰區">300%</button><button class="ghost zb" data-z="1" aria-label="放大">＋</button>
         <button class="ghost" id="btnFs" aria-label="全螢幕" title="全螢幕">⛶<span class="bl"> 全螢幕</span></button>
         <button class="ghost" id="btnLand" aria-pressed="false" aria-label="登陸提示" title="選了要登陸的旅後，在地圖上標出各處適合的登陸方式（搶灘、港口卸載、浮動碼頭、空降）與推薦位置" hidden>⚓<span class="bl"> 登陸提示</span></button>
         <button class="ghost" id="btnRng" aria-pressed="false" aria-label="射程" title="顯示雙方航艦艦隊的防空傘與艦載機對艦打擊距離">◎<span class="bl"> 射程</span></button><button class="ghost" id="btnSnd" aria-label="聲音" title="聲音">🔊<span class="bl"> 配樂＋音效</span></button>
