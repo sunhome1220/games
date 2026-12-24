@@ -13,7 +13,11 @@ function v3MHexMesh(n){ // 可移動範圍：所有格面共用一個 InstancedM
   const g=new T.CircleGeometry((R-2)*V3K,6,Math.PI/2);g.rotateX(-Math.PI/2); // 尖頂六角（和 2D hexPts 同方向）
   V3M.cap=Math.max(256,Math.ceil(n*1.5));
   V3M.hex=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,depthTest:false,depthWrite:false}),V3M.cap);
-  V3M.hex.renderOrder=1;V3M.hex.frustumCulled=false;V3.scene.add(V3M.hex);return V3M.hex;
+  V3M.hex.renderOrder=1;V3M.hex.frustumCulled=false;V3.scene.add(V3M.hex);
+  if(V3M.ol){V3.scene.remove(V3M.ol);V3M.ol.dispose();} // 格子外框：填色在遠處、地形花紋上不明顯（muse：橘格幾乎看不見），再畫一圈不透明外框
+  const g2=new T.RingGeometry((R-4.2)*V3K,(R-2)*V3K,6,1,Math.PI/2);g2.rotateX(-Math.PI/2);
+  V3M.ol=new T.InstancedMesh(g2,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthTest:false,depthWrite:false}),V3M.cap);
+  V3M.ol.renderOrder=1;V3M.ol.frustumCulled=false;V3.scene.add(V3M.ol);return V3M.hex;
 }
 function v3MRing(i,r0,r1,col,op){ // 第 i 個光圈（物件池，重用）
   const T=V3.T,key=r0+'|'+r1;let m=V3M.rings[i];
@@ -25,13 +29,15 @@ function v3UPos(u){ // 棋子在 3D 的位置（和 v3Sync 相同算法）
   const [x,z]=v3UXZ(u);return [x,atSea(u)?0:v3Height(x,z),z];
 }
 function v3MarksSync(){
-  if(!V3.ready||!S||!S.started){if(V3M.hex)V3M.hex.count=0;V3M.rings.forEach(m=>m.visible=false);v3RClear();if(typeof v3OFree==='function')v3OFree();return;}
+  if(!V3.ready||!S||!S.started){if(V3M.hex)V3M.hex.count=0;if(V3M.ol)V3M.ol.count=0;V3M.rings.forEach(m=>m.visible=false);v3RClear();if(typeof v3OFree==='function')v3OFree();return;}
   const T=V3.T;v3ROwn();v3RBeach();v3RRSync();if(typeof v3OSync==='function')v3OSync();if(typeof v3OutSync==='function')v3OutSync();if(typeof v3SiteSync==='function')v3SiteSync();
   // 可移動範圍（條件照 2D mapMarksSVG）
   const list=humanTurn()&&S.sel&&alive(S.sel)&&S.sel.side===S.phase?[...reach(S.sel)]:[];
   const hm=v3MHexMesh(list.length),mt=new T.Matrix4(),cols={move:v3MColor('--hl-move','rgba(47,125,79,.38)'),sail:v3MColor('--hl-move','rgba(47,125,79,.38)'),land:v3MColor('--hl-land','rgba(200,135,16,.5)'),drop:v3MColor('--hl-drop','rgba(110,70,160,.38)')};
-  list.forEach(([k,v],i)=>{const h=TER[k],p=v3W(h.c,h.r);mt.makeTranslation(p[0],(h.t==='sea'?0:v3Height(p[0],p[1]))+.3,p[1]);hm.setMatrixAt(i,mt);hm.setColorAt(i,(cols[v.kind]||cols.move)[0]);});
+  const oc={move:new T.Color(0x5cd18a),sail:new T.Color(0x5cd18a),land:new T.Color(0xffb000),drop:new T.Color(0xb48cf0)},ol=V3M.ol;
+  list.forEach(([k,v],i)=>{const h=TER[k],p=v3W(h.c,h.r);mt.makeTranslation(p[0],(h.t==='sea'?0:v3Height(p[0],p[1]))+.3,p[1]);hm.setMatrixAt(i,mt);hm.setColorAt(i,(cols[v.kind]||cols.move)[0]);ol.setMatrixAt(i,mt);ol.setColorAt(i,oc[v.kind]||oc.move);});
   hm.count=list.length;hm.instanceMatrix.needsUpdate=true;if(hm.instanceColor)hm.instanceColor.needsUpdate=true;
+  ol.count=list.length;ol.instanceMatrix.needsUpdate=true;if(ol.instanceColor)ol.instanceColor.needsUpdate=true;
   // 目標圈（targetRings，和 2D 同一份清單）＋已選定目標＋空軍出擊基地
   let n=0;const acc=v3MColor('--accent','#c88710')[0],atk=v3MColor('--atk','#b3302a')[0];
   if(humanTurn()){

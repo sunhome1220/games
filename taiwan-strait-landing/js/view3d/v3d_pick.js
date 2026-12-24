@@ -28,10 +28,18 @@ function v3OverAt(cx,cy){ // 點到哪個可點的標示（設施圖示、基地
     if(cx<l||cx>l+w||cy<t||cy>t+h)continue;const d=V3.cam.position.distanceToSquared(sp.position);if(d<bd){bd=d;best=it.d.pick;}}
   return best;
 }
+function v3ReachHex(cx,cy){ // 已選單位下移動命令時：點到的位置底下的格子若是可移動／登陸／空降的目的地，回傳格子 key（否則 null）
+  if(!humanTurn()||S.mode||!S.sel||!alive(S.sel)||S.sel.side!==S.phase)return null;
+  const p=v3GroundAt(cx,cy);if(!p)return null;const k=v3HexAt(p.x,p.z);if(!k)return null;
+  const rc=reach(S.sel);return rc.has(k)?k:null;
+}
 function v3PickAt(cx,cy){ // 螢幕座標 → pick（格式同 input.js 的 mapPickSVG）
-  const pick={k:null,id:null,cn:null,fac:null,b:null,base:null,far:null},ov=v3OverAt(cx,cy);
+  const pick={k:null,id:null,cn:null,fac:null,b:null,base:null,far:null},ov=v3OverAt(cx,cy),u0=ov?null:v3UnitAtScreen(cx,cy);
+  // 目的地優先：看板（大陸基地、設施、基地標籤）與旁邊棋子的立牌會蓋住好幾格，手機上常常點不到橘／綠格（muse 試玩）；底下那格是這個單位的目的地，就當成點了那一格
+  const rk=(ov||u0)?v3ReachHex(cx,cy):null;
+  if(rk&&(ov||(u0&&K(u0.c,u0.r)!==rk&&!targets(S.sel).includes(u0)))){pick.k=rk;return pick;}
   if(ov){Object.assign(pick,ov);return pick;}
-  const u=v3UnitAtScreen(cx,cy);
+  const u=u0;
   if(u){pick.id=u.id!=null?u.id:null;pick.k=K(u.c,u.r);return pick;}
   const p=v3GroundAt(cx,cy);if(p){pick.k=v3HexAt(p.x,p.z);if(!pick.k&&typeof v3FarAt==='function')pick.far=v3FarAt(p.x,p.z);}return pick; // 遊戲格外：點到有名稱的外圍地點格就開資訊（同 2D 的 data-far）
 }
