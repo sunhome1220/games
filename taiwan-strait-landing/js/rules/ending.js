@@ -234,7 +234,7 @@ function endGame(early,side,label){
         n+'</b> / 3 項（需 2 項以上獲勝）')+'　<span class="dd">參考：制空 '+AIRCTL[S.airCtl||'mid']+'、攻方護航艦隊 '+fmt1(S.pools.plaNavy)+'、航艦 '+fmt1(S.pools.plaCV)+'</span></div></div>'+
     '<div class="fin-body"><div class="fin-tools"><button class="lnk" id="accAll">全部展開</button><button class="lnk" id="accNone">全部收合</button></div>'+
     endingBlock(v)+afterAction(v.s)+(S.sim||S.video?timelineHTML():'')+newsRecap()+'</div>'+
-    '<div class="fin-foot"><button id="btnAgain">'+(S.video?'再模擬一次':'重新開局')+'</button><button class="ghost" id="btnClose">'+(S.video?'回頭看影片':'檢視地圖')+'</button><button class="ghost" id="btnRepExp">匯出報告（文字）</button><button class="ghost" id="btnRepImg">匯出報告（圖片）</button><button class="ghost" id="btnRepVid">🎬 十秒精華影片</button>'+
+    '<div class="fin-foot"><button id="btnAgain">'+(S.video?'再模擬一次':'重新開局')+'</button><button class="ghost" id="btnClose">'+(S.video?'回頭看影片':'檢視地圖')+'</button><button class="ghost" id="btnRepExp">匯出報告（文字）</button><button class="ghost" id="btnRepImg">匯出報告（圖片）</button>'+(HL_ON?'<button class="ghost" id="btnRepVid">🎬 十秒精華影片</button>':'')+
         (S.video?'<button class="ghost" id="btnBack">回到設定</button><button class="ghost" id="btnStats2">跑 100 次統計</button>':'')+'</div></div>';
   if(S.rec){REC.final=html;recordFrame();REC.closed=true;if(REC.resolve)REC.resolve();return;}
   showFinal(html);
@@ -256,7 +256,7 @@ function showFinal(html){
   fitFinTitle();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitFinTitle);
   $('#btnAgain').onclick=()=>{$('#modal').hidden=true;if(S.video)startVideo();else reset();};
   $('#btnClose').onclick=()=>{$('#modal').hidden=true;};
-  $('#btnRepExp').onclick=()=>exportReportText();$('#btnRepImg').onclick=()=>exportReportImage();$('#btnRepVid').onclick=()=>exportHighlight();
+  $('#btnRepExp').onclick=()=>exportReportText();$('#btnRepImg').onclick=()=>exportReportImage();const bv=$('#btnRepVid');if(bv)bv.onclick=()=>exportHighlight();
   const bb=$('#btnBack');if(bb)bb.onclick=()=>{$('#modal').hidden=true;backToSetup();};
   const bs=$('#btnStats2');if(bs)bs.onclick=()=>runStats(100);
 }
