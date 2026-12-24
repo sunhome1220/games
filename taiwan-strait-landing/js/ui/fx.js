@@ -441,6 +441,7 @@ function unitStatusList(u,h){ // 單位狀態說明（資訊卡與滑鼠提示�
   stMove(u,h,st);
   stLauncher(u,h,st);
   stNaval(u,h,st);
+  if(typeof stSeaRisk==='function')stSeaRisk(u,h,st);
   stWeapons(u,h,st);
   if(isAirT(u)&&!u.dropped&&h.isl==='CN')st.push(u.type==='aas'?'待命機降（直升機，約 '+AIR_R.aas+' km 內）':'待命空降');
   if(u.garrison)st.push('守備部隊');

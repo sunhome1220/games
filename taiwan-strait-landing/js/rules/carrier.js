@@ -257,7 +257,7 @@ function salvoCalc(t,n,bm,key,prof){
   if(left>0)for(const e of S.units){if(left<=0)break;if(e===t||e.side!==t.side||!alive(e)||!(isEsc(e)||e.fl||e.type==='dd')||rd(hexOf(e),hexOf(t))>kmH(30))continue;
     const st=S.turn+S.phase;if(e.cpT!==st){e.cpT=st;e.cpU=0;}const c=Math.min(left,Math.floor(Math.max(0,SALVO.ciws-e.cpU)*MP.ch+1e-9));if(c<=0)continue;e.cpU+=c/MP.ch;kill+=c*.5*MP.pk;left-=c;}
   const surv=Math.max(0,n-kill),hits=Math.min(n,takeInt(surv*(cov?SALVO.pSeekEW:seekOf(t)),key||'salvo')); // ★艦隊裡有護航艦時，電子干擾與誘餌讓尋標命中率降低
-  return {n,I,surv,hits};
+  return {n,I,surv,hits,ev:surv*(cov?SALVO.pSeekEW:seekOf(t))};
 }
 function fireSalvo(m,t){
   const W=SHIPW[m.type],wp=m.mag?escWpn(m,t):null;if(!wp||wp.n<=0)return false;
