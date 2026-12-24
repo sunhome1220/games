@@ -52,8 +52,8 @@ MISSION_DEFS.cvduel_us=cvduelDef('cvduel_us',true);
 // 結算：雙方航艦的狀況（取自戰局實際紀錄）
 function cvduelDebrief(D){
   const H=(S.hits||[]).filter(h=>h.type==='cv'&&h.side==='atk'),by={};H.forEach(h=>{by[h.why]=(by[h.why]||0)+1;});
-  const U=D.usState(),usL=U.ids.map((id,i)=>D.us[id]+(U.dead[i]?'沉沒':U.crip[i]?'重創失能':'保有戰力（剩 '+U.us[i].hp+' 步）'));
-  const cvL=(D.ids||[]).map(id=>{const u=S.units.find(x=>x.id===id&&alive(x));return cvName(D.nm[id]||'共軍航艦')+(!u?'沉沒':u.hp<=1?'重創失能':'保有戰力（剩 '+u.hp+' 步）');});
+  const U=D.usState(),usL=U.ids.map((id,i)=>D.us[id]+(U.dead[i]?'沉沒':U.crip[i]?'重創失能':'保有戰力（'+(plainT()?cvSt(U.us[i].hp,mhpOf(U.us[i])):'剩 '+U.us[i].hp+' 步')+'）'));
+  const cvL=(D.ids||[]).map(id=>{const u=S.units.find(x=>x.id===id&&alive(x));return cvName(D.nm[id]||'共軍航艦')+(!u?'沉沒':u.hp<=1?'重創失能':'保有戰力（'+(plainT()?cvSt(u.hp,mhpOf(u)):'剩 '+u.hp+' 步')+'）');});
   const escLost=(S.stats.escLost||{}).atk||0;
   return '<div class="mgoal"><b>美軍航艦</b>'+misList(usL.length?usL:['未進場'])+'</div>'+
     '<div class="mgoal"><b>共軍航艦</b>'+misList(cvL.concat(Object.keys(by).length?['命中：'+Object.entries(by).map(([w,n])=>w+' '+n+' 次').join('、')]:[]).concat(['共軍護航艦損失 '+escLost+' 艘']))+'</div>';

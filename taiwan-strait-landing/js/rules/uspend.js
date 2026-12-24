@@ -39,8 +39,8 @@ function usInfo(P){
     const n=Math.max(st,Math.min(P.n||st,mx));P.n=n;const cov=!tp&&adCover(t).length>0,big=t.type==='cv'||t.type==='csg';let E,ln;
     if(cov){const R=usSalvoPrev(t,n,'魚叉');E=R.E;ln='對方防空約發射 '+R.I+' 枚攔截彈，約 '+fmt1(R.surv)+' 枚突破';}
     else{const p=tp?hkP(t):Math.max(.1,hkP(t)-.12),k=tp?n/2:n,q=1-Math.pow(1-p,k);E=p*k;ln=(tp?'每組 2 枚魚雷命中率 ':'每枚命中率 ')+'<b>'+Math.round(p*100)+'%</b>'+(k>1?'・至少命中一次 <b>'+Math.round(q*100)+'%</b>':'');}
-    const html='<b>'+uname(t)+'・戰力 '+t.hp+(t.fl?' 艘':' 步')+'</b><div class="cpm">'+(tp?'重型魚雷 '+n+' 枚（'+n/2+' 組；剩 '+cv.tp+' 枚）':'魚叉飛彈 '+n+' 枚（剩 '+cv.hm+' 枚）')+'・一次接戰最多 '+SSN_TUBES+' 枚（魚雷管數★）</div>'+
-      '<div class="cpm">'+ln+'</div><div class="cpm">預期命中 '+fmt1(E)+(big&&cov?'（大型艦約每 2 枚扣 1 步）':'')+'</div>'+
+    const html='<b>'+uname(t)+'・戰力 '+hpTxt(t)+'</b><div class="cpm">'+(tp?'重型魚雷 '+n+' 枚（'+n/2+' 組；剩 '+cv.tp+' 枚）':'魚叉飛彈 '+n+' 枚（剩 '+cv.hm+' 枚）')+'・一次接戰最多 '+SSN_TUBES+' 枚（魚雷管數★）</div>'+
+      '<div class="cpm">'+ln+'</div><div class="cpm">預期命中 '+fmt1(E)+(big&&cov?'（大型艦約每 2 枚扣 '+lossTxt(t,1)+'）':'')+'</div>'+
       '<div class="cpm cpw">開火後被反潛兵力發現並攻擊的機率約 '+Math.round(ssnDetP(cv,w)*100)+'%'+(tp?'':'（魚叉較遠，風險減半）')+'</div>';
     return {html,ok:true,n,mx,unit:'枚',step:st};
   }
@@ -56,13 +56,13 @@ function usInfo(P){
     return {html,ok:true,n:nw,mx,unit:'艘'};
   }
   const t=S.units.find(x=>x.id===P.t);if(!t||!alive(t))return null;
-  const hpTxt=uname(t)+'・戰力 '+t.hp+(t.fl?' 艘':' 步')+(isBigShip(t)?'（大型艦：約每 2 枚命中扣 1 步）':'');
+  const hpTxt=uname(t)+'・戰力 '+window.hpTxt(t)+(isBigShip(t)?'（大型艦：約每 2 枚命中扣 '+lossTxt(t,1)+'）':'');
   if(P.kind==='cvw'){
     const I=cvwManualInfo(cv);if(!I||I.n<=0)return null;if(!P.n)P.n=usCvwDef(I,t);const n=Math.max(1,Math.min(P.n,I.n));P.n=n;
     const R=usSalvoPrev(t,n,I.c.nm),cov=adCover(t).length>0;
     const html='<b>'+hpTxt+'</b><div class="cpm">'+I.c.n+'艦載機・'+I.c.nm+' '+n+' 枚（本回合份額 '+I.n+' 枚）</div>'+
       '<div class="cpm">'+(cov?'對方防空約發射 '+R.I+' 枚攔截彈，約 '+fmt1(R.surv)+' 枚突破':'目標不在防空傘下，全部突破')+'</div>'+
-      '<div class="cpm">預期命中 <b>'+fmt1(R.E)+'</b> 枚・約扣 '+fmt1(R.steps)+(t.fl?' 艘':' 步')+'</div>'+
+      '<div class="cpm">預期命中 <b>'+fmt1(R.E)+'</b> 枚・約扣 '+lossTxt(t,R.steps)+'</div>'+
       (R.steps>t.hp+.5?'<div class="cpm cpw">⚠ 預期傷害超過目標剩餘戰力，可以減少枚數留給其他目標</div>':'')+
       (cov?'<div class="cpm">在防空傘下，打擊機可能被擊落（參數為推估）</div>':'');
     return {html,ok:true,n,mx:I.n,unit:'枚'};
@@ -72,7 +72,7 @@ function usInfo(P){
   const html='<b>'+hpTxt+'</b><div class="cpm">'+Object.entries(mix).map(([k,v])=>k+' '+v+' 枚').join('＋')+'（最多 '+mx+' 枚）</div>'+
     '<div class="cpm">發射：'+ships+'；每艘本階段只能發射一輪，沒用到的艦保留</div>'+
     '<div class="cpm">對方防空約發射 '+R.I+' 枚攔截彈，約 '+fmt1(R.surv)+' 枚突破</div>'+
-    '<div class="cpm">預期命中 <b>'+fmt1(R.E)+'</b> 枚・約扣 '+fmt1(R.steps)+(t.fl?' 艘':' 步')+'（齊射模型，參數為推估）</div>'+
+    '<div class="cpm">預期命中 <b>'+fmt1(R.E)+'</b> 枚・約扣 '+lossTxt(t,R.steps)+'（齊射模型，參數為推估）</div>'+
     (R.steps>t.hp+.5?'<div class="cpm cpw">⚠ 預期傷害超過目標剩餘戰力，可以減少枚數</div>':'');
   return {html,ok:n>0,n,mx,unit:'枚'};
 }

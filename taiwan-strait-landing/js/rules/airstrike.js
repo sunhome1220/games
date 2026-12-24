@@ -187,7 +187,7 @@ function afPendInfo(){
   if(P.x.cn||P.x.stg){
     const u=P.x.stg?S.units.find(x=>x.id===P.x.stg):null;if(P.x.stg&&(!u||!alive(u)))return null;const tg=P.x.cn||{u},H=cnHitP(tg),wp=afCNwpK(k,P.x.cn||u),found=!u||stgFound(u)>0;
     nm=P.x.cn?CNB[P.x.cn].n:hname(hexOf(u)).replace(/^大陸 /,'大陸沿岸 ')+' 集結中的 '+TYPES[u.type].n;
-    lines.push(u?(found?'本階段找到 '+stgFound(u)+' 步':'本階段沒有找到，打不到'):'狀態 '+S.cn[P.x.cn]+'／'+CNB[P.x.cn].hp+' 級');
+    lines.push(u?(found?fndTxt(u,stgFound(u)):'本階段沒有找到，打不到'):'狀態 '+S.cn[P.x.cn]+'／'+CNB[P.x.cn].hp+' 級');
     lines.push((wp?AFS[wp].n+' '+AFS.pk+' 枚（剩 '+Math.round(S.pools[AFS[wp].pool]||0)+'）':'萬劍彈、SLAM-ER 射程不到或已用完')+'・'+(H.IC.I?'約 '+fmt1(H.IC.surv)+' 枚突破防空':'共軍防空已失效'));
     lines.push(u?stepOdds(u,found?H.p:0):'打掉一級的機率 <b>'+Math.round(H.p*100)+'%</b>：'+(CN_FX[CNB[P.x.cn].kind]||'基地受損一級'));
     ok=ok&&!!wp&&found;risk=AFS.lossCN;
