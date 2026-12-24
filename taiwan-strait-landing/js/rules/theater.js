@@ -398,6 +398,7 @@ function strikeAirfield(k,wp){ // 火力打擊機場：命中則切斷 1 條跑�
   const PM=pkgMod(pk,h,null),need=S.sead?4:5,ok=hitP(pNeed(need)*PM.m,'strikeAirfield:'+pk.k); // 跑道容易被打出彈坑；防空被壓制時更容易
   fxq({t:'air',at:[h.c,h.r],hit:ok,tsea:false,org:orgPick('pla'),k:pk.k!=='g'?'bm':'cm'});
   if(ok){S.afDmg[k]=afCut(k)+1;let more='';if(afCap(k)<=.5&&S.pools.rocAir>0&&gndMul()>0&&hitP(.5,'strikeAirfield')){more='，地面戰機 −'+airLoseAt(k,4*gndMul(),'ground')+' 架（推估：強化機堡外）';}
+    else if(afCap(k)<=.5&&S.pools.rocAir>0)more='，地面戰機沒有損失（'+(gndMul()<=0?'戰機都躲在山洞機堡或已疏散':'跑道受損不代表戰機被炸：機堡內與疏散的戰機炸不到，這次也沒炸到機堡外的')+'）';
     more+=afHitFac(k,pk.k==='g');
     log('火力打擊機場 '+(h.name||'機場')+'：'+afTxt(k)+more+'（'+(PM.txt?PM.txt+'；':'')+lastTxt()+'）');}
   else log('火力打擊機場 '+(h.name||'機場')+' 未命中（'+(PM.txt?PM.txt+'；':'')+lastTxt()+'）');
