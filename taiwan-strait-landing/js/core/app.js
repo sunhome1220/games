@@ -434,7 +434,7 @@ function askIntent(side){
   });
 }
 // 戰況簽章：天候、美日參戰程度、雙方兵力（每 3 個單位一級）、颱風——任何一項變了就重新詢問，否則沿用上次的意圖
-const intentSig=()=>[S.weather&&S.weather.n,S.fx&&S.fx.lv?S.fx.lv.US+'/'+S.fx.lv.JP:'',Math.floor(S.units.filter(u=>u.side==='atk').length/3),Math.floor(S.units.filter(u=>u.side==='def').length/3),S.typhoon?1:0].join('|');
+const intentSig=()=>[S.weather&&S.weather.n,S.fx&&S.fx.lv?S.fx.lv.US+'/'+S.fx.lv.JP:'',Math.floor(S.units.filter(u=>u.side==='atk').length/3),Math.floor(S.units.filter(u=>u.side==='def').length/3),S.typhoon?1:0,S.units.filter(u=>u.side==='atk'&&alive(u)&&onTW(u)&&!isShip(u)).length>0?1:0,PORTS.filter(k=>S.owner[k]==='atk').length,S.owner[TAIPEI]].join('|'); // 2026-12-24：加上「島上有沒有攻方部隊、攻方占幾個港、台北誰的」：上岸或奪港後要重新問指揮官意圖，不再沿用登陸前的命令
 function defLedger(){ // 守方彈藥帳：存量、本階段可打發數、海上敵船團（讓打擊對象的取捨有依據）
   const P=S.pools;if(!P)return '';const sea=S.units.filter(u=>u.side==='atk'&&atSea(u)&&isShip(u)),tr=sea.filter(u=>u.type==='cvy'||u.type==='lst'||u.type==='ro').length,sub=S.units.filter(u=>u.side==='def'&&u.type==='hk').length;
   return '　縱深打擊本階段可打 '+(S.dfire||0)+' 波（每波 4 枚）'+(sub?'、海鯤 '+sub+' 艘':'')+'；海上敵船團 '+sea.length+' 支（其中運輸船 '+tr+' 支）。彈藥存量見下方長條。';

@@ -53,7 +53,7 @@ function samSpawn(){
     S.units.push(mkUnit('def','sam',h.k,{sid:site.id,bat:1,bat0:1,mag:{p3:0,p2:0,tk:0}}));}
   // 攔截彈總數不變，依各營連數比例分配（增購的連也分到一份）
   const L=samList(),bp=L.filter(u=>samSite(u).sys==='p').reduce((a,u)=>a+u.bat,0),bt=L.filter(u=>samSite(u).sys==='t').reduce((a,u)=>a+u.bat,0);
-  for(const u of L){const y=samSite(u).sys;u.mag=y==='p'?{p3:Math.round(A.p3*u.bat/bp),p2:Math.round(A.p2*u.bat/bp),tk:0}:y==='t'?{p3:0,p2:0,tk:Math.round(A.tk*u.bat/bt)}:{p3:0,p2:0,tk:0};}
+  for(const u of L){const y=samSite(u).sys;u.mag=y==='p'?{p3:Math.round(A.p3*u.bat/bp),p2:Math.round(A.p2*u.bat/bp),tk:0}:y==='t'?{p3:0,p2:0,tk:Math.round(A.tk*u.bat/bt)}:{p3:0,p2:0,tk:0};u.mag0=samMag(u);}
 }
 // 全台合計（給原本以總數運作的規則與顯示用）
 function samAgg(){if(!S.sam)return;const A={p3:0,p2:0,tk:0};for(const u of samList()){A.p3+=u.mag.p3||0;A.p2+=u.mag.p2||0;A.tk+=u.mag.tk||0;}S.adI=A;}
@@ -74,12 +74,16 @@ function samReset(){for(const u of samList())u.chU=0;}
 const samChLeft=u=>Math.max(0,u.bat*SAM.ch-(u.chU||0));
 const samCap=()=>samList().reduce((a,u)=>a+(samSys(u).bmR?u.bat*SAM.ch:0),0); // 全台每個攻方階段最多接戰的來襲枚數（各營連數 × 8）
 // 攔截 n 枚來襲：只用涵蓋目標格的各營（h 為空時＝全台），每枚射 2 枚，先用愛國者三型
+// 節約射擊（2026-12-24，試玩回饋「攔截彈 3 回合從 1,088 枚掉到個位數，先無敵後瞬間歸零」）：★該營攔截彈剩不到開戰時的 SAM_RATION 後，改每枚來襲只射 1 枚（射擊—觀察—射擊），
+//  用較低的單次攔截率換取撐更多回合；開戰初期仍是每枚 2 枚。舊存檔沒有 mag0 的營照舊每枚 2 枚。
+const SAM_RATION=.5;
+const samShots=u=>u.mag0&&samMag(u)<u.mag0*SAM_RATION?1:2;
 function samIntercept(n,h){
   const ps=samCov(h,'bm');let kill=0,I=0;
   for(let i=0;i<n;i++){
-    const pick=k=>ps.find(u=>(u.mag[k]||0)>=2&&samChLeft(u)>0);const u=pick('p3')||pick('tk')||pick('p2');if(!u)break;
-    const k=(u.mag.p3||0)>=2?'p3':(u.mag.tk||0)>=2?'tk':'p2';u.mag[k]-=2;u.chU=(u.chU||0)+1;u.emitT=S.turn;I+=2;
-    kill+=1-Math.pow(1-MSL.pk[k]*((k==='p3'||k==='p2')?leshanPk():1),2);}
+    const pick=k=>ps.find(u=>(u.mag[k]||0)>=samShots(u)&&samChLeft(u)>0);const u=pick('p3')||pick('tk')||pick('p2');if(!u)break;
+    const sh=samShots(u),k=(u.mag.p3||0)>=sh?'p3':(u.mag.tk||0)>=sh?'tk':'p2';u.mag[k]-=sh;u.chU=(u.chU||0)+1;u.emitT=S.turn;I+=sh;
+    kill+=1-Math.pow(1-MSL.pk[k]*((k==='p3'||k==='p2')?leshanPk():1),sh);}
   samAgg();return {surv:Math.max(0,n-kill),I};
 }
 // 棋子被打掉 n 步：★該營約按比例損失連與攔截彈
