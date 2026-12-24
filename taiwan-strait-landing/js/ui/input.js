@@ -55,6 +55,8 @@ async function mapClickAt(pick){
     S.mode=null;render();return;
   }
   if(S.mode==='strike'){
+    if(S.phase==='atk'&&(S.fire>0||S.lamOn)&&!(u&&u.side==='def'&&strikeable(u))){ // 同一格疊了好幾個守軍：點到的那個打不到（被藏起來、尚未定位）時，改打同格打得到的（3D 的立牌互相遮住，點中的常是前面那個）
+      const alt=stackVis(k).find(x=>x.side==='def'&&strikeable(x)&&intelClick(x));if(alt&&(!u||u.side==='def'))u=alt;}
     if(S.phase==='atk'&&u&&u.side==='def'&&strikeable(u)&&(S.fire>0||S.lamOn)){S.atkPend={u:u.id,n:ATKPREF.n,wp:S.lamOn?'g':ATKPREF.wp,lam:S.lamOn};} // 先出確認面板（包數、火力、預覽），按「確認打擊」才發射
     else if(S.phase==='def'&&u&&u.side==='atk'&&hexOf(u).isl==='CN'&&S.dfire>0&&lrOK()){if(stgFound(u)>0){S.cnPend={u:u.id,n:S.cnPend&&S.cnPend.n,wp:S.cnPend&&S.cnPend.wp};}else toast('這個集結中的單位本階段沒有被找到（或找到的部分都打過了），打不到',3200);}
     else if(S.phase==='def'&&u&&u.side==='atk'&&hexOf(u).isl==='CN')toast('本階段已沒有可發射的長程飛彈（發射車或存量用完）',3200);
