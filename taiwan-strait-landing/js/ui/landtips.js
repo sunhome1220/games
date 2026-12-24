@@ -52,3 +52,31 @@ function landTagsSVG(){
   }
   return o;
 }
+
+/* 登陸預估損耗（2026-12-24，muse 試玩意見）：攻方的運輸船／載運中的旅在海上時，資訊卡列出「守方下一個階段打得到這艘船的反艦飛彈，預估命中幾枚、約損失多少」。
+   只是預覽：沿用 salvoCalc 的齊射模型（防空攔截、尋標命中率），但是用期望值（不取整數、不動 ACC）並在算完後還原所有艦艇的接戰狀態；沒有任何新的數字。
+   只算岸置反艦飛彈與台灣空軍空射反艦飛彈；潛艦、無人機艇、水雷、天候沒有預估（資訊卡有註明）。真實情報模式只算攻方情報看得到的發射車。 */
+function seaRiskEst(t){
+  const snap=S.units.map(e=>[e,e.chU,e.chT,e.engN,e.cpU,e.cpT,e.mag?{...e.mag}:null]);
+  let ev=0,msl=0,I=0,src=[];
+  try{
+    const here=hexOf(t),ssm=aiView('atk').filter(e=>e.side==='def'&&e.type==='ssm'&&aiAlive(e)&&!subHidden(e)&&ssmStock(e)>0&&ssmReady(e)>0&&rd(hexOf(e),here)<=(ssmHp(e)?kmH(120):kmH(160)));
+    let nS=0;
+    for(const m of ssm){const sh=Math.max(1,Math.round(2*ssmReady(m)/lchV0(m)));for(let i=0;i<sh;i++){const r=salvoCalc(t,SSM_N,false,'risk',undefined);ev+=r.ev;msl+=SSM_N;I+=r.I;nS++;}}
+    if(nS)src.push('岸置反艦飛彈車 '+ssm.length+' 輛（約 '+nS+' 次齊射）');
+    if(typeof afUsable==='function'&&S.pools&&((S.pools.rocAAsh||0)>0||(S.pools.rocHf2A||0)>0||(S.pools.rocHf3A||0)>0)){
+      const bs=afUsable().filter(h=>afCanHit(h.k,{u:t})),nb=bs.reduce((a,h)=>a+afBudget(h.k),0);let nA=0;
+      for(let i=0;i<nb&&i<40;i++){const r=salvoCalc(t,4,false,'risk',undefined);ev+=r.ev;msl+=4;I+=r.I;nA++;}
+      if(nA)src.push('空射反艦飛彈 '+nA+' 批（每批 4 枚）');
+    }
+  }finally{for(const [e,a,b,c,d,f,g] of snap){e.chU=a;e.chT=b;e.engN=c;e.cpU=d;e.cpT=f;if(g)e.mag=g;}}
+  return {ev,msl,I,src};
+}
+function stSeaRisk(u,h,st){
+  if(!S||!S.started||u.side!=='atk'||!atSea(u))return;
+  const t=isShip(u)?u:(u.ship&&shipOf(u));if(!t||!alive(t)||t.type==='cv'||t.type==='csg'||isEsc(t))return;
+  const r=seaRiskEst(t);
+  if(!r.src.length){st.push('預估損耗：守方現有的反艦飛彈（岸置、空射）目前打不到這艘船；潛艦、無人艇與水雷不在預估內。');return;}
+  const e1=Math.round(r.ev*10)/10;
+  st.push('預估損耗（守方下一階段全部集火這艘船的期望值，推估）：'+r.src.join('、')+'，共 '+r.msl+' 枚來襲（已計入艦隊防空攔截與尋標命中率），預估命中約 '+e1+' 枚'+(plainT()?'（約損失 '+Math.min(100,Math.round(100*r.ev/mhpOf(t)))+'% 戰力）':'（約 −'+e1+' 步，船現有 '+t.hp+' 步）')+(t.ship||u!==t?'；船沉了船上的部隊一併損失':'')+'。潛艦、無人艇、水雷不在預估內。');
+}
