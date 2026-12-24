@@ -51,7 +51,7 @@ function atkInfo(P){if(P&&P.lam&&!P._in){P._in=1;try{return lamWrap(P,()=>atkInf
   const nm=kind==='af'?(TER[T.k].name||'機場'):uname(t)+'（'+hname(h)+'）';
   const waste=kind==='unit'&&!mob&&nw>1&&E>left?'<div class="cpm cpw">⚠ 目標只剩 '+(kind==='unit'&&!mob&&plainT()?'戰力 ':'')+leftT+'，預期命中 '+fmt1(E)+' 次，超過的命中會浪費（飽和攻擊用較多的彈換較高的突破率）</div>':'';
   const info=!found?(kind==='af'?'這座機場的跑道已全毀':'本階段尚未偵獲此發射陣地的真實發射車，無法攻擊'):'';
-  const ad=tot>0?'守方防空本階段還能接戰約 '+Math.round(cap0)+' 枚，來襲 '+tot+' 枚，約 '+fmt1(sv)+' 枚突破':(hs&&!tot?'東風-17 不受攔截':'此打擊'+pkU()+'不受攔截（巡弋飛彈、炸彈或高超音速滑翔體）');
+  const ad=tot>0&&!covered(h)?'目標不在守方防空飛彈的保護範圍內（攔截只保護機場、港口、城市與防空陣地一帶），來襲 '+tot+' 枚全部突破；命中率差異主要來自這一點':tot>0?'目標在守方防空保護範圍內：本階段還能接戰約 '+Math.round(cap0)+' 枚，來襲 '+tot+' 枚，約 '+fmt1(sv)+' 枚突破':(hs&&!tot?'東風-17 不受攔截':'此打擊'+pkU()+'不受攔截（巡弋飛彈、炸彈或高超音速滑翔體）');
   const html='<b>'+nm+'</b><div class="cpm">'+(kind==='af'?afTxt(T.k):(mob?'剩 '+left+' 輛已偵獲發射車':'戰力 '+leftT))+'</div>'+
     '<div class="cpm">'+(wn||'沒有可用的火力')+(nw>1?'（'+nw+' '+pkU()+'齊射）':'')+'</div>'+
     '<div class="cpm">'+ad+'</div>'+
