@@ -22,6 +22,7 @@ function supply(){
   const cap=(S.sup&&S.sup.t===S.turn)?S.sup.total:unloadCap();
   return {cap,used,over:used>cap&&!(S.mods&&S.mods.noAttr)}; // 假設「灘頭補給不限」：容量不構成限制，也不再有攻防 −1
 }
+const PAP_GW=.1; // 武警維持占領區治安的民心加成（★推估）
 const goodwill=()=>Math.max(0,Math.min(1,1-(S.cost&&S.cost.civ?S.cost.civ.TW:0)/60000-Object.keys(S.portDown||{}).length*.08)); // 民心：平民傷亡與焦土都會降低
 // 補給船團與灘頭補給站：真正的棋子。船團每回合從大陸港口出航，渡海抵達卸載點才算數；沿途會被守方的反艦飛彈、潛艦、戰機、無人機、快艇打，攻方靠護航艦保護
 function unloadHexes(){ // 可卸貨的格子：攻方掌握的港口、次要港口、連續控制的灘頭、補給站所在格
@@ -126,9 +127,10 @@ function resolveSupply(){
     const pl=Math.min(.9,.15+(S.sead?0:.25)+(AC==='def'?.25:AC==='mid'?.1:0)+(fa>=2&&AC!=='atk'?.1:0)+(intd==='air'?.3:0));
     for(let i=0;i<an0;i++)if(hitP(pl,'airliftLoss')){al++;}} // 被擊落的是運輸機，不計入戰機架數
   R.air={n0:an0,lost:al,ok:an0-al};
+  // 武警（攻方，★推估）：隨登陸部隊維持占領區治安，就地徵用的民心係數 +0.1（上限 1）；與守方警察對稱，沒有公開資料可量化
   // ③ 就地：占領區徵用燃料、糧食、彈藥庫存，數量要看民心
   let owned=0;for(const h of Object.values(TER))if(h.isl==='TW'&&isLand(h)&&S.owner[h.k]==='atk')owned++;
-  const gw=goodwill(),loc=Math.max(0,Math.round(Math.min(2,owned/60)*gw+(ord.requisition?gw:0))-(intd==='deny'?1:0)); // 守方阻絕就地徵用：−1
+  const gw=goodwill(),gwp=Math.min(1,gw+PAP_GW),loc=Math.max(0,Math.round(Math.min(2,owned/60)*gwp+(ord.requisition?gwp:0))-(intd==='deny'?1:0)); // 守方阻絕就地徵用：−1
   if(ord.requisition&&S.cost&&S.cost.civ)S.cost.civ.TW+=1200; // 強行徵用會增加民怨與傷亡
   R.local={n:loc,gw:Math.round(gw*100),owned};
   // 第一次結算：登陸部隊隨身攜帶的基數（約 4 點），之後靠船團、空投與就地補給

@@ -303,7 +303,7 @@ function doMove(u,k,kind){
   if(kind==='land'&&S.stats.firstLand===null&&h.isl==='TW')S.stats.firstLand=S.turn; // 空降／機降要等落地結果（整批被擊落就不算上岸）
   if(kind==='land'){fxq({t:'land',at:[h.c,h.r]});u.acted=true;const lc=u.type==='arm'&&shT==='lst'&&h.t!=='port';if(lc)S.lcacT=S.turn;logSeen(uname(u)+' 於 '+hname(h)+' 登陸'+(lc?'（726 氣墊登陸艇運送戰車上灘；本回合氣墊艇已用於這個重型旅）':h.mud?'（726 氣墊登陸艇越過泥灘潮間帶）':''),u,'在 '+hname(h)+' 一帶偵測到不明部隊登陸');mineCheck(u,h);}
   else if(kind==='drop'){
-    u.acted=true;u.dropped=true;
+    u.acted=true;u.dropped=true;u.dropT=S.turn;
     const heli=u.type==='aas',vb=heli?'機降':'空降',lift=heli?'直升機群':'運輸機群';
     let msg=uname(u)+' '+vb+' '+hname(h);
     const al=atkAF().includes(h),hot=!al&&inZOC(u.side,h),pA=dropAD(h)*(al?.5:1),org=[from.c,from.r]; // 機降到已占領的機場：★攔截機率減半、不會遭落點地面壓制
@@ -347,11 +347,15 @@ function artFire(u,t){
   if(hit)damage(t,1,'砲擊');
   checkInstant();
 }
+// 警察與民防（守方，★推估）：空降或機降落地後 2 個回合內，守方攻擊這個單位 +1——警察與民防就地回報落點、封鎖道路、引導部隊（沒有公開資料可量化，只取最小的一級）。
+// 警察不當作戰部隊：沒有找到法條讓警察整編進作戰序列（只有民防團隊支援軍事勤務）
+const POLICE_ATK=1;
+function policeMod(u,t){return u.side==='def'&&(t.type==='abn'||t.type==='aas')&&t.dropT!=null&&S.turn-t.dropT<=1&&hexOf(t).isl==='TW'?POLICE_ATK:0;}
 function attack(u,t){
   if(isArtShot(u,t))return artFire(u,t);
   const th=hexOf(t);if(th.isl==='TW'||th.isl==='PH')civHit('TW',th,'combat');
   const sup=support(u,t),pen=seaPen(u);
-  const rv=!atSea(u)?riverX(hexOf(u),th):null,mm=matchMod(u,t,th),A=effAtk(u)+sup+pen+mm.n, D=effDef(t)+terrDef(th)+(rv?1:0), x=A-D; // 隔河攻擊：守方防禦 +1
+  const rv=!atSea(u)?riverX(hexOf(u),th):null,mm=matchMod(u,t,th),pol=policeMod(u,t),A=effAtk(u)+sup+pen+mm.n+pol, D=effDef(t)+terrDef(th)+(rv?1:0), x=A-D; // 隔河攻擊：守方防禦 +1
   // 兵力對比 → 攻方壓制的機率 s0；骰子只讓它有限度起伏
   const s0=1/(1+Math.exp(-(x+.6)*.5)),s=Math.max(.02,Math.min(.98,s0)),gk=u.type+'>'+t.type;
   // 固定規則：期望損失依兵力對比算出，整數部分立即損失、零頭累積到之後的戰鬥（不再擲骰）
@@ -360,7 +364,7 @@ function attack(u,t){
   ld=Math.min(2,ld);la=Math.min(2,la);
   if(!ld&&!la){if(takeInt(s,'gnd.f:'+gk)>=1)ld=1;else la=1;}
   const res=ld&&la?'雙方各有損失（守方 −'+stpN(ld)+'、攻方 −'+stpN(la)+'）':ld?'守方失 '+stpN(ld):'攻擊方失 '+stpN(la);
-  log((pen?'搶灘突擊：':'')+uname(u)+' 攻擊 '+hname(th)+' 的 '+TYPES[t.type].n+'：'+A+' 對 '+D+(rv?'（隔著'+rv+'，守方防禦 +1）':'')+(mm.n?'（兵種相剋 '+(mm.n>0?'+':'')+mm.n+'：'+mm.t+'）':'')+'（壓制機率 '+Math.round(s0*100)+'%，固定規則）→ '+res);
+  log((pen?'搶灘突擊：':'')+uname(u)+' 攻擊 '+hname(th)+' 的 '+TYPES[t.type].n+'：'+A+' 對 '+D+(rv?'（隔著'+rv+'，守方防禦 +1）':'')+(mm.n?'（兵種相剋 '+(mm.n>0?'+':'')+mm.n+'：'+mm.t+'）':'')+(pol?'（警察與民防回報落點 +'+pol+'）':'')+'（壓制機率 '+Math.round(s0*100)+'%，固定規則）→ '+res);
   fxq({t:'atk',from:[u.c,u.r],to:[t.c,t.r],hit:ld>0,sea:atSea(u),tsea:atSea(t),direct:true});if(!ld)fxq({t:'txt',at:[t.c,t.r],s:'擋住',col:'def'});
   u.acted=true;u.moved=true;
   const tDead=ld?damage(t,ld):false;
