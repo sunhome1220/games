@@ -39,6 +39,8 @@ function jankOffer(m){
   d.querySelector('#jankNever').onclick=()=>{close();try{localStorage.setItem('tsl-jank','0');}catch(e){}};
 }
 function jankOffer3d(m){ // 3D 下持續卡頓：建議切回 2D（只提醒，不自動切）
+  if(!V3.autoLow&&V3.r&&V3.r.getPixelRatio()>1){ // 先自動把 3D 畫質降到 1 倍像素密度（運算量約降到 1/2～1/4），再觀察一輪；還是卡才問要不要切回 2D
+    V3.autoLow=true;JANK.bad=0;V3.r.setPixelRatio(1);v3Resize();if(typeof toast==='function')toast('3D 畫面不太順，已自動降低 3D 畫質（解析度）',4500);return;}
   if(V3.jankAsked)return;V3.jankAsked=true;JANK.bad=0;
   let d=document.getElementById('jankCard');if(d)d.remove();
   d=document.createElement('div');d.id='jankCard';d.setAttribute('role','status');

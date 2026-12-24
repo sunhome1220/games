@@ -31,6 +31,20 @@ function v3Home(){ // 回到台灣：台中港一帶（和 2D 的「回到台灣
   const h=typeof SPOT!=='undefined'&&TER[SPOT.tcport]?SPOT.tcport:null;
   V3.glide=null;Object.assign(V3.view,{yaw:0,pitch:.95,dist:700});if(h)v3Focus(h);else v3PlaceCam();
 }
+// 視角預設：俯瞰／斜視／低角度（一鍵切換，觸控裝置不用靠右鍵拖曳或雙指旋轉）
+const V3_PRESETS=[['俯瞰',1.4],['斜視',.95],['低角度',.3]];
+function v3Preset(pitch){const v=V3.view,p0=v.pitch,t0=performance.now();V3.glide=null;
+  const step=now=>{const t=Math.min(1,(now-t0)/350);v.pitch=p0+(pitch-p0)*(t*(2-t));v3PlaceCam();v3Wake();if(t<1)requestAnimationFrame(step);};requestAnimationFrame(step);}
+function v3PresetBar(){ // 只在 3D 顯示；放在地圖左上角
+  let d=document.getElementById('v3pre');
+  if(!d){d=document.createElement('div');d.id='v3pre';d.setAttribute('role','group');d.setAttribute('aria-label','3D 視角');
+    d.style.cssText='position:fixed;z-index:16;display:flex;gap:4px;padding:3px;border-radius:8px;background:rgba(20,28,24,.72)';
+    for(const [n,p] of V3_PRESETS){const b=document.createElement('button');b.className='ghost';b.textContent=n;b.style.cssText='color:#fff;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);min-width:0;min-height:30px;padding:2px 8px;font-size:12px';b.onclick=()=>v3Preset(p);d.appendChild(b);}
+    document.body.appendChild(d);}
+  const w=document.querySelector('.mapwrap');
+  if(!V3.on||!w){d.hidden=true;return;}
+  const r=w.getBoundingClientRect();d.hidden=false;d.style.left=Math.max(4,r.left+6)+'px';d.style.top=Math.max(4,r.top+6)+'px';}
+addEventListener('resize',()=>{if(V3.on)v3PresetBar();});
 function v3Resize(){
   if(!V3.r)return;const w=V3.cv.clientWidth,h=V3.cv.clientHeight;if(w<2||h<2)return;
   V3.r.setSize(w,h,false);V3.cam.aspect=w/h;V3.cam.updateProjectionMatrix();v3Wake();
@@ -91,6 +105,7 @@ function v3Loop(now){
 function v3Btn(){
   const b=document.getElementById('btnV3d');if(!b)return;
   b.disabled=!!ULTRA;b.setAttribute('aria-pressed',V3.on?'true':'false');b.classList.toggle('on',V3.on);
+  if(typeof v3PresetBar==='function')v3PresetBar();
   b.title=ULTRA?'極簡畫質不支援 3D':'切換 2D／3D 地圖（3D：左鍵平移、右鍵旋轉傾斜、滾輪縮放；手機雙指縮放旋轉）';
 }
 // 2D ↔ 3D 切換時看同一個地方：2D 畫面中心 ↔ 3D 鏡頭對準點（換算同 focusOwnOnce：捲動像素＝(MX0+地圖x)/EVBW×scrollWidth）
