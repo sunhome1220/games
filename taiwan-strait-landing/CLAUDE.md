@@ -109,7 +109,7 @@
 
 - **配樂與音效**（2026-12-10.07；`js/media/audio.js`）：全部 Web Audio 即時合成（`SFX` 各音效、`musBar` 配樂，緊張度 `musLevel`），隨機只用 `NR()`；動畫進入點 `runFx` 呼叫 `sfxFx(o)`（發射聲，命中聲依 `fxArrive` 延後），`beginPhase` 呼叫 `sndTurn`、結局呼叫 `sndEnd`（背景配樂淡出→`CUE.win`／`CUE.lose` 約 10 秒結局曲走獨立的 `cueBus`，排程期間 `SND.cueOn` 讓 `mBus()` 改回傳它→10.8 秒後配樂淡入）；戰機與直升機用 `sFly`（都卜勒變調＝播放速度與濾波頻率隨徑向速度變化、左右聲道沿動畫起訖點移動、最近時最響；`sfxFx` 以 `fly(src,dst,下限,上限秒)` 傳路徑，`sfx` 播放當下才用 `sPanOf` 算聲道）；直升機旋翼聲是 `sMakeRotor` 預先產生的循環緩衝區。爆炸、砲擊、發射、攔截、落海用 `js/media/sfxbake.js` 的物理模型（衝擊波 `bkFried`、地面反射、回音 `bkEcho`、火箭劈啪 `bkSpikes`），開局後 `sfxBakeStart` 在閒置時逐一預算成緩衝區（`SFXB_LIST`：版本數、產生函式、音量），`sfx` 先試 `sfxBaked`、沒算好才用 `SFX` 即時合成；`SFX_FAR_DLY` 的命中類音效依畫面外距離延後；`sndDuck` 壓低配樂（`SND.duck` 在 `SND.mus` 與輸出之間）。關閉動畫、錄影、`REC.quiet`（任務快轉）時不出聲。要換成真實音檔：在 `SND_FILES` 填名稱→路徑即可（載入失敗退回合成）。設定 `tsl-snd`（all／sfx／off）。
 
-- **平衡調整（2026-12-24，Sean 依試玩回饋明確要求「攻方有勝算但不穩贏，勝率約 35–55%」）**：`killchain.js` `STRIKE_NEED`＝4（共軍火力打擊單組 50%）、`GLOC` 定位率提高；`ai.js` `AI_LAND`（集中登陸）；`optLift` 預設改 '2'（樂觀運力）。驗證工具：Playwright 跑 `window.__score(cfg)` 多種子、在 `beginPhase` 記錄島上攻方綜合戰力。結果（2026 預設 24 場）攻方 10 勝；防空攔截係數（`MSL.pk`）與縱深打擊攔截（`ROCLR.adK`）在電腦對電腦幾乎不影響勝率，瓶頸是登陸量與上岸後的地面戰。
+- **平衡調整（2026-12-24，Sean 依試玩回饋明確要求「攻方有勝算但不穩贏，勝率約 35–55%」）**：`killchain.js` `STRIKE_NEED`＝4（共軍火力打擊單組 50%）、`GLOC` 定位率小幅提高；`ai.js` `AI_LAND`（集中登陸）。Sean 最後選擇「資料維持真實、攻方勝算交給假設情境」：預設 24 場攻方 0 勝、開「加速造艦」13 勝；定位率提高一倍的版本（42%）因作戰參謀判斷失常而不採用。驗證工具：Playwright 跑 `window.__score(cfg)` 多種子、在 `beginPhase` 記錄島上攻方綜合戰力。防空攔截係數（`MSL.pk`）與縱深打擊攔截（`ROCLR.adK`）在電腦對電腦幾乎不影響勝率，瓶頸是登陸量與上岸後的地面戰。
 
 ## 四、測試與工具注意事項
 

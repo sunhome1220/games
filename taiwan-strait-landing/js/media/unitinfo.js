@@ -188,7 +188,7 @@ for(let i=1;i<=6;i++){const s=document.createElement('select');s.id='optMN'+i;s.
 const CFG_IDS=['optMode','optSide','optSpeed','optVSpeed','optT','optPre','optEra','optBuild','optExer','optLift','optMonth','optFxBias','optWiLift','optWiShip','optWiWx','optWiSup',
     'optWiDArms','optWiLocal','optWiAllies','optPreDiplo','optPreDeploy','optReact','optNavy','optPenghu','optPrepos','optFx','optAlly','optAirGen','optAirModel','optEW',
     'optNews','optVoice','optFxSpd','optTerm','optAxN','optAxC','optAxP','optAD1','optAD2','optAD3','optMN1','optMN2','optMN3','optMN4','optMN5','optMN6','optSubCtl','optSubMisD','optSubMisA','optIntel','optStaff'];
-const DEFAULT_CFG={optMode:'play',optSide:'atk',optSpeed:'1',optVSpeed:'2',optT:'8',optPre:'0',optEra:'2026',optBuild:'exercise',optExer:'small',optLift:'2',optMonth:'4',optFxBias:'0',
+const DEFAULT_CFG={optMode:'play',optSide:'atk',optSpeed:'1',optVSpeed:'2',optT:'8',optPre:'0',optEra:'2026',optBuild:'exercise',optExer:'small',optLift:'1',optMonth:'4',optFxBias:'0',
     optWiLift:'0',optWiShip:'0',optWiWx:'0',optWiSup:'0',optWiDArms:'0',optWiLocal:'0',optWiAllies:'0',optPreDiplo:'auto',optPreDeploy:'auto',optReact:'auto',optNavy:'auto',optPenghu:'auto',
     optPrepos:'auto',optFx:'interest',optAlly:'ai',optAirGen:'mixed',optAirModel:'bvr',optEW:'mid',optNews:'1',optVoice:'0',optFxSpd:'1',optTerm:'plain',optAxN:'0',optAxC:'0',optAxP:'1',optAD1:'auto',optAD2:'auto',optAD3:'auto',optMN1:'auto',optMN2:'auto',optMN3:'auto',optMN4:'auto',optMN5:'auto',optMN6:'auto',optSubCtl:'auto',optSubMisD:'auto',optSubMisA:'auto',optIntel:'full',optStaff:'1'};
 $('#btnStart').onclick=()=>{if(!$('#btnStart').disabled)startGame();};
