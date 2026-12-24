@@ -20,7 +20,7 @@ function support(u,t){
   for(const h of ring2(hexOf(t)))for(const f of unitsAt(h.k))if(f!==u&&f.side===u.side&&!isMsl(f)&&!isFixT(f)&&!(h.isl==='CN'))n++;
   return Math.min(2,n);
 }
-const canSail=u=>u.type==='ff'||u.type==='hk'||u.type==='psub'||u.type==='ssn'||u.type==='csg'||(u.side==='atk'&&(u.type==='amph'||u.type==='mar'||u.type==='arm'||u.type==='dd'||u.type==='cv'||u.type==='cvy'||u.type==='lst'||u.type==='ro'||(u.type==='aas'&&!!u.ship)));
+const canSail=u=>u.type==='ff'||u.type==='cga'||u.type==='hk'||u.type==='psub'||u.type==='ssn'||u.type==='csg'||(u.side==='atk'&&(u.type==='amph'||u.type==='mar'||u.type==='arm'||u.type==='dd'||u.type==='ccg'||u.type==='cv'||u.type==='cvy'||u.type==='lst'||u.type==='ro'||(u.type==='aas'&&!!u.ship)));
 function canEmbark(u,h){
   if(u.type==='ff'||u.type==='hk')return h.t==='port'&&unitsAt(h.k).every(x=>x.side===u.side);
   if(u.type==='psub')return h.t==='port'&&h.isl==='CN';

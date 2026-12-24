@@ -61,6 +61,8 @@ const TYPES={
   ssm:{n:'岸置反艦飛彈',s:'飛彈',atk:0,def:1,mv:kmH(80),hp:2},
   hmr:{n:'海馬士火箭砲（HIMARS）',s:'海馬士',atk:0,def:1,mv:kmH(80),hp:2},
   mlrs:{n:'雷霆2000多管火箭',s:'雷霆',atk:0,def:1,mv:kmH(80),hp:2},
+  cga:{n:'海巡艦隊（海洋委員會海巡署）',s:'海巡',atk:0,def:1,mv:kmH(120),hp:2},
+  ccg:{n:'海警與海上民兵船隊',s:'海警',atk:0,def:1,mv:kmH(120),hp:2},
   dd:{n:'共軍護航艦',s:'護航',atk:2,def:1,mv:kmH(120),hp:2},
   cv:{n:'共軍航艦群',s:'航艦',atk:0,def:2,mv:kmH(120),hp:3},
   csg:{n:'美軍航艦打擊群',s:'美航艦',atk:0,def:3,mv:kmH(120),hp:3},

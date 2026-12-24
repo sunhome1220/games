@@ -75,11 +75,15 @@ function placeShips(){
   ports.forEach(h=>nbrs(h.c,h.r).forEach(n=>nbrs(n.c,n.r).filter(x=>x.t==='sea'&&x.c>h.c&&!seaC.includes(x)).forEach(x=>seaC.push(x)))); // 第二圈外海格
   seaC.slice().forEach(h=>nbrs(h.c,h.r).filter(x=>x&&x.t==='sea'&&!seaC.includes(x)).forEach(x=>seaC.push(x))); // 第三圈：讓最多 16 個棋子有位置
   for(let i=0;i<nd&&i<seaC.length;i++){const h=seaC[i];if(unitsAt(h.k).length<STACK_MAX)S.units.push(mkUnit('atk','dd',h.k,{}));}
+  // 海警與海上民兵船隊（★推估）：CSIS 估計中國海警有 150 艘以上遠洋船與 400 艘以上小船（遠多於台灣海巡），海上民兵無可靠現行數字；2 個棋子代表東部戰區沿岸分到的一部分，
+  // 任務是封控、檢查、護航與偵察，不載飛彈與防空；與守方海巡艦隊對稱（不另增攻方戰力）
+  if(!(typeof MISSION!=='undefined'&&MISSION)){let n=0;for(const h of seaC.slice(nd)){if(n>=2)break;if(unitsAt(h.k).length<STACK_MAX){S.units.push(mkUnit('atk','ccg',h.k,{}));n++;}}}
   // 共軍航艦群在台灣東側海域活動
   CV_START.slice(0,Math.min(3,P.plaCV)).forEach(([lo,la],ci)=>{const [c,r]=llToRC(lo,la),h=TER[K(c,r)];if(h&&h.t==='sea'&&canStack({side:'atk'},
       h.k)){const cvU=mkUnit('atk','cv',h.k,{});cvU.cvi=ci;cvU.wmag=CVW.PLA[ci].mag;S.units.push(cvU);spawnEscorts(cvU,ESC_PLA,'atk');}});
   psubSpawn(); // 共軍潛艦：開戰前已出港布署
   heliSpawn(); // 陸軍攻擊直升機旅：放在駐地
+  cgaSpawn(); // 海巡艦隊（2 個棋子，無飛彈）
   rocFleetsSpawn(); // 台灣海軍：6 個艦隊在母港（組成依年份）
   // 潛艦：劍龍級 2 艘（海龍、海虎，左營）＋海鯤（依年份）。高雄、花蓮港出港（隱蔽、魚雷有限，回港才能補彈）
   const pref=[SPOT.hualien,SPOT.kaohsiung],hkp=Object.values(TER).filter(h=>h.isl==='TW'&&h.t==='port'&&S.owner[h.k]==='def').map(h=>h.k).sort((x,y)=>((pref.indexOf(x)+1)||9)-((pref.indexOf(y)+1)||9));
