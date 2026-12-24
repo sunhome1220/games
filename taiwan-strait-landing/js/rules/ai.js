@@ -225,6 +225,8 @@ async function aiAtkAshore(u,C){const {h}=C;
   return false;
 }
 // 電腦攻方：在海上或大陸的部隊選登陸點、出航、渡海
+// AI_LAND（2026-12-24）：集中登陸。fr＝旁邊每個友軍單位的加分倍數（原本 1，分散成各自孤立的灘頭，被守方裝甲旅逐一擊破）；prep＝選在火力準備地段 20 km 內的加分
+const AI_LAND={fr:3,prep:4};
 async function aiAtkAdvance(u,C){const {h}=C;
   let goals;
   if(u.type==='arm'){
@@ -236,11 +238,11 @@ async function aiAtkAdvance(u,C){const {h}=C;
   const rc=reach(u);
   let best=null,bs=1e9;
   // 選登陸點：擴大到離目標 10 格內，優先選守軍少的灘頭（2 格內守方兵力越多越差），同一批部隊集中在相鄰灘頭
-  const defs=aiView('atk').filter(e=>e.side==='def'&&onTW(e)&&!isMsl(e)&&aiAlive(e));
+  const defs=aiView('atk').filter(e=>e.side==='def'&&onTW(e)&&!isMsl(e)&&aiAlive(e)),prep=u.type==='arm'?[]:prepSector();
   for(const [k,v] of rc){
     if(v.kind!=='land')continue;if(TER[k].isl!=='TW'&&TER[k].isl!=='PH')continue;const md=minD(k,goals);if(md>kmH(200))continue; // 只登陸台灣本島與澎湖（不會「登陸」回大陸海岸）
     const dS=defs.reduce((a,e)=>a+(hd(hexOf(e),TER[k])<=kmH(40)?e.hp:0),0);
-    const s=md*.5+aiEnemyAdj(k,'atk')*1.5+dS*.25-Math.min(friendAdj(k,'atk'),3)+(aiOpp('atk',k,v)?4:0)+HJ(k)*.3;if(s<bs){bs=s;best=k;} // 強攻有守軍的灘頭：多扣 4（寧可選沒人守的灘頭，沒有才強攻）
+    const s=md*.5+aiEnemyAdj(k,'atk')*1.5+dS*.25-Math.min(friendAdj(k,'atk'),3)*AI_LAND.fr+(prep.some(p=>hd(p,TER[k])<=kmH(20))?-AI_LAND.prep:0)+(aiOpp('atk',k,v)?4:0)+HJ(k)*.3;if(s<bs){bs=s;best=k;} // 強攻有守軍的灘頭：多扣 4（寧可選沒人守的灘頭，沒有才強攻）
   }
   if(best){doMove(u,best,'land');render();await sleep(340);return true;}
   if(h.t==='sea'&&await aiTryAttack(u,0))return true;

@@ -37,7 +37,7 @@ function landPlan(u){
   const recs=new Set(lands.slice(0,2).map(x=>x.k));if(drops.length&&drops[0].dS<=3)recs.add(drops[0].k);
   // 要標示／列出的登陸格：2 個港口＋4 個其他，依評分排序
   const shown=lands.filter(x=>x.t.t==='port').slice(0,2).concat(lands.filter(x=>x.t.t!=='port').slice(0,4)).sort((a,b)=>a.sc-b.sc);
-  return {rc,sh,ro,lands,drops,recs,shown,nameOf,dropsShown:drops.slice(0,3),label:(x,kind)=>(recs.has(x.k)?'★推薦 ':'')+(kind==='drop'?'空降':nameOf(x))+'・'+defTxt(x.dS)};
+  return {rc,sh,ro,lands,drops,recs,shown,nameOf,dropsShown:drops.slice(0,3),label:(x,kind)=>(recs.has(x.k)?'★推薦 ':'')+(kind==='drop'?'空降':nameOf(x))+'・'+defTxt(x.dS)+(kind==='drop'?'・損失約 '+dropEst(u,x.t).pct+'%':'')};
 }
 function landTagsSVG(){
   if(!S||!S.started||S.over||S.phase!=='atk'||S.mode||!landTipsOn()||!humanTurn())return '';
@@ -79,4 +79,17 @@ function stSeaRisk(u,h,st){
   if(!r.src.length){st.push('預估損耗：守方現有的反艦飛彈（岸置、空射）目前打不到這艘船；潛艦、無人艇與水雷不在預估內。');return;}
   const e1=Math.round(r.ev*10)/10;
   st.push('預估損耗（守方下一階段全部集火這艘船的期望值，推估）：'+r.src.join('、')+'，共 '+r.msl+' 枚來襲（已計入艦隊防空攔截與尋標命中率），預估命中約 '+e1+' 枚'+(plainT()?'（約損失 '+Math.min(100,Math.round(100*r.ev/mhpOf(t)))+'% 戰力）':'（約 −'+e1+' 步，船現有 '+t.hp+' 步）')+(t.ship||u!==t?'；船沉了船上的部隊一併損失':'')+'。潛艦、無人艇、水雷不在預估內。');
+}
+
+// 空降／機降落地前的預估損失（2026-12-24）：與 doMove 的 drop 同一套公式——運輸機群被攔截的機率 dropAD（×整批 1 步）＋落點在守方控制區內時 50% 遭地面火力壓制（1 步），取期望值
+function dropEst(u,h){
+  const al=atkAF().includes(h),hot=!al&&inZOC(u.side,h),pA=dropAD(h)*(al?.5:1),ev=pA+(hot?.5:0);
+  return {pA,hot,ev,pct:Math.min(100,Math.round(100*ev/Math.max(1,u.hp)))};
+}
+// 登陸前的補給預估：再上岸一個旅之後，島上需要補給的部隊數是否超過補給容量（超過會每回合損耗戰力）
+function stLandEst(u,h,st){
+  if(!S||!S.started||u.side!=='atk'||!(isBde(u)||isAirT(u))||onTW(u)||u.dropped)return;
+  if(!(u.ship||isAirT(u)))return;
+  const sp=supply(),n=sp.used+1,cap=S.sup?S.sup.total:4; // 還沒結算過補給時用開局庫存 4（sealift.js resolveSupply 的 stock 預設）
+  st.push('登陸後補給（預估）：島上需要補給的部隊 '+sp.used+' → '+n+'，補給容量約 '+cap+'（最近一次補給結算）'+(n>cap?'——容量不足，上岸部隊每回合會因缺彈缺油損耗戰力':'——足夠')+'。');
 }

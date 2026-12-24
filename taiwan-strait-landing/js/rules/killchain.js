@@ -30,7 +30,8 @@ function locateP(t,kind){
 //   城市 ×0.5（建築與平民遮蔽）、城鎮 ×0.75（城市的一半）、山地 ×0.5（林木與地形）、夜間 ×0.7、雲雨或颱風 ×0.6
 //  與敵軍接觸（同格或相鄰格有敵方地面部隊，或相鄰海上有攻方登陸船團——灘頭火力準備時守軍在監視範圍內）：前線部隊集中作戰、被偵察與無人機持續盯住，定位 35%
 //  已知位置：開戰頭 2 個回合仍在平時駐地或預構陣地（開戰時的位置，沒移動過）——多年情監偵早已掌握，定位 25%；第 3 回合起部隊已轉入野戰與備用陣地，恢復隱蔽
-const GLOC={ctl:{atk:.05,mid:.03,def:.015},city:.5,town:.75,mtn:.5,night:.7,wx:.6,contact:.35,known:.25,knownT:2};
+// 2026-12-24 調整（Sean 依試玩要求，★推估）：接觸 .35→.6（灘頭上空有無人機與前進觀測持續盯住接戰中的守軍）、已知駐地 .25→.4、隱蔽中每營 攻方制空 .05→.15、均勢 .03→.1（守方制空不變）
+const GLOC={ctl:{atk:.15,mid:.1,def:.015},city:.5,town:.75,mtn:.5,night:.7,wx:.6,contact:.6,known:.4,knownT:2};
 const isGnd=u=>!!u&&!isLch(u)&&!isShip(u)&&!atSea(u)&&CPW[u.type]!==undefined;
 const isFixT=u=>!!u&&(u.type==='heli'||u.type==='sam'); // 留在原地、不參與地面戰鬥的棋子
 const isLocG=u=>isGnd(u)||isFixT(u); // 要先定位才打得到（地面旅、疏散中的攻擊直升機）
@@ -104,12 +105,15 @@ function fireMissile(m,t){
   else log('反艦飛彈未命中（'+lastTxt()+'）');
   checkInstant();
 }
+// 共軍火力打擊包對「已定位」目標的基礎門檻（pNeed：5＝33%、4＝50%）。2026-12-24 由 5 調為 4（Sean 依試玩要求提高單包命中率）：一包＝4 枚短程彈道飛彈、8 枚制導火箭或一批精準炸彈，
+// 已經定位到營級目標時，一包打掉一步的機率 ★推估 50%；城市、山地仍 +1 門檻。守方空軍與艦載機對地打擊不變。
+const STRIKE_NEED=4;
 function strike(t,wp){ // wp：玩家在確認面板指定的火力（電腦與其他呼叫端不傳＝自動）
   if(window.__st)window.__st.push(t.type);
   const mv=intelMoved('atk',t),h=mv||hexOf(t),soft=!covered(h)&&!(t.type==='ssm'||t.type==='hmr'||t.type==='mlrs')||atSea(t),pk=fireTake(h,soft,false,wp);if(!pk)return false;S.stats.fire++;civHit('TW',h,'strike');
   if(mv){fxq({t:'air',at:[h.c,h.r],hit:false,tsea:h.t==='sea',org:orgPick('pla'),k:pk.hs?'hs':pk.k==='g'?'cm':'bm'});log('火力打擊 '+hname(h)+'：目標已轉移，打到空的陣地（情報圖上的位置已過時）');checkInstant();return;} // 真實情報模式：紀錄的位置已不是目標所在（PR 3-3）
   const mob=isLch(t); // 機動發射車：先過殺傷鏈（定位與時效）
-  const need=Math.min(6,Math.max(2,5+terrCover(h)-((S.mods.strikeEase&&S.mods.strikeEase[S.turn])||0)));
+  const need=Math.min(6,Math.max(2,STRIKE_NEED+terrCover(h)-((S.mods.strikeEase&&S.mods.strikeEase[S.turn])||0)));
   if(mob&&lchFound(t,pk.k==='g'?'cm':'bm')<=0){
     fxq({t:'air',at:[t.c,t.r],hit:false,tsea:false,org:orgPick('pla'),k:pk.hs?'hs':pk.k==='g'?'cm':'bm'});
     log('火力打擊 '+hname(h)+'：'+(t.revealed?'發射車已轉移，打到空的陣地':'沒有找到（或已打過所有找到的）真正發射車，打中誘餌與空車')+'（'+t.locL.txt+'；本階段找到的車都已打過；推估）');checkInstant();return;}
