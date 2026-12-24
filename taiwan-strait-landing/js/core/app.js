@@ -265,7 +265,7 @@ function thFold(open){const t=document.querySelector('.theater');t.classList.tog
 $('#btnThFold').onclick=()=>thFold(document.querySelector('.theater').classList.contains('collapsed'));
 $('#btnThWide').onclick=()=>{const t=document.querySelector('.theater');t.classList.toggle('wide');$('#btnThWide').textContent=t.classList.contains('wide')?'縮小戰區圖':'放大戰區圖';};
 /* ---------- map zoom and fullscreen ---------- */
-let ZOOM=3;const ZMIN=.8,ZMAX=10,ZDEF=3,ZB=2; // 最大 1000%、預設 300%（10 km 格子放大看得清楚）。ZB：整體實際尺寸倍率（2026-11-18.46 起 ×2；顯示的百分比範圍不變，地圖與棋子實際畫得大一倍）
+let ZOOM=3;const ZMIN=.4,ZMAX=10,ZDEF=3,ZB=2; // 最大 1000%、預設 300%（10 km 格子放大看得清楚）。ZB：整體實際尺寸倍率（2026-11-18.46 起 ×2；顯示的百分比範圍不變，地圖與棋子實際畫得大一倍）
 function setZoom(z,recenter,anc){liveCancel(); // anc＝{fx,fy,px,py}：縮放後讓內容上的 (fx,fy)（占全圖比例）留在視窗內的 (px,py)——以手指中點或游標為錨點，像 Google 地圖
   const w=document.querySelector('.mapwrap'),m=$('#map'),old=ZOOM,fs=document.body.classList.contains('mapfs');
   const fx=(w.scrollLeft+w.clientWidth/2)/Math.max(1,w.scrollWidth),fy=(w.scrollTop+w.clientHeight/2)/Math.max(1,w.scrollHeight);
@@ -285,7 +285,7 @@ function setZoom(z,recenter,anc){liveCancel(); // anc＝{fx,fy,px,py}：縮放�
   if(anc){w.scrollLeft=anc.fx*w.scrollWidth-anc.px;w.scrollTop=anc.fy*w.scrollHeight-anc.py;}
   else{const cx=recenter?ox:fx,cy=recenter?oy:fy;w.scrollLeft=cx*w.scrollWidth-w.clientWidth/2;w.scrollTop=cy*w.scrollHeight-w.clientHeight/2;}
   const t=Math.round(ZOOM*100)+'%';$('#zLabel').textContent=t;$('#fsZ').textContent=t;
-  if(old!==ZOOM&&!fs)try{localStorage.setItem('tsl-zoom2',String(ZOOM));}catch(e){}
+  if(old!==ZOOM&&!fs)try{localStorage.setItem('tsl-zoom3',String(ZOOM));}catch(e){}
 }
 // 把地圖捲到某一格置中（維持縮放）；3D 時移動鏡頭。關卡用來在開局對準主角（例如美軍航艦）
 function mapCenterK(k){
@@ -316,7 +316,7 @@ function zoomLive(z,anc){
 const zoomNow=()=>LIVE?LIVE.z:ZOOM;
 document.querySelectorAll('.zb').forEach(b=>b.addEventListener('click',()=>{const w=document.querySelector('.mapwrap'),r=w.getBoundingClientRect();zoomLive(zoomNow()*Math.pow(1.25,+b.dataset.z),liveAnchor(r.left+w.clientLeft+w.clientWidth/2,r.top+w.clientTop+w.clientHeight/2));})); // 每按一次 ×1.25（最大 1000% 不用按太多次）
 $('#btnLoc').onclick=()=>setZoom(ZOOM,true); // 回到台灣：維持目前縮放，把地圖捲回遊戲區中央
-$('#zLabel').onclick=()=>setZoom(ZDEF,true);$('#fsZ').onclick=()=>setZoom(ZDEF,true);
+$('#zLabel').onclick=()=>setZoom(fitZoom(),true);$('#fsZ').onclick=()=>setZoom(ZDEF,true);
 (function(){
   const w=document.querySelector('.mapwrap');
   // 錨點：視窗內 (cx,cy)（client 座標）對應的內容位置
@@ -459,6 +459,11 @@ $('#btnAssist').onclick=assistClick;$('#fsAssist').onclick=assistClick;$('#mbAss
 $('#mbEnd').onclick=()=>$('#btnEnd').click();$('#mbStrike').onclick=()=>$('#btnStrike').click();
 function reset(){newState();readSetup();render();renderWizard();}
 loadSetup();
-try{const z=+localStorage.getItem('tsl-zoom2');if(z)ZOOM=Math.max(ZMIN,Math.min(ZMAX,z));}catch(e){} // 改用新的儲存鍵：所有人先回到預設 300%
+// 預設縮放：讓整個遊戲範圍（台灣、海峽、澎湖與大陸沿岸集結區）剛好放進地圖視窗，不再一開局就是 300% 只看到一小塊（2026-12-24）。
+// 縮放 1／ZB 時遊戲範圍的寬剛好填滿視窗；視窗高度被限制在螢幕的 86%，所以取寬、高兩邊都放得下的那個倍率
+function fitZoom(){const w=document.querySelector('.mapwrap'),ww=(w&&(w.clientWidth||w.parentElement.clientWidth))||innerWidth,h1=ww*VBH/VBW,cap=innerHeight*.86;
+  const fit=Math.min(1/ZB,cap/(h1*ZB));return Math.max(ZMIN,Math.min(.6,fit*(innerWidth>=960?1.3:1)));} // 桌機多放大 30%：台灣全島仍完整在視窗內，棋子不致太小
+ZOOM=fitZoom();
+try{const z=+localStorage.getItem('tsl-zoom3');if(z)ZOOM=Math.max(ZMIN,Math.min(ZMAX,z));}catch(e){} // 新的儲存鍵（tsl-zoom3）：先前存的 300% 一律作廢，回到「完整戰區」
 reset();setZoom(ZOOM,true);
 addEventListener('resize',()=>{if(!document.body.classList.contains('mapfs'))setZoom(ZOOM);});
