@@ -761,7 +761,8 @@ add('真實情報模式：玩家只能打情報圖上的目標（看不到的、
   r.push([await p.evaluate(()=>S.intelMode==='fog'),'沒有 ?debug=1 也能開真實情報模式']);
   r.push([await adv(p,2)==='ok','推到第 2 回合攻方階段']);
   const v=await p.evaluate(async()=>{const M=S.intel.atk,o={};
-    const hid=S.units.find(u=>u.side==='def'&&u.hp>0&&!M[u.id]&&canHitSub(u)&&!(u.ship&&atSea(u))); // 攻方完全看不到的守軍
+    let hid=S.units.find(u=>u.side==='def'&&u.hp>0&&!M[u.id]&&canHitSub(u)&&!(u.ship&&atSea(u))); // 攻方完全看不到的守軍
+    if(!hid){hid=S.units.find(u=>u.side==='def'&&u.hp>0&&isLocG(u)&&!isMsl(u)&&canHitSub(u)&&!(u.ship&&atSea(u))&&!S.units.some(x=>x!==u&&x.side==='def'&&x.c===u.c&&x.r===u.r));if(hid)delete M[hid.id];} // 2026-12-24 定位率提高後，第 2 回合可能每支守軍都已被看到：挑一支獨佔一格的，從情報圖拿掉再測
     if(hid){S.mode='strike';S.atkPend=null;S.sel=null;await mapClickAt({k:K(hid.c,hid.r),id:hid.id});o.hid={pend:!!S.atkPend,sel:S.sel===hid,strk:strikeable(hid)};S.mode=null;S.atkPend=null;S.sel=null;}
     const st=Object.values(M).find(x=>x.lv==='stale'&&S.units.some(u=>u.id===x.id)); // 過時標記：點了選不到真實單位
     if(st){const u=S.units.find(x=>x.id===st.id);S.mode='strike';await mapClickAt({k:K(st.c,st.r),id:st.id});o.st={pend:!!S.atkPend,sel:S.sel===u};S.mode=null;S.atkPend=null;S.sel=null;}

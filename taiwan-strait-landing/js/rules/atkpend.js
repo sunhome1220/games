@@ -35,7 +35,7 @@ function atkInfo(P){if(P&&P.lam&&!P._in){P._in=1;try{return lamWrap(P,()=>atkInf
   const found=kind==='af'?afCap(T.k)>0:(!mob||lchFound(t,'bm')>0)&&(!isLocG(t)||gFound(t)>0);
   const dry={F:{...(S.fpk||{g:S.fire,s:0,r:0})},fire:S.fire},rs=adSnap(h),cap0=adChLeft(h),ps=[],ws={g:0,s:0,r:0};let sv=0,tot=0,hs=0;
   try{
-    const need=kind==='af'?(S.sead?4:5):Math.min(6,Math.max(2,5+terrCover(h)-((S.mods.strikeEase&&S.mods.strikeEase[S.turn])||0)));
+    const need=kind==='af'?(S.sead?4:5):Math.min(6,Math.max(2,STRIKE_NEED+terrCover(h)-((S.mods.strikeEase&&S.mods.strikeEase[S.turn])||0)));
     for(let i=0;i<nw;i++){const pk=fireTake(h,soft,false,wp,dry);if(!pk)break;ws[pk.k]++;if(pk.hs)hs++;
       const PM=kind==='af'?pkgMod(pk,h,null):pkgMod(pk,h,t),n=pk.n||0;
       if(n){sv+=n*PM.m;tot+=n;}
