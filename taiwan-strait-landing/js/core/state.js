@@ -47,7 +47,7 @@ function newState(){
 }
 const hexOf=u=>TER[K(u.c,u.r)];
 const isMsl=u=>u.type==='ssm'||u.type==='ff'||u.type==='hmr'||u.type==='mlrs';
-const isShip=u=>u.type==='dd'||u.type==='ff'||u.type==='hk'||u.type==='psub'||u.type==='ssn'||u.type==='cv'||u.type==='csg'||!!SHIPW[u.type]||u.type==='cvy'||u.type==='fob'||u.type==='lst'||u.type==='ro'; // 補給船團與灘頭補給站不是作戰部隊，不計入兵力
+const isShip=u=>u.type==='dd'||u.type==='cga'||u.type==='ccg'||u.type==='ff'||u.type==='hk'||u.type==='psub'||u.type==='ssn'||u.type==='cv'||u.type==='csg'||!!SHIPW[u.type]||u.type==='cvy'||u.type==='fob'||u.type==='lst'||u.type==='ro'; // 補給船團與灘頭補給站不是作戰部隊，不計入兵力
 const isSup=u=>u.type==='cvy'||u.type==='fob';
 const kCR=k=>{const h=TER[k];if(h)return h;const [c,r]=String(k).split(',').map(Number);return {c,r};}; // 格代碼→座標（比對數字比每個單位都組字串快）
 const unitAt=k=>{const h=kCR(k);return S.units.find(u=>u.c===h.c&&u.r===h.r);};
@@ -132,6 +132,14 @@ function rocFleetsSpawn(){
   for(const F of ROCF){const k0=SPOT[F.home],h=k0&&TER[k0]&&unitsAt(k0).length<STACK_MAX?TER[k0]:placeNear(k0,x=>x.t==='sea'&&hd(x,TER[k0])<=kmH(40)&&unitsAt(x.k).length<STACK_MAX)||placeNear(k0,x=>x.isl==='TW'&&x.t==='port'&&unitsAt(x.k).length<STACK_MAX);if(!h)continue; // 母港已滿：停在港外相鄰海域
     const u=mkUnit('def','ff',h.k,{});u.fl={id:F.id,n:F.n,s:F.s,w:F.w||1,m:F.m(y).filter(([,c])=>c>0).map(x=>x.slice())};const A=fleetAgg(u);u.hp=A.hp;u.mhp=A.hp;u.mag={ad:A.ad,asm:A.asm,lam:0};S.units.push(u);n+=F.w||1;ships+=A.hp;}
   n=rnd3(n);S.pools.rocNavy=n;S.p0.rocNavy=n;S.rocShips0=ships;
+}
+// 海巡艦隊（★推估）：海巡署約 1.26 萬人，千噸級以上約 10 艘、其餘為數十到數百噸的小艦艇（審計報告 115 艘中只有 12 艘滿編）。《國防法》第 4 條與 2021 年「海巡兵力戰時運用規劃」
+// 允許戰時納入作戰序列，任務是監偵、搜救、船舶管制；沒有公開資料顯示會大規模裝反艦飛彈（2025 漢光只試裝安平級），所以棋子沒有飛彈與防空，只是海上偵察哨與會被打的目標。
+// 2 個棋子分北（基隆）、南（高雄）；不計入海軍艦隊數（rocNavy），不改變飛彈與勝負計算
+function cgaSpawn(){
+  if(typeof MISSION!=='undefined'&&MISSION)return; // 關卡挑戰有固定的開局編組（航艦對決等），不加海巡與海警
+  for(const id of ['keelung','kaohsiung']){const k0=SPOT[id];if(!k0||!TER[k0])continue;
+    const h=placeNear(k0,x=>x.t==='sea'&&hd(x,TER[k0])<=kmH(40)&&unitsAt(x.k).length<STACK_MAX);if(h)S.units.push(mkUnit('def','cga',h.k,{}));}
 }
 // 開戰前海軍部署：east＝疏散到花蓮、台東外海；disperse＝母港附近 2 格內外海；戰略突襲時只有快艇隊來得及出港
 // 澎湖守備方針：堅守／開戰前增援（玉山艦）／棄守

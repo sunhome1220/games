@@ -420,6 +420,8 @@ function stNaval(u,h,st){
     st.push('艦載機 '+Math.round(c.i<0?S.air.usF[c.ui]:S.air.cvF[c.i])+' 架（每回合約 '+Math.round(c.sor)+' 架次，作戰半徑約 '+kmOf(c.w.r)+' km）、'+c.nm+' '+Math.max(0,u.wmag||0)+
         ' 枚（射程 '+kmOf(c.w.asmR)+' km，對艦打擊距離 '+kmOf(c.w.r+c.w.asmR)+' km）'+(sp?'；本回合任務：制空 '+Math.round(sp[0]*100)+'%、對艦 '+Math.round(sp[1]*100)+'%、對地 '+Math.round(sp[2]*100)+'%':''));
       }}
+  if(u.type==='cga')st.push('海巡署艦艇（千噸級約 10 艘、其餘為小艦艇）：戰時依《國防法》第 4 條納入作戰序列，任務是監偵、搜救與船舶管制；沒有飛彈與防空，只是海上哨與會被打的目標（★推估）');
+  if(u.type==='ccg')st.push('中國海警與海上民兵船隊：負責封控、檢查、護航與偵察；沒有飛彈與防空，貼近船團移動（★推估）');
   if(u.fl){const A=fleetAgg(u);st.push('組成：'+fleetTxt(u)+'；防空涵蓋 '+kmOf(A.adR)+' km、反艦飛彈（'+fleetWn(u)+'）射程 '+kmOf(A.asmR)+' km，每艘每次齊射 '+FLEET_PER+' 枚');}
   if(u.type==='dd'){const a=SHIPW.d52,b=SHIPW.f54; // 護航艦棋子＝052D＋054A 一對（2 步＝2 艘）：列出各艘的數字，加起來就是這個棋子的防空（DDW）
     st.push('組成：052D＋054A 各 1 艘（2 步＝2 艘，受損 1 步少一艘）：052D 防空彈 '+a.ad+' 枚、涵蓋 '+kmOf(a.adR)+' km、同時接戰 '+a.chan+' 枚；054A 防空彈 '+b.ad+' 枚、涵蓋 '+kmOf(b.adR)+' km、同時接戰 '+b.chan+' 枚；合計 '+(a.ad+b.ad)+' 枚、同時接戰 '+(a.chan+b.chan)+' 枚（目前防空彈 '+Math.round(u.mag?u.mag.ad:0)+'）。這個棋子只負責防空，反艦飛彈（鷹擊-18／鷹擊-83）不列入。');}

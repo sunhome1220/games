@@ -177,7 +177,7 @@ async function aiAtkCarrier(u,C){const {h}=C;
 }
 // 電腦攻方：護航棋子貼近己方船團，沒有船團時退回大陸港口待命
 async function aiAtkEscort(u,C){const {h}=C;
-  if(u.type==='dd'){ // 護航艦：貼近己方船團，否則朝登陸區靠攏
+  if(u.type==='dd'||u.type==='ccg'){ // 護航艦（海警與民兵船隊同樣貼近船團）：貼近己方船團，否則朝登陸區靠攏
     const tr=S.units.filter(x=>x.side==='atk'&&x!==u&&!isShip(x)&&atSea(x)),goals=tr.length?tr.map(x=>K(x.c,x.r)):terList('cnPorts',h=>h.t==='port'&&h.isl==='CN').map(h=>h.k); // 護航的任務是護送：海上沒有己方運輸船時，退回大陸港口外海待命（不再單獨堆在敵方射程內的登陸區），運輸船出航後再跟上
     const rc=reach(u);let best=null,bs=minD(h.k,goals)+ssmThreat(h.k)*.6;
     for(const [k,v] of rc){if(v.kind!=='sail')continue;const s=minD(k,goals)+ssmThreat(k)*.6+HJ(k)*.3-(tr.some(x=>hd(TER[k],hexOf(x))<=kmH(40))?.8:0);if(s<bs-.2){bs=s;best=k;}}
@@ -432,7 +432,7 @@ async function aiDef(){
   if(vol){render();await sleep(Math.min(1800,500+vol*110));} // 守方飛彈一起齊射
   if(scoot.length){for(const [m,k] of scoot)if(alive(m)&&!m.moved){doMove(m,k,'move');m.revealed=!!(m.mT&&S.turn<m.mT);}render();await sleep(300);}
   const pri={tank:0,res:1,inf:2};
-  const order=S.units.filter(u=>u.side==='def'&&!isMsl(u)&&!u.ally).sort((a,b)=>pri[a.type]-pri[b.type]);
+  const order=S.units.filter(u=>u.side==='def'&&!isMsl(u)&&!u.ally&&u.type!=='cga').sort((a,b)=>pri[a.type]-pri[b.type]);
   for(const u of order){if(S.over)return;if(alive(u))await aiDefUnit(u);}
 }
 // 守方電腦調兵：只靠看得到的情報（海上船團位置）判斷威脅方向；船團尚未出海時北部與中部都有可能，兵力平均分配，不會預知攻方計畫
