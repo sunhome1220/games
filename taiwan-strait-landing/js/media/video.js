@@ -152,10 +152,12 @@ async function mapImage(opt){ // 把目前地圖轉成圖片（太大時逐步�
 }
 /* ---------- 十秒精華影片：每回合存一張縮圖，結束時挑 6 張以內的重點場景，合成 720×1280 直式影片（標題 1.2 秒＋重點場景＋結局 2 秒＝10 秒） ---------- */
 const HL={shots:[],pend:[]};
+const HL_ON=false; // 十秒精華影片暫時關閉：每回合要把整張地圖轉成圖片，會拖慢遊戲（曾量到 8 fps）；改成 true 即可恢復（按鈕與每回合存圖都會一起回來）
 function hlCount(turn){let sunk=0,lost=0,land=0;S.log.forEach(l=>{if(l.t!==turn)return;const m=String(l.msg);
   if(/（攻方）.*被(殲滅|擊沉)/.test(m))sunk++;else if(/（守方）.*被(殲滅|擊沉)/.test(m))lost++;
   if(/搶灘|占領|空降/.test(m))land++;});return {sunk,lost,land};}
 function captureHL(tag,end){
+  if(!HL_ON)return;
   if(S.sim||S.video||S.rec||!S.started)return;
   const turn=end?S.turn:S.turn-1,c=hlCount(turn),why=hlLines(turn),p=mapImage({vb:[MX0+.02*VBW,MY0,.8*VBW,.74*VBH],w:640}).then(({img,W,H})=>{ // 只取台灣遊戲區，直接輸出 640 寬小圖
     const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(img,0,0,W,H);

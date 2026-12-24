@@ -56,7 +56,7 @@ function missionFullReport(r,win){
   const me=(MISSION.D.cfg||{}).optSide==='atk'?'atk':'def',sideWin=win?me:(me==='atk'?'def':'atk');
   const html='<div class="finw"><div class="fin-head"><div class="eyebrow">🎯 任務挑戰 · '+MISSION.D.title+' · 第 '+S.turn+' 回合</div><h3 class="verdict '+(win?'def':'atk')+'">'+(win?'任務成功':'任務失敗')+'</h3><p class="fvd">'+(r.d||'')+'</p></div>'+
     '<div class="fin-body"><div class="fin-tools"><button class="lnk" id="accAll">全部展開</button><button class="lnk" id="accNone">全部收合</button></div>'+(r.extra||'')+afterAction(sideWin)+timelineHTML()+newsRecap()+'</div>'+
-    '<div class="fin-foot"><button id="btnAgain">再挑戰一次</button><button class="ghost" id="btnClose">檢視地圖</button><button class="ghost" id="btnRepExp">匯出報告（文字）</button><button class="ghost" id="btnRepImg">匯出報告（圖片）</button><button class="ghost" id="btnRepVid">精華影片</button></div></div>';
+    '<div class="fin-foot"><button id="btnAgain">再挑戰一次</button><button class="ghost" id="btnClose">檢視地圖</button><button class="ghost" id="btnRepExp">匯出報告（文字）</button><button class="ghost" id="btnRepImg">匯出報告（圖片）</button>'+(HL_ON?'<button class="ghost" id="btnRepVid">精華影片</button>':'')+'</div></div>';
   showFinal(html);$('#btnAgain').onclick=missionRetry;
 }
 function missionWin(r){
