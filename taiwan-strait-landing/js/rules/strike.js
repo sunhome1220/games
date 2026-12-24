@@ -329,6 +329,8 @@ function applyWhatIf(){
     }}tag.push('國造武器提前量產');
     out.push('海鯤潛艦 +1、長程飛彈 +3');
     }
+  if(v('#optWiMilitia')){let n=0;for(const k of [SPOT.taipei,SPOT.kaohsiung]){const h=k&&TER[k]?placeNear(k,x=>x.isl==='TW'&&isLand(x)&&x.t!=='mtn'&&unitsAt(x.k).length<STACK_MAX):null;if(h){const u=mkUnit('def','res',h.k);u.garrison=true;u.mil=true;S.units.push(u);n++;}}
+    tag.push('民防與警察編入守備');out.push('台北、高雄各多 1 個輕型守備單位（共 '+n+' 個）');}
   if(v('#optWiAllies')){const cs=S.fx.units.find(f=>f.id==='csg');if(cs)cs.delay=0;tag.push('美日提前介入');out.push('美軍航艦打擊群提前到位');}
   S.sandbox=tag;if(tag.length)log('【假設情境】'+tag.join('、')+'：'+out.join('；')+'。');
   return out;
