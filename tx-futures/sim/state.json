@@ -1,9 +1,9 @@
 {
- "generated": "2026-12-26T02:31+08:00",
+ "generated": "2026-12-28T15:39+08:00",
  "start_date": "2026-12-21",
- "end_date": "2026-12-25",
+ "end_date": "2026-12-24",
  "last_data_date": "2026-12-24",
- "finished": false,
+ "finished": true,
  "capital": 100000,
  "cost": {
   "contract": "微型臺指期貨（TMF）",
